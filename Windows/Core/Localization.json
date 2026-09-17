@@ -869,11 +869,6 @@
     "ja": "再接続時はゲームの現在の状態を読み取り、ランチャーの記憶で上書きしません。Modにゲーム内ショートカットキーはありません。",
     "zh-TW": "重新連線只讀取遊戲目前狀態，不再使用啟動器記憶覆寫；模組不提供任何遊戲內快捷鍵。"
   },
-  "两款内嵌模组同步重编；本版保存与自动加载行为仍需人工游戏验证。": {
-    "en": "Both bundled mods have been rebuilt. Saving and automatic loading in this version still require manual in-game testing.",
-    "ja": "同梱の2つのModを再ビルドしました。本バージョンの保存と自動読み込みは、ゲーム内での手動検証が必要です。",
-    "zh-TW": "兩款內嵌模組同步重新編譯；本版儲存與自動載入行為仍需人工遊戲驗證。"
-  },
   "保存": {
     "en": "Save",
     "ja": "保存",
@@ -883,5 +878,10 @@
     "en": "Update the mod before saving startup settings.",
     "ja": "起動時の設定を保存する前にModを更新してください。",
     "zh-TW": "請先更新 Mod 後再儲存啟動設定。"
+  },
+  "两款内嵌模组同步重编；维护者已确认本版全部更新实测正常，包括配置保存、自动加载及相关界面行为。": {
+    "en": "Both bundled mods have been rebuilt. The maintainer confirmed that all updates in this version work correctly in manual testing, including saved settings, automatic loading, and related UI behavior.",
+    "ja": "同梱の2つのModを再ビルドしました。設定の保存、自動読み込み、関連する画面操作を含む本バージョンの全更新について、メンテナーが実機で正常動作を確認しました。",
+    "zh-TW": "兩款內嵌模組同步重新編譯；維護者已確認本版全部更新實測正常，包括設定儲存、自動載入及相關介面行為。"
   }
 }

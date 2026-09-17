@@ -27,6 +27,8 @@ public sealed partial class GameDetailsPage
     private readonly HashSet<Slider> draggingSliders = new();
     private long editRevision;
     private bool sendingFeatures;
+    private bool savingConfiguration;
+    private bool offlineDraft;
     private string? gameSession;
     private ModLogReader? logReader;
     private readonly int[] multipliers = { 0, 1, 50 };
@@ -127,12 +129,16 @@ public sealed partial class GameDetailsPage
         controlTimer.Stop(); logTimer.Stop(); featureDebounce.Stop(); controlLifetime?.Cancel();
         pendingFeatures = null; draggingSliders.Clear(); editRevision++;
         connected = false; commandPending = false; manualRefreshing = false;
+        savingConfiguration = false; offlineDraft = false;
         logReader?.Dispose(); logReader = null;
     }
     private void RestartControls()
     {
         StopControls(); controlLifetime?.Dispose(); controlLifetime = new();
-        confirmed = target == null ? confirmed : ModSessionCache.Get(game.AppId, target) ?? featureControls.Keys.ToDictionary(id => id, _ => new FeatureState());
+        string? configurationError = null;
+        confirmed = target == null ? featureControls.Keys.ToDictionary(id => id, _ => new FeatureState())
+            : ModConfiguration.Load(target, game.AppId, featureControls.Keys, out configurationError);
+        ControlFeedback.Text = configurationError == null ? "" : L.T("配置读取失败，已使用全关默认值。") + " " + configurationError;
         UpdateControlUi();
         if (IsLoaded && pageActive && controlVisible)
         {
@@ -149,7 +155,8 @@ public sealed partial class GameDetailsPage
     private void UpdateControlUi()
     {
         bool installed = CanConnect();
-        RefreshControlButton.IsEnabled = installed && controlVisible && !commandPending && !manualRefreshing;
+        RefreshControlButton.IsEnabled = installed && controlVisible && !commandPending && !manualRefreshing && !savingConfiguration;
+        SaveConfigurationButton.IsEnabled = installed && featureControls.Count > 0 && !savingConfiguration && !sendingFeatures && !commandPending && !manualRefreshing;
         ConnectionStatus.Text = L.T(!installed ? "未安装 Mod" : manualRefreshing ? "正在连接…" : connected ? "已连接" : "未连接");
         updatingSwitch = true;
         try
@@ -160,7 +167,7 @@ public sealed partial class GameDetailsPage
                 if (controls.Toggle.IsOn != state.Enabled) controls.Toggle.IsOn = state.Enabled;
                 var position = Array.IndexOf(multipliers, state.Multiplier);
                 if (controls.Multiplier.Value != position) controls.Multiplier.Value = position;
-                controls.Toggle.IsEnabled = controls.Multiplier.IsEnabled = installed && connected;
+                controls.Toggle.IsEnabled = controls.Multiplier.IsEnabled = installed && !savingConfiguration;
             }
         }
         finally { updatingSwitch = false; }
@@ -168,7 +175,8 @@ public sealed partial class GameDetailsPage
     }
     private async void RefreshControl_Click(object sender, RoutedEventArgs e)
     {
-        if (manualRefreshing || !CanConnect()) return;
+        if (manualRefreshing || savingConfiguration || !CanConnect()) return;
+        offlineDraft = false;
         var lifetime = controlLifetime;
         manualRefreshing = true;
         ControlFeedback.Text = "";
@@ -181,11 +189,64 @@ public sealed partial class GameDetailsPage
     }
     private void QueueFeatures()
     {
-        if (!connected) { UpdateControlUi(); return; }
+        if (savingConfiguration || !CanConnect()) return;
         pendingFeatures = featureControls.ToDictionary(pair => pair.Key, pair =>
             new FeatureState(pair.Value.Toggle.IsOn, multipliers[Math.Clamp((int)Math.Round(pair.Value.Multiplier.Value), 0, multipliers.Length - 1)]));
         editRevision++;
+        ControlFeedback.Text = "";
+        if (!connected)
+        {
+            confirmed = pendingFeatures;
+            pendingFeatures = null;
+            offlineDraft = true;
+            return;
+        }
         featureDebounce.Stop(); featureDebounce.Start();
+    }
+    private async void SaveConfiguration_Click(object sender, RoutedEventArgs e)
+    {
+        if (savingConfiguration || sendingFeatures || commandPending || manualRefreshing || !CanConnect() || target == null) return;
+        var directory = target;
+        var lifetime = controlLifetime;
+        if (lifetime == null) return;
+        var token = lifetime.Token;
+        var desired = featureControls.ToDictionary(p => p.Key, p =>
+            new FeatureState(p.Value.Toggle.IsOn, multipliers[(int)p.Value.Multiplier.Value]));
+        savingConfiguration = true;
+        featureDebounce.Stop(); pendingFeatures = null; editRevision++;
+        UpdateControlUi();
+        try
+        {
+            var definition = BundledModService.ForGame(game.AppId)!;
+            if (!await Task.Run(() => ModPackageService.IsCurrent(directory, definition), token))
+                throw new IOException(L.T("请先更新 Mod 后再保存启动配置。"));
+            token.ThrowIfCancellationRequested();
+            if (connected)
+            {
+                await RefreshControlAsync(desired);
+                token.ThrowIfCancellationRequested();
+                if (!connected || desired.Any(p => confirmed.GetValueOrDefault(p.Key) != p.Value))
+                    throw new IOException(L.T("未收到确认，请重新连接核对。"));
+            }
+            await Task.Run(() =>
+            {
+                token.ThrowIfCancellationRequested();
+                ModConfiguration.Save(directory, game.AppId, desired.Keys, desired);
+            }, token);
+            if (!ReferenceEquals(lifetime, controlLifetime) || token.IsCancellationRequested) return;
+            confirmed = desired; offlineDraft = false;
+            ControlFeedback.Text = L.T("配置已保存，下次启动游戏自动加载。");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (ReferenceEquals(lifetime, controlLifetime) && !token.IsCancellationRequested)
+                ControlFeedback.Text = L.T("配置保存失败：") + ex.Message;
+        }
+        finally
+        {
+            if (ReferenceEquals(lifetime, controlLifetime)) { savingConfiguration = false; UpdateControlUi(); }
+        }
     }
     private async Task SendPendingFeaturesAsync()
     {
@@ -214,7 +275,7 @@ public sealed partial class GameDetailsPage
     }
     private async Task RefreshControlAsync(Dictionary<string, FeatureState>? desired = null, bool manual = false)
     {
-        if (!manual && desired == null && (pendingFeatures != null || manualRefreshing)) return;
+        if (!manual && desired == null && (pendingFeatures != null || manualRefreshing || savingConfiguration || offlineDraft)) return;
         var session = controlLifetime;
         if (session == null || session.IsCancellationRequested || !pageActive || !controlVisible || target == null) return;
         var token = session.Token; string directory = target; bool entered = false;
@@ -227,25 +288,18 @@ public sealed partial class GameDetailsPage
             else entered = await controlGate.WaitAsync(0, token);
             if (!entered) return;
             if (!CanConnect()) { connected = false; return; }
-            bool reconnect = !connected;
             if (desired != null) { commandPending = true; UpdateControlUi(); }
             var reply = await ModControlClient.SendFeaturesAsync(game.AppId, directory, desired, requestToken);
             if (reply.Error != null || !reply.Ready) throw new IOException(reply.Error ?? L.T("模组尚未就绪。"));
-            if (desired == null && (reconnect || gameSession != reply.Session))
-            {
-                // Restore only launcher-session memory, never a prior process's persistent settings.
-                var restore = pendingFeatures ?? ModSessionCache.Get(game.AppId, directory) ?? featureControls.Keys.ToDictionary(id => id, _ => new FeatureState());
-                reply = await ModControlClient.SendFeaturesAsync(game.AppId, directory, restore, requestToken);
-                if (reply.Error != null || !reply.Ready) throw new IOException(reply.Error ?? L.T("模组尚未就绪。"));
-            }
             token.ThrowIfCancellationRequested();
-            connected = true; confirmed = new(reply.Features);
+            connected = true;
+            if (desired != null || !offlineDraft) confirmed = new(reply.Features);
             if (gameSession != null && gameSession != reply.Session)
             {
                 LogLines.Blocks.Clear(); logReader?.Reset();
             }
             gameSession = reply.Session;
-            ModSessionCache.Set(game.AppId, directory, confirmed); ControlFeedback.Text = "";
+            if (desired != null || manual) ControlFeedback.Text = "";
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)

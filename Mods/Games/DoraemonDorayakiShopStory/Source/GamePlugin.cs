@@ -4,7 +4,7 @@ using KairoMods.Protocol;
 
 namespace KairoMods.DoraemonDorayakiShopStory;
 
-[BepInPlugin("snowcup.kairomods.observer", "KairoMods.Doraemon", "2026.9.14")]
+[BepInPlugin("snowcup.kairomods.observer", "KairoMods.Doraemon", "2026.9.18")]
 public sealed class GamePlugin : BasePlugin
 {
     private GameControl control = null!;
@@ -32,10 +32,12 @@ public sealed class GamePlugin : BasePlugin
         }
         catch (Exception ex) { Log.LogWarning("Console configuration: " + ex.Message); }
         control = new GameControl(Log);
+        control.Configure(ModConfiguration.Load(ControlServer.GameDirectory, 2934180, control.Snapshot().Keys, out var error));
+        if (error != null) Log.LogWarning("Saved configuration ignored; all features OFF | " + error);
         GameUpdateListener.Pump = Pump;
         AddComponent<GameUpdateListener>();
         server.Start();
-        Log.LogInfo("KairoMods 2026-09-14 | launcher control only | all features OFF | no hotkeys");
+        Log.LogInfo("KairoMods 2026-09-18 | launcher control only | saved configuration loaded; defaults OFF | no hotkeys");
     }
 
     private void Pump()

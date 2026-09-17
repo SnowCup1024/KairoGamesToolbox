@@ -16,6 +16,7 @@ if (args.Contains("--dreamtown-only"))
     await DreamTownChecks.RunAsync(Check);
     return failures;
 }
+ConfigurationChecks.Run(Check);
 foreach (int multiplier in new[] { 0, 1, 50 })
 {
     long refund = MoneyReversal.Refund(1000, 990, multiplier);

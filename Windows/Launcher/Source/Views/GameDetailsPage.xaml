@@ -51,7 +51,9 @@
      </Grid>
      <Grid x:Name="FeatureGrid" ColumnSpacing="16" RowSpacing="16" HorizontalAlignment="Stretch"/>
      <TextBlock x:Name="FeatureEmpty" Text="{l:Text Key='此游戏暂未提供修改项。'}" Foreground="{ThemeResource TextSecondaryBrush}"/>
-     <TextBlock x:Name="ControlFeedback"/>
+     <TextBlock x:Name="ControlFeedback" TextWrapping="Wrap"/>
+     <Button x:Name="SaveConfigurationButton" Content="{l:Text Key='保存'}" HorizontalAlignment="Right"
+      ToolTipService.ToolTip="{l:Text Key='点击保存后，打开游戏自动加载配置，默认配置为全关'}" Click="SaveConfiguration_Click"/>
     </StackPanel></Border>
     <Border Style="{StaticResource SectionCard}"><StackPanel Spacing="12">
      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

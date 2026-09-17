@@ -29,7 +29,7 @@
 
 ## 用户数据与非 Steam 游戏
 
-- 配置、非 Steam 游戏库、封面与运行组件缓存统一放在 `%LocalAppData%\KairoGamesToolbox`，不放在 EXE 旁。
+- 启动器配置、非 Steam 游戏库、封面与运行组件缓存统一放在 `%LocalAppData%\KairoGamesToolbox`，不放在 EXE 旁。模组启动配置按 [模组规范](ModDevelopment.md#模组控制与稳定性) 保存在各游戏目录，供模组独立加载。
 - API Key 使用 Windows DPAPI CurrentUser 加密；不写入日志。再次编辑时清空重填，未保存离开恢复掩码。
 - Steam 路径必须验证 `Steam.exe` 与 `steamapps`，无效输入不能悄悄改用其他路径。
 - 非 Steam 添加使用文件夹选择，要求 `KairoGames.exe` 与可信的 `KairoGames_Data/app.info` 身份；不能仅以路径名或同名 EXE 推测游戏。

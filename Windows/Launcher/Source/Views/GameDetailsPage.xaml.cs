@@ -119,7 +119,6 @@ public sealed partial class GameDetailsPage : UserControl
             PrimaryButtonText = L.T("删除 Mod"), CloseButtonText = L.T("取消"), DefaultButton = ContentDialogButton.Close };
         if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
         await Task.Run(() => ModPackageService.Uninstall(target, game.AppId, FolderName));
-        ModSessionCache.Clear(game.AppId, target);
         UpdateTarget();
         ResultText.Text = L.T("Mod 已删除。");
     });

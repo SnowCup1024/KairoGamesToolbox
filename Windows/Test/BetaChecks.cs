@@ -8,7 +8,7 @@ static class BetaChecks
 {
     public static void Run(Action<string, bool> check)
     {
-        check("本版对外 v1.0 Release，内部 1.0.7", ReleaseInfo.DisplayVersion == "v1.0 Release" && ReleaseInfo.Version == "1.0.7");
+        check("本版对外 v1.1 Beta 1，内部 1.1.1", ReleaseInfo.DisplayVersion == "v1.1 Beta 1" && ReleaseInfo.Version == "1.1.1");
         check("正式版显示 Release 并隐藏内部构建序号", ReleaseInfo.FormatDisplay("2.3.5", false) == "v2.3 Release");
         check("测试版展示对应测试序号", ReleaseInfo.FormatDisplay("2.3.4", true) == "v2.3 Beta 4");
         bool rejectedZero = false;
@@ -80,11 +80,6 @@ static class BetaChecks
             check("损坏安装记录不导致状态检测崩溃", !ModPackageService.IsCurrent(root, definition));
             var library = new NonSteamLibraryService(Path.Combine(root, "library.json")); library.Save(1, root); library.Remove(1);
             check("移除非 Steam 只删除库记录，目录仍存在", library.Load().Count == 0 && Directory.Exists(root));
-            var states = definition.Features.ToDictionary(f => f.Id, _ => new FeatureState()); states["moneyReverse"] = new(true, 5);
-            ModSessionCache.Set(2934180, root, states); states["moneyReverse"] = new(false, 1);
-            check("状态缓存保留副本且不同目录隔离", ModSessionCache.Get(2934180, root)!["moneyReverse"] == new FeatureState(true, 5) && ModSessionCache.Get(2934180, root + "other") == null);
-            ModSessionCache.Clear(2934180, root);
-            check("删除模组可清除会话记忆", ModSessionCache.Get(2934180, root) == null);
             string path = Path.Combine(root, "LogOutput.log");
             File.WriteAllText(path, "line1\n", new UTF8Encoding(false));
             using var reader = new ModLogReader(path);

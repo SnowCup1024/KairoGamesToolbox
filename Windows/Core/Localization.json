@@ -833,5 +833,55 @@
     "en": "Added maintained release history, split contribution rules by responsibility, and documented AI Agent involvement.",
     "ja": "継続管理する更新履歴を追加し、貢献規約を役割別に分割。AI Agentによる開発についても明記しました。",
     "zh-TW": "新增長期更新歷史，依職責拆分貢獻規範，並在專案說明中註明 AI Agent 參與開發。"
+  },
+  "点击保存后，打开游戏自动加载配置，默认配置为全关": {
+    "en": "Click Save to load these settings automatically when the game starts. All features are off by default.",
+    "ja": "保存するとゲーム起動時に設定を自動で読み込みます。初期設定はすべてオフです。",
+    "zh-TW": "點擊儲存後，開啟遊戲自動載入設定，預設設定為全部關閉"
+  },
+  "配置读取失败，已使用全关默认值。": {
+    "en": "Could not read settings. All features default to off.",
+    "ja": "設定を読み込めませんでした。すべてオフの初期設定を使用します。",
+    "zh-TW": "設定讀取失敗，已使用全部關閉的預設值。"
+  },
+  "配置已保存，下次启动游戏自动加载。": {
+    "en": "Settings saved. They will load automatically the next time the game starts.",
+    "ja": "設定を保存しました。次回のゲーム起動時に自動で読み込みます。",
+    "zh-TW": "設定已儲存，下次啟動遊戲自動載入。"
+  },
+  "配置保存失败：": {
+    "en": "Could not save settings: ",
+    "ja": "設定の保存に失敗しました：",
+    "zh-TW": "設定儲存失敗："
+  },
+  "所有模组新增配置保存：支持未启动游戏时编辑，保存后由模组在游戏启动时自动加载。": {
+    "en": "All mods support saved settings, including editing before starting a game and automatic loading on game startup.",
+    "ja": "すべてのModが設定保存に対応しました。ゲーム起動前に編集でき、起動時に自動で読み込みます。",
+    "zh-TW": "所有模組新增設定儲存：支援未啟動遊戲時編輯，儲存後由模組在遊戲啟動時自動載入。"
+  },
+  "默认全部关闭，倍率仍为 0／1／50；临时调整即时生效，只有点击保存才覆盖启动配置。": {
+    "en": "All features are off by default, with multipliers of 0/1/50. Live changes apply immediately; only Save replaces startup settings.",
+    "ja": "初期設定はすべてオフ、倍率は0／1／50です。操作は即時反映され、保存ボタンを押した場合のみ起動時の設定を更新します。",
+    "zh-TW": "預設全部關閉，倍率仍為 0／1／50；暫時調整即時生效，只有點擊儲存才覆寫啟動設定。"
+  },
+  "重新连接只读取游戏当前状态，不再使用启动器内存覆写；模组不提供任何游戏内快捷键。": {
+    "en": "Reconnecting reads the current game state without overwriting it from launcher memory. Mods provide no in-game hotkeys.",
+    "ja": "再接続時はゲームの現在の状態を読み取り、ランチャーの記憶で上書きしません。Modにゲーム内ショートカットキーはありません。",
+    "zh-TW": "重新連線只讀取遊戲目前狀態，不再使用啟動器記憶覆寫；模組不提供任何遊戲內快捷鍵。"
+  },
+  "两款内嵌模组同步重编；本版保存与自动加载行为仍需人工游戏验证。": {
+    "en": "Both bundled mods have been rebuilt. Saving and automatic loading in this version still require manual in-game testing.",
+    "ja": "同梱の2つのModを再ビルドしました。本バージョンの保存と自動読み込みは、ゲーム内での手動検証が必要です。",
+    "zh-TW": "兩款內嵌模組同步重新編譯；本版儲存與自動載入行為仍需人工遊戲驗證。"
+  },
+  "保存": {
+    "en": "Save",
+    "ja": "保存",
+    "zh-TW": "儲存"
+  },
+  "请先更新 Mod 后再保存启动配置。": {
+    "en": "Update the mod before saving startup settings.",
+    "ja": "起動時の設定を保存する前にModを更新してください。",
+    "zh-TW": "請先更新 Mod 後再儲存啟動設定。"
   }
 }

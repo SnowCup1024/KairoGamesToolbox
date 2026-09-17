@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
-    <ModReleaseDate>2026-09-14</ModReleaseDate>
+    <ModReleaseDate>2026-09-18</ModReleaseDate>
     <Version>$(ModReleaseDate.Replace('-', '.'))</Version>
     <InformationalVersion>$(ModReleaseDate)</InformationalVersion>
     <RuntimeDirectory Condition="'$(RuntimeDirectory)' == ''">$(MSBuildThisFileDirectory)../../../../.Build/Dependencies/BepInEx-IL2CPP-x86-788</RuntimeDirectory>
@@ -12,6 +12,7 @@
   <ItemGroup>
     <EmbeddedResource Include="control.json" LogicalName="ControlPlan.json" />
     <Compile Include="../../../Shared/ControlProtocol.cs" Link="ControlProtocol.cs" />
+    <Compile Include="../../../Shared/ModConfiguration.cs" Link="ModConfiguration.cs" />
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>ModReleaseDate</_Parameter1>
       <_Parameter2>$(ModReleaseDate)</_Parameter2>

@@ -4,7 +4,7 @@ using KairoMods.Protocol;
 
 namespace KairoMods.DreamTownIsland;
 
-[BepInPlugin("snowcup.kairomods.dreamtownisland", "KairoMods.DreamTownIsland", "2026.9.14")]
+[BepInPlugin("snowcup.kairomods.dreamtownisland", "KairoMods.DreamTownIsland", "2026.9.18")]
 public sealed class GamePlugin : BasePlugin
 {
     private GameControlServer? server;
@@ -21,7 +21,7 @@ public sealed class GamePlugin : BasePlugin
         server.Start(error => Log.LogError("ModControl pipe failed | " + error.Message));
         GameUpdateListener.Pump = () => { control.Pump(); server.Pump(control.Handle); };
         AddComponent<GameUpdateListener>();
-        Log.LogInfo("Mod loaded | appId=2488340 | date=2026-09-14 | all 4 features OFF | launcher control only | no hotkeys");
+        Log.LogInfo("Mod loaded | appId=2488340 | date=2026-09-18 | saved configuration loaded; defaults OFF | launcher control only | no hotkeys");
     }
 
     public override bool Unload()

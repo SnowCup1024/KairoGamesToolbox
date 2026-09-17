@@ -35,7 +35,12 @@ internal sealed class GameControl : IDisposable
     private sealed record Call(Resource Resource, object Owner, string Feature, string Key, FeatureState Setting,
         long Before, long Requested, string Identity);
 
-    public GameControl(ManualLogSource log, string directory) { this.log = log; this.directory = directory; current = this; }
+    public GameControl(ManualLogSource log, string directory)
+    {
+        this.log = log; this.directory = directory; current = this;
+        settings.Configure(ModConfiguration.Load(directory, 2488340, ControlState.FeatureIds, out var error));
+        if (error != null) log.LogWarning("Saved configuration ignored; all features OFF | " + error);
+    }
     public ModControlResponse Handle(ModControlRequest request)
     {
         string? error = setupError;

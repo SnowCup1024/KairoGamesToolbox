@@ -119,7 +119,7 @@
   "appId": 2934180,
   "files": [
     {
-      "sha256": "608A56A198F8305F552B0946CE90BE4206CA9DCE1E5C44691751E605A1ABDBFB",
+      "sha256": "ABF081EA65EF052068E5AB26FEF845DA25D725D202F9E03FFBA96E027D59CABE",
       "path": "BepInEx/plugins/KairoMods.Observer/KairoMods.Observer.dll"
     }
   ],
@@ -144,7 +144,7 @@
     "zh-CN.increase": "增加",
     "ja.increase": "増加"
   },
-  "releaseDate": "2026-09-14",
+  "releaseDate": "2026-09-18",
   "multiplierSteps": [
     0,
     1,

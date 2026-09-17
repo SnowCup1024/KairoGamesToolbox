@@ -20,7 +20,7 @@
   "files": [
     {
       "path": "BepInEx/plugins/KairoMods.DreamTownIsland/KairoMods.DreamTownIsland.dll",
-      "sha256": "4B3BF3D22DBFD374047DB37C6C410357B236C2662056D4EDB538B1F568ACA96D"
+      "sha256": "36B568F564DC18BCFDAA788ECA6C6C5241098B96F686E1B76A755293ED583663"
     }
   ],
   "features": [
@@ -132,5 +132,5 @@
     1,
     50
   ],
-  "releaseDate": "2026-09-14"
+  "releaseDate": "2026-09-18"
 }

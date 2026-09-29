@@ -8,7 +8,7 @@ static class BetaChecks
 {
     public static void Run(Action<string, bool> check)
     {
-        check("本版对外 v1.1 Beta 1，内部 1.1.1", ReleaseInfo.DisplayVersion == "v1.1 Beta 1" && ReleaseInfo.Version == "1.1.1");
+        check("本版对外 v1.1 Beta 2，内部 1.1.2", ReleaseInfo.DisplayVersion == "v1.1 Beta 2" && ReleaseInfo.Version == "1.1.2");
         check("正式版显示 Release 并隐藏内部构建序号", ReleaseInfo.FormatDisplay("2.3.5", false) == "v2.3 Release");
         check("测试版展示对应测试序号", ReleaseInfo.FormatDisplay("2.3.4", true) == "v2.3 Beta 4");
         bool rejectedZero = false;

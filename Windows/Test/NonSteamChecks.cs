@@ -2,13 +2,13 @@ using KairosoftGameToolbox.Services;
 
 static class NonSteamChecks
 {
-    public static void Run(Action<string, bool> check)
+    public static void Run(Action<string, bool> check, AppIdCatalog actualCatalog)
     {
         var root = Path.Combine(Path.GetTempPath(), "NonSteamTest-" + Guid.NewGuid());
         Directory.CreateDirectory(Path.Combine(root, "game/KairoGames_Data"));
         var game = Path.Combine(root, "game");
         var catalogPath = Path.Combine(root, "catalog.json");
-        File.WriteAllText(catalogPath, """{"games":[{"appid":2934180,"name":"Doraemon Dorayaki Shop Story","name_zh_cn":"哆啦A梦的铜锣烧店物语"}]}""");
+        File.WriteAllText(catalogPath, """{"games":[{"appid":2934180,"name":"Doraemon Dorayaki Shop Story","name_zh_cn":"哆啦A梦的铜锣烧店物语","name_zh_tw":"哆啦A夢的銅鑼燒店物語","name_ja":"ドラえもんのどら焼き屋さん物語"}]}""");
         var catalog = new AppIdCatalog(catalogPath);
         void Reject(string label, Action action)
         {
@@ -19,6 +19,21 @@ static class NonSteamChecks
             Reject("没有 EXE 拒绝添加", () => NonSteamLibraryService.Identify(game, catalog));
             File.WriteAllText(Path.Combine(game, "KairoGames.exe"), "synthetic");
             var info = Path.Combine(game, "KairoGames_Data/app.info");
+            foreach (var title in new[] { "哆啦A梦的铜锣烧店物语", "哆啦A夢的銅鑼燒店物語", " doraemon dorayaki shop story ", "ドラえもんのどら焼き屋さん物語", "ﾄﾞﾗえもんのどら焼き屋さん物語" })
+            {
+                File.WriteAllText(info, "Kairosoft\n" + title);
+                check($"四语言标题识别：{title}", NonSteamLibraryService.Identify(game, catalog).AppId == 2934180);
+            }
+            foreach (var entry in actualCatalog.Entries)
+            {
+                foreach (var title in new[] { entry.Name, entry.ChineseName, entry.TraditionalChineseName, entry.JapaneseName })
+                {
+                    File.WriteAllText(info, "Kairosoft\n" + title);
+                    check($"内置目录标题识别：{title}", NonSteamLibraryService.Identify(game, actualCatalog).AppId == entry.AppId);
+                }
+            }
+            File.WriteAllText(info, "Kairosoft\n   ");
+            Reject("空标题不能匹配缺失语言名称", () => NonSteamLibraryService.Identify(game, catalog));
             File.WriteAllText(info, "Kairosoft\nドラえもんのどら焼き屋さん物語");
             check("日文 app.info 自动识别游戏", NonSteamLibraryService.Identify(game, catalog).AppId == 2934180);
             var records = Path.Combine(root, "data/library.json");

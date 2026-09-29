@@ -56,17 +56,11 @@ public sealed class NonSteamLibraryService
         if (lines.Length < 2 || !lines[0].Trim().Equals("Kairosoft", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException(L.T("所选目录不是可识别的开罗游戏。"));
         var title = lines[1].Trim().Normalize(NormalizationForm.FormKC);
-        var aliases = new Dictionary<string, uint>
-        {
-            ["ドラえもんのどら焼き屋さん物語"] = 2934180,
-            ["大盛グルメ食堂"] = 1952170,
-            ["開店コンビニ日記"] = 2119650,
-            ["開店デパート日記2"] = 1983700,
-            ["名門ポケット学院3"] = 2191490,
-        };
-        var matches = catalog.Entries.Where(e => title.Equals(e.Name.Normalize(NormalizationForm.FormKC), StringComparison.OrdinalIgnoreCase)
-            || title.Equals(e.ChineseName.Normalize(NormalizationForm.FormKC), StringComparison.OrdinalIgnoreCase)
-            || (aliases.TryGetValue(title, out var id) && e.AppId == id)).ToList();
+        if (title.Length == 0) throw new InvalidDataException(L.T("所选目录不是可识别的开罗游戏。"));
+        bool MatchesName(string name) => !string.IsNullOrWhiteSpace(name)
+            && title.Equals(name.Trim().Normalize(NormalizationForm.FormKC), StringComparison.OrdinalIgnoreCase);
+        var matches = catalog.Entries.Where(e => MatchesName(e.Name) || MatchesName(e.ChineseName)
+            || MatchesName(e.TraditionalChineseName) || MatchesName(e.JapaneseName)).ToList();
         var appIdFile = Path.Combine(directory, "steam_appid.txt");
         if (File.Exists(appIdFile) && uint.TryParse(File.ReadAllText(appIdFile).Trim(), out var declared))
         {

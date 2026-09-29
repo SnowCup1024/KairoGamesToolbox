@@ -504,7 +504,7 @@ finally
 
 LauncherInstanceChecks.Run(Check);
 ModFeatureChecks.Run(Check);
-NonSteamChecks.Run(Check);
+NonSteamChecks.Run(Check, catalog);
 ModPackageChecks.Run(Check);
 await ModControlChecks.RunAsync(Check);
 BetaChecks.Run(Check);

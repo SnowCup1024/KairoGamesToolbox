@@ -869,6 +869,16 @@
     "ja": "再接続時はゲームの現在の状態を読み取り、ランチャーの記憶で上書きしません。Modにゲーム内ショートカットキーはありません。",
     "zh-TW": "重新連線只讀取遊戲目前狀態，不再使用啟動器記憶覆寫；模組不提供任何遊戲內快捷鍵。"
   },
+  "非 Steam 游戏识别统一读取目录表中的简体中文、繁体中文、英文和日文名称，移除固定日文别名。": {
+    "en": "Non-Steam game recognition now reads Simplified Chinese, Traditional Chinese, English, and Japanese titles from the catalog, replacing hardcoded Japanese aliases.",
+    "ja": "非Steamゲームの識別でカタログの簡体字中国語名、繁体字中国語名、英語名、日本語名を使用し、固定の日本語別名を廃止しました。",
+    "zh-TW": "非 Steam 遊戲識別統一讀取目錄表中的簡體中文、繁體中文、英文和日文名稱，移除固定日文別名。"
+  },
+  "兼容全角与半角标题，忽略英文大小写及标题两端空白；拒绝空标题，保留名称与 AppID 冲突检查。": {
+    "en": "Recognizes full-width and half-width titles, ignoring English case and surrounding whitespace; rejects empty titles and retains name/AppID conflict checks.",
+    "ja": "全角・半角タイトルに対応し、英字の大文字・小文字と前後の空白を無視します。空のタイトルを拒否し、名前とAppIDの不一致チェックを維持します。",
+    "zh-TW": "相容全形與半形標題，忽略英文大小寫及標題兩端空白；拒絕空標題，保留名稱與 AppID 衝突檢查。"
+  },
   "保存": {
     "en": "Save",
     "ja": "保存",

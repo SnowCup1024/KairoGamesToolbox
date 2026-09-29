@@ -2,7 +2,8 @@ using System.Text.Json;
 
 namespace KairosoftGameToolbox.Services;
 
-public sealed record CatalogEntry(uint AppId, string Name, string ChineseName, string PinyinName = "")
+public sealed record CatalogEntry(uint AppId, string Name, string ChineseName, string PinyinName = "",
+    string TraditionalChineseName = "", string JapaneseName = "")
 {
     public string FullName => $"{ChineseName} ({Name})";
 }
@@ -40,7 +41,9 @@ public sealed class AppIdCatalog
                         if (string.IsNullOrWhiteSpace(chineseName)) chineseName = name;
 
                         string pinyinName = g.TryGetProperty("name_pinyin", out var py) ? py.GetString() ?? "" : "";
-                        var entry = new CatalogEntry(appId, name, chineseName, pinyinName);
+                        string traditionalName = g.TryGetProperty("name_zh_tw", out var tw) ? tw.GetString() ?? "" : "";
+                        string japaneseName = g.TryGetProperty("name_ja", out var ja) ? ja.GetString() ?? "" : "";
+                        var entry = new CatalogEntry(appId, name, chineseName, pinyinName, traditionalName, japaneseName);
                         list.Add(entry);
                         _entries[appId] = entry;
                     }

@@ -6,3 +6,4 @@
 | --- | --- | --- | --- |
 | 哆啦A梦的铜锣烧店物语 | 金钱、F 点、未来币、训练点、道具 | 0／1／50 | [使用与开发说明](Games/DoraemonDorayakiShopStory/README.md) |
 | 创造都市岛物语 | 金钱、点数、建筑数量、道具；四种点数共用开关 | 0／1／50 | [使用与开发说明](Games/DreamTownIsland/README.md) |
+| 飞空艇探险物语 | 金钱、资源、设施库存、道具库存反加 | 0／1／50 | [使用与开发说明](Games/SkyshipQuestStory/README.md) |

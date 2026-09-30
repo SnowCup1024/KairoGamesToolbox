@@ -335,6 +335,7 @@ public sealed partial class GameDetailsPage
             foreach (var line in lines)
             {
                 var formatted = ModLogReader.Format(line, BundledModService.ForGame(game.AppId)!, L.Language);
+                if (string.IsNullOrEmpty(formatted.Text)) continue;
                 var paragraph = new Paragraph();
                 paragraph.Inlines.Add(new Run { Text = formatted.Text,
                     Foreground = new SolidColorBrush(line.TrimStart().StartsWith("[Warning", StringComparison.OrdinalIgnoreCase) ? Microsoft.UI.Colors.Goldenrod : formatted.Error ? Microsoft.UI.Colors.IndianRed : formatted.Resource ? Microsoft.UI.Colors.MediumSeaGreen : ActualTheme == ElementTheme.Dark ? Microsoft.UI.Colors.LightSteelBlue : Microsoft.UI.Colors.SlateGray) });

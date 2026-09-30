@@ -1,0 +1,140 @@
+{
+  "appId": 4424950,
+  "gameFolder": "SkyshipQuestStory",
+  "development": false,
+  "runtime": {
+    "id": "BepInEx-Unity-IL2CPP-win-x86-788",
+    "sha256": "D5954A5993EC39CD1133603D85BFF93875D30B6411B712CC13DCF03C8E08A4D3",
+    "url": "https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x86-6.0.0-be.788%2B5b766a3.zip"
+  },
+  "targets": [
+    {
+      "path": "GameAssembly.dll",
+      "sha256": "EAA73D94BD8174627D1A1EBD0CD71ED4C61999A1996ABD2692C66A143DB8F527"
+    },
+    {
+      "path": "KairoGames_Data/il2cpp_data/Metadata/global-metadata.dat",
+      "sha256": "1C8620CCF129D732FF33100BEEFDC24A73BC35D2C99ED075F4F55C04DE119266"
+    }
+  ],
+  "files": [
+    {
+      "path": "BepInEx/plugins/KairoMods.SkyshipQuestStory/KairoMods.SkyshipQuestStory.dll",
+      "sha256": "1FB7E774B0659FE7B5BFFE097B26BAACEBBA7AB5DBB724E7E999C330B45B56EC"
+    }
+  ],
+  "features": [
+    {
+      "id": "moneyReverse",
+      "names": {
+        "zh-CN": "金钱反加",
+        "zh-TW": "金錢反加",
+        "en": "Reverse money spending",
+        "ja": "資金消費を増加に変換"
+      },
+      "logNames": {
+        "zh-CN": "金钱",
+        "zh-TW": "金錢",
+        "en": "money",
+        "ja": "資金"
+      },
+      "descriptions": {
+        "zh-CN": "金钱。仅支持 0／1／50 倍；0 倍返还实际消耗，1／50 倍按实际消耗净反加，超过游戏上限时补至上限。正常获得不放大，操作条件不变。",
+        "zh-TW": "金錢。僅支援 0／1／50 倍；0 倍返還實際消耗，1／50 倍依實際消耗淨增加，超過遊戲上限時補至上限。正常獲得不放大，操作條件不變。",
+        "en": "Money. Only 0x/1x/50x: 0x refunds spending; 1x/50x add a net gain based on actual spending, capped at the game limit. Normal gains and requirements stay unchanged.",
+        "ja": "資金。倍率は0・1・50のみ。0倍は消費分を返還、1・50倍は実際の消費量に応じて純増し、上限を超える場合は上限まで補充します。通常の獲得と操作条件は変わりません。"
+      }
+    },
+    {
+      "id": "pointReverse",
+      "names": {
+        "zh-CN": "资源反加",
+        "zh-TW": "資源反加",
+        "en": "Reverse resources spending",
+        "ja": "資源消費を増加に変換"
+      },
+      "logNames": {
+        "zh-CN": "资源",
+        "zh-TW": "資源",
+        "en": "resources",
+        "ja": "資源"
+      },
+      "descriptions": {
+        "zh-CN": "食物、燃油、材料和奖牌共用一个开关与倍率。仅支持 0／1／50 倍；0 倍返还实际消耗，1／50 倍按实际消耗净反加，超过游戏上限时补至上限。正常获得不放大，操作条件不变。",
+        "zh-TW": "食物、燃油、材料及獎牌共用一個開關與倍率。僅支援 0／1／50 倍；0 倍返還實際消耗，1／50 倍依實際消耗淨增加，超過遊戲上限時補至上限。正常獲得不放大，操作條件不變。",
+        "en": "Food, fuel, materials and medals share one switch and multiplier. Only 0x/1x/50x: 0x refunds spending; 1x/50x add a net gain based on actual spending, capped at the game limit. Normal gains and requirements stay unchanged.",
+        "ja": "食料・燃料・資材・メダルで切替と倍率を共有します。倍率は0・1・50のみ。0倍は消費分を返還、1・50倍は実際の消費量に応じて純増し、上限を超える場合は上限まで補充します。通常の獲得と操作条件は変わりません。"
+      }
+    },
+    {
+      "id": "buildingReverse",
+      "names": {
+        "zh-CN": "设施库存反加",
+        "zh-TW": "設施庫存反加",
+        "en": "Reverse facility stock spending",
+        "ja": "施設在庫消費を増加に変換"
+      },
+      "logNames": {
+        "zh-CN": "设施库存",
+        "zh-TW": "設施庫存",
+        "en": "facility stock",
+        "ja": "施設在庫"
+      },
+      "descriptions": {
+        "zh-CN": "船内和岛内设施库存。仅支持 0／1／50 倍；0 倍返还实际消耗，1／50 倍按实际消耗净反加，超过游戏上限时补至上限。正常获得不放大，操作条件不变。 装备、放置及出售造成的库存减少也参与结算。",
+        "zh-TW": "船內及島內設施庫存。僅支援 0／1／50 倍；0 倍返還實際消耗，1／50 倍依實際消耗淨增加，超過遊戲上限時補至上限。正常獲得不放大，操作條件不變。 裝備、放置及出售造成的庫存減少也參與結算。",
+        "en": "Ship and island facility stock. Only 0x/1x/50x: 0x refunds spending; 1x/50x add a net gain based on actual spending, capped at the game limit. Normal gains and requirements stay unchanged. Stock decreases from equipping, placement and sale also count.",
+        "ja": "船内と島の施設在庫。倍率は0・1・50のみ。0倍は消費分を返還、1・50倍は実際の消費量に応じて純増し、上限を超える場合は上限まで補充します。通常の獲得と操作条件は変わりません。 装備・配置・売却による在庫減少も対象です。"
+      }
+    },
+    {
+      "id": "itemReverse",
+      "names": {
+        "zh-CN": "道具库存反加",
+        "zh-TW": "道具庫存反加",
+        "en": "Reverse item stock spending",
+        "ja": "アイテム在庫消費を増加に変換"
+      },
+      "logNames": {
+        "zh-CN": "道具库存",
+        "zh-TW": "道具庫存",
+        "en": "item stock",
+        "ja": "アイテム在庫"
+      },
+      "descriptions": {
+        "zh-CN": "道具、装备、能力、小型艇、部件及双六道具库存。仅支持 0／1／50 倍；0 倍返还实际消耗，1／50 倍按实际消耗净反加，超过游戏上限时补至上限。正常获得不放大，操作条件不变。 装备、放置及出售造成的库存减少也参与结算。",
+        "zh-TW": "道具、裝備、能力、小型艇、零件及雙六道具庫存。僅支援 0／1／50 倍；0 倍返還實際消耗，1／50 倍依實際消耗淨增加，超過遊戲上限時補至上限。正常獲得不放大，操作條件不變。 裝備、放置及出售造成的庫存減少也參與結算。",
+        "en": "Items, equipment, abilities, small ships, their parts and board game item stock. Only 0x/1x/50x: 0x refunds spending; 1x/50x add a net gain based on actual spending, capped at the game limit. Normal gains and requirements stay unchanged. Stock decreases from equipping, placement and sale also count.",
+        "ja": "アイテム・装備・アビリティ・小型艇・部品・すごろくアイテムの在庫。倍率は0・1・50のみ。0倍は消費分を返還、1・50倍は実際の消費量に応じて純増し、上限を超える場合は上限まで補充します。通常の獲得と操作条件は変わりません。 装備・配置・売却による在庫減少も対象です。"
+      }
+    }
+  ],
+  "logTemplates": {
+    "zh-CN": "{0}：{1}{2} {3}",
+    "zh-TW": "{0}：{1}{2} {3}",
+    "en": "{0}: {1} {3} {2}",
+    "ja": "{0}：{2} {3} {1}",
+    "zh-CN.increase": "增加",
+    "zh-CN.decrease": "减少",
+    "zh-TW.increase": "增加",
+    "zh-TW.decrease": "減少",
+    "en.increase": "Gained",
+    "en.decrease": "Spent",
+    "ja.increase": "増加",
+    "ja.decrease": "減少",
+    "zh-CN.unchanged": "未扣除",
+    "zh-TW.unchanged": "未扣除",
+    "en.unchanged": "Unchanged",
+    "ja.unchanged": "消費なし",
+    "zh-CN.ready": "模组已就绪，共 {0} 项功能。",
+    "zh-TW.ready": "模組已就緒，共 {0} 項功能。",
+    "en.ready": "Mod ready with {0} features.",
+    "ja.ready": "MOD準備完了：機能は{0}項目です。"
+  },
+  "multiplierSteps": [
+    0,
+    1,
+    50
+  ],
+  "releaseDate": "2026-09-30"
+}

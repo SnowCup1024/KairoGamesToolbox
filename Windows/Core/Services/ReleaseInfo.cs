@@ -2,7 +2,7 @@ namespace KairosoftGameToolbox.Services;
 
 public static class ReleaseInfo
 {
-    public const string Version = "1.1.2";
+    public const string Version = "1.1.3";
     public const bool IsBeta = true;
     public static string Changelog { get; } = ReadChangelog();
 

@@ -893,5 +893,35 @@
     "en": "Both bundled mods have been rebuilt. The maintainer confirmed that all updates in this version work correctly in manual testing, including saved settings, automatic loading, and related UI behavior.",
     "ja": "同梱の2つのModを再ビルドしました。設定の保存、自動読み込み、関連する画面操作を含む本バージョンの全更新について、メンテナーが実機で正常動作を確認しました。",
     "zh-TW": "兩款內嵌模組同步重新編譯；維護者已確認本版全部更新實測正常，包括設定儲存、自動載入及相關介面行為。"
+  },
+  "新增游戏的资源和库存反加控制，支持 0／1／50 倍及保存配置；按实际消耗计算并封顶游戏上限。": {
+    "en": "Adds resource and stock spending reversal controls with 0x/1x/50x and saved settings; refunds use actual spending and are capped at game limits.",
+    "ja": "新しいゲームに資源・在庫の消費反転機能を追加。0・1・50倍と設定保存に対応し、実際の消費量から計算してゲームの上限まで補充します。",
+    "zh-TW": "新增遊戲的資源及庫存反加控制，支援 0／1／50 倍及儲存設定；依實際消耗計算並封頂遊戲上限。"
+  },
+  "修复金钱上限判断和首次消费漏返还，正常收入不放大。": {
+    "en": "Fixes money limit detection and missed refunds on first spending. Normal gains are unchanged.",
+    "ja": "資金の上限判定と初回消費の返還漏れを修正。通常の獲得は変わりません。",
+    "zh-TW": "修復金錢上限判斷及首次消費漏返還，正常收入不放大。"
+  },
+  "清理重复诊断与运行组件启动消息，模组就绪提示和资源结果支持四语言，保留警告和错误。": {
+    "en": "Removes repeated diagnostics and runtime startup chatter. Mod readiness and resource results support four languages; warnings and errors remain visible.",
+    "ja": "重複する診断とランタイム起動メッセージを整理。MOD準備完了と資源結果は4言語に対応し、警告とエラーは保持します。",
+    "zh-TW": "清理重複診斷及執行元件啟動訊息，模組就緒提示及資源結果支援四語言，保留警告及錯誤。"
+  },
+  "每次模组更新由用户在工具箱中手动应用，同版本 EXE／ZIP 覆盖生成。": {
+    "en": "Every mod update is applied manually in the toolbox. Same-version EXE/ZIP outputs are overwritten.",
+    "ja": "MOD更新は毎回ユーザーがツールボックスから手動適用し、同一バージョンのEXE・ZIPは上書きします。",
+    "zh-TW": "每次模組更新由使用者在工具箱中手動套用，同版本 EXE／ZIP 覆蓋產生。"
+  },
+  "启动器新建窗口默认最大化，最小窗口为 1280×720（受屏幕工作区限制）；内容最多缩小 10%，窄窗口减少卡片列数并收起侧栏。": {
+    "en": "New launcher windows start maximized, with a 1280×720 minimum limited by the screen work area. Content shrinks by at most 10%; narrow windows reduce card columns and collapse the sidebar.",
+    "ja": "新しいランチャーウィンドウは最大化で起動。最小サイズは1280×720（画面の作業領域が上限）です。内容の縮小は最大10%に制限し、狭い場合はカードの列数を減らしてサイドバーを閉じます。",
+    "zh-TW": "啟動器新建視窗預設最大化，最小視窗為 1280×720（受螢幕工作區限制）；內容最多縮小 10%，窄視窗減少卡片欄數並收起側欄。"
+  },
+  "维护者已确认本版全部更新完整实测正常，包括模组控制、配置保存与自动加载及相关界面行为。": {
+    "en": "The maintainer confirmed that all updates in this version passed complete manual testing, including mod controls, saved settings, automatic loading, and related UI behavior.",
+    "ja": "MOD操作、設定の保存と自動読み込み、関連する画面操作を含む本バージョンの全更新について、メンテナーが実機での完全なテストにより正常動作を確認しました。",
+    "zh-TW": "維護者已確認本版全部更新完整實測正常，包括模組控制、設定儲存與自動載入及相關介面行為。"
   }
 }

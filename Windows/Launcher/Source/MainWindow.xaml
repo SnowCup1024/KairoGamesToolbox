@@ -23,39 +23,44 @@
             </StackPanel>
         </Grid>
 
-        <NavigationView
-            x:Name="NavView"
-            Grid.Row="1"
-            PaneDisplayMode="Left"
-            IsBackButtonVisible="Collapsed"
-            IsSettingsVisible="False"
-            OpenPaneLength="190"
-            CompactPaneLength="48"
-            Background="Transparent" HorizontalContentAlignment="Stretch"
-            SelectionChanged="NavView_SelectionChanged">
-            <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="LibraryNavItem" Content="{l:Text Key='游戏库'}" Tag="library">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8F1;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="{l:Text Key='设置'}" Tag="settings">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE713;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="{l:Text Key='关于'}" Tag="about">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE946;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-            </NavigationView.MenuItems>
-
-            <Grid x:Name="PageHost" Background="Transparent">
-                <views:LibraryPage x:Name="LibraryPage" />
-                <views:SettingsPage x:Name="SettingsPage" Visibility="Collapsed" />
-                <views:AboutPage x:Name="AboutPage" Visibility="Collapsed" />
-            </Grid>
-        </NavigationView>
+        <Grid x:Name="ContentViewport" Grid.Row="1" SizeChanged="ContentViewport_SizeChanged" Loaded="ContentViewport_Loaded">
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly"
+                     HorizontalAlignment="Left" VerticalAlignment="Top">
+                <Grid x:Name="ScaledContent" Width="1100" Height="700">
+                    <NavigationView
+                        x:Name="NavView"
+                        PaneDisplayMode="Left"
+                        IsBackButtonVisible="Collapsed"
+                        IsSettingsVisible="False"
+                        OpenPaneLength="190"
+                        CompactPaneLength="48"
+                        Background="Transparent" HorizontalContentAlignment="Stretch"
+                        SelectionChanged="NavView_SelectionChanged">
+                        <NavigationView.MenuItems>
+                            <NavigationViewItem x:Name="LibraryNavItem" Content="{l:Text Key='游戏库'}" Tag="library">
+                                <NavigationViewItem.Icon>
+                                    <FontIcon Glyph="&#xE8F1;" />
+                                </NavigationViewItem.Icon>
+                            </NavigationViewItem>
+                            <NavigationViewItem Content="{l:Text Key='设置'}" Tag="settings">
+                                <NavigationViewItem.Icon>
+                                    <FontIcon Glyph="&#xE713;" />
+                                </NavigationViewItem.Icon>
+                            </NavigationViewItem>
+                            <NavigationViewItem Content="{l:Text Key='关于'}" Tag="about">
+                                <NavigationViewItem.Icon>
+                                    <FontIcon Glyph="&#xE946;" />
+                                </NavigationViewItem.Icon>
+                            </NavigationViewItem>
+                        </NavigationView.MenuItems>
+                        <Grid x:Name="PageHost" Background="Transparent">
+                            <views:LibraryPage x:Name="LibraryPage" />
+                            <views:SettingsPage x:Name="SettingsPage" Visibility="Collapsed" />
+                            <views:AboutPage x:Name="AboutPage" Visibility="Collapsed" />
+                        </Grid>
+                    </NavigationView>
+                </Grid>
+            </Viewbox>
+        </Grid>
     </Grid>
 </Window>

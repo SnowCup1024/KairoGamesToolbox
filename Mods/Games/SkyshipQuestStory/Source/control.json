@@ -1,0 +1,450 @@
+[
+  {
+    "type": "game.Player+Point",
+    "method": "Add",
+    "parameters": [
+      "System.Int32",
+      "System.Int32"
+    ],
+    "returns": "System.Void",
+    "kind": "point",
+    "reader": "Get",
+    "indexed": true
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "SetValue",
+    "parameters": [
+      "System.Int32",
+      "System.Int64"
+    ],
+    "returns": "System.Void",
+    "kind": "point",
+    "reader": "Get",
+    "indexed": true
+  },
+  {
+    "type": "game.Player",
+    "method": "AddPoint",
+    "parameters": [
+      "System.Int32",
+      "System.Int64"
+    ],
+    "returns": "System.Void",
+    "kind": "point",
+    "reader": "GetPoint",
+    "indexed": true
+  },
+  {
+    "type": "game.Player",
+    "method": "SetPoint",
+    "parameters": [
+      "System.Int32",
+      "System.Int64"
+    ],
+    "returns": "System.Void",
+    "kind": "point",
+    "reader": "GetPoint",
+    "indexed": true
+  },
+  {
+    "type": "data.BaseDataExt",
+    "method": "Add",
+    "parameters": [
+      "System.Int32"
+    ],
+    "returns": "System.Void",
+    "kind": "inventory",
+    "reader": "get_Num",
+    "indexed": false
+  },
+  {
+    "type": "data.BaseDataExt",
+    "method": "AddCheck",
+    "parameters": [
+      "System.Int32"
+    ],
+    "returns": "System.Boolean",
+    "kind": "inventory",
+    "reader": "get_Num",
+    "indexed": false
+  },
+  {
+    "type": "data.ShipInChipModel",
+    "method": "Add",
+    "parameters": [
+      "System.Int32"
+    ],
+    "returns": "System.Void",
+    "kind": "inventory",
+    "reader": "get_Num",
+    "indexed": false
+  },
+  {
+    "type": "data.WharfChipModel",
+    "method": "Add",
+    "parameters": [
+      "System.Int32"
+    ],
+    "returns": "System.Void",
+    "kind": "inventory",
+    "reader": "get_Num",
+    "indexed": false
+  },
+  {
+    "type": "main.AppData",
+    "method": "Init",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "main.AppData",
+    "method": "NewGame",
+    "parameters": [
+      "form.SubForm+StartInfo"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "main.AppData",
+    "method": "LoadGame",
+    "parameters": [
+      "System.Int32",
+      "Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray`1<System.Byte>",
+      "System.Boolean"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "main.AppData",
+    "method": "LoadNextGame",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player",
+    "method": "ReadWrite",
+    "parameters": [
+      "Il2CppSystem.IDisposable"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player",
+    "method": "LoadTakeData",
+    "parameters": [
+      "java.io.InputStream"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "Init",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "ReadWrite",
+    "parameters": [
+      "Il2CppSystem.IDisposable"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.BaseDataExt",
+    "method": "NewGame",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.BaseDataExt",
+    "method": "ReadWrite",
+    "parameters": [
+      "Il2CppSystem.IDisposable"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.BaseDataExt",
+    "method": "set_Num",
+    "parameters": [
+      "System.Int32"
+    ],
+    "returns": "System.Void",
+    "kind": "inventory",
+    "reader": "get_Num",
+    "indexed": false
+  },
+  {
+    "type": "data.AbilityData",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.EquipData",
+    "method": "NewGame",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.EquipData",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.EquipData",
+    "method": "ReadWrite",
+    "parameters": [
+      "Il2CppSystem.IDisposable"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.ItemData",
+    "method": "NewGame",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.ItemData",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.ShipInChipModel",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.ShipInChipModel",
+    "method": "NewGame",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.ShipInChipModel",
+    "method": "ReadWrite",
+    "parameters": [
+      "Il2CppSystem.IDisposable"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.SkyVehicleData",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.SkyVehicleEquipData",
+    "method": "NewGame",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.SkyVehicleEquipData",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.SkyVehicleEquipData",
+    "method": "ReadWrite",
+    "parameters": [
+      "Il2CppSystem.IDisposable"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.SugorokuItem",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.WharfChipModel",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.WharfChipModel",
+    "method": "NewGame",
+    "parameters": [],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.WharfChipModel",
+    "method": "ReadWrite",
+    "parameters": [
+      "Il2CppSystem.IDisposable"
+    ],
+    "returns": "System.Void",
+    "kind": "lifecycle",
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "get_valueMax_",
+    "parameters": [],
+    "returns": "Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray`1<kairo.unity.secure.XLong>",
+    "kind": "access",
+    "static": false,
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player",
+    "method": "get_point_",
+    "parameters": [],
+    "returns": "game.Player+Point",
+    "kind": "access",
+    "static": false,
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "data.BaseDataExt",
+    "method": "get_MaxNum",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "static": false,
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "get_TYPE_MONEY",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "static": true,
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "get_TYPE_FOOD",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "static": true,
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "get_TYPE_OIL",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "static": true,
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "get_TYPE_MATERIAL",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "static": true,
+    "reader": null,
+    "indexed": false
+  },
+  {
+    "type": "game.Player+Point",
+    "method": "get_TYPE_MEDAL",
+    "parameters": [],
+    "returns": "System.Int32",
+    "kind": "access",
+    "static": true,
+    "reader": null,
+    "indexed": false
+  }
+]

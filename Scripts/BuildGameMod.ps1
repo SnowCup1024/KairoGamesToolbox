@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('DreamTownIsland')][string]$GameFolder,
+    [Parameter(Mandatory)][ValidateSet('DreamTownIsland', 'SkyshipQuestStory')][string]$GameFolder,
     [Parameter(Mandatory)][string]$GameDirectory,
     [Parameter(Mandatory)][string]$RuntimeDirectory
 )
@@ -28,12 +28,19 @@ $relativePayload = "BepInEx/plugins/$assemblyName/$assemblyName.dll"
 if (@($definition.files).Count -ne 1 -or $definition.files[0].path -cne $relativePayload) { throw 'Expected one game-specific plugin payload' }
 $runtimeRoot = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
 $controlPlan = Join-Path $projectFile.DirectoryName 'control.json'
-if (-not (Test-Path -LiteralPath $controlPlan)) { throw '缺少正式控制计划 control.json。' }
-& (Join-Path $PSScriptRoot 'TestDreamTownSignatures.ps1') -GameDirectory $GameDirectory -PlanPath $controlPlan
+if (-not (Test-Path -LiteralPath $controlPlan)) { throw '缺少游戏签名计划。' }
+function Test-GameSignatures([string]$PluginDll) {
+    if ($GameFolder -eq 'SkyshipQuestStory') {
+        & (Join-Path $PSScriptRoot 'TestSkyshipSignatures.ps1') -GameDirectory $GameDirectory -RuntimeDirectory $runtimeRoot -PlanPath $controlPlan -PluginDll $PluginDll
+    } else {
+        & (Join-Path $PSScriptRoot 'TestDreamTownSignatures.ps1') -GameDirectory $GameDirectory -PlanPath $controlPlan -PluginDll $PluginDll
+    }
+}
+Test-GameSignatures
 dotnet build $projectFile.FullName -c Release "-p:RuntimeDirectory=$runtimeRoot" "-p:GameDirectory=$GameDirectory"
 if ($LASTEXITCODE -ne 0) { throw 'Plugin build failed' }
 $output = Join-Path $root ".Build/Output/$assemblyName/Release/net6.0/$assemblyName.dll"
-& (Join-Path $PSScriptRoot 'TestDreamTownSignatures.ps1') -GameDirectory $GameDirectory -PlanPath $controlPlan -PluginDll $output
+Test-GameSignatures -PluginDll $output
 $destination = Join-Path (Join-Path $gameRoot 'Payload') $relativePayload
 New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
 Copy-Item -LiteralPath $output -Destination $destination -Force

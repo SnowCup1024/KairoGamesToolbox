@@ -508,6 +508,9 @@ NonSteamChecks.Run(Check, catalog);
 ModPackageChecks.Run(Check);
 await ModControlChecks.RunAsync(Check);
 BetaChecks.Run(Check);
+WindowLayoutChecks.Run(Check);
+SkyshipChecks.Run(Check);
+await SkyshipChecks.RunPipeAsync(Check);
 
 Console.WriteLine(failures == 0 ? "ALL PASS" : $"{failures} FAILED");
 return failures;

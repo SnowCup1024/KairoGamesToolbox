@@ -11,6 +11,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../Mods/Games/SkyshipQuestStory/Source/GameSignatures.cs" Link="GameSignatures.cs" />
+    <Compile Include="../../Mods/Games/SkyshipQuestStory/Source/ControlState.cs" Link="SkyshipControlState.cs" />
+    <Compile Include="../../Mods/Games/SkyshipQuestStory/Source/GameControlServer.cs" Link="SkyshipGameControlServer.cs" />
     <ProjectReference Include="..\Core\Core.csproj" />
     <Content Include="..\Launcher\Data\KairosoftGames.json" Link="Data\KairosoftGames.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

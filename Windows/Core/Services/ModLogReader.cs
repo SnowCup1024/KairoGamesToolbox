@@ -50,7 +50,17 @@ public sealed class ModLogReader(string path) : IDisposable
     public static (string Text, bool Error, bool Resource) Format(string line, GameModDefinition definition, string language)
     {
         bool error = line.Contains("Error", StringComparison.OrdinalIgnoreCase) || line.Contains("failed", StringComparison.OrdinalIgnoreCase);
-        if (definition.Development || error || !line.Contains("ResourceResult |")) return (line, error, false);
+        if (definition.Development) return (line, error, false);
+        // Known runtime startup chatter has no user action. Keep warnings, errors and unknown diagnostics.
+        if (!error && Regex.IsMatch(line, @"^\[(?:Message|Info)\s*:\s*(?:Preloader|BepInEx|AssemblyPatcher|Il2CppInterop)\]"))
+            return ("", false, false);
+        if (!error && line.Contains("control hooks ready |"))
+        {
+            var count = Regex.Match(line, @"(?:^|\|)\s*features=(\d+)(?:\s*\||\s*$)");
+            if (count.Success && definition.LogTemplates.TryGetValue(language + ".ready", out var ready))
+                return (string.Format(CultureInfo.InvariantCulture, ready, count.Groups[1].Value), false, false);
+        }
+        if (error || !line.Contains("ResourceResult |")) return (line, error, false);
         var fields = new Dictionary<string, string>();
         foreach (Match match in Regex.Matches(line, @"(?:^|\|)\s*(\w+)=([^|]*)"))
             if (!fields.TryAdd(match.Groups[1].Value, match.Groups[2].Value.Trim())) return (line, error, false);

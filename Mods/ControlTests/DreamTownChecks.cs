@@ -42,7 +42,7 @@ internal static class DreamTownChecks
         using var payload = typeof(BundledModService).Assembly.GetManifestResourceStream("ModPayload.2488340." + definition.Files.Single().Path)!;
         check("四项控制载荷匹配内嵌 SHA256", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(payload)) == definition.Files.Single().Sha256);
         var sample = "ResourceResult | time=2026-09-12T18:00:00+08:00 | resource=pointReverse | before=10 | after=15 | delta=5";
-        check("验收开发模式保留原文，正常模式按游戏规则翻译", ModLogReader.Format(sample, definition with { Development = true }, "zh-CN").Text == sample
+        check("开发模式保留原文，正常模式按游戏规则翻译", ModLogReader.Format(sample, definition with { Development = true }, "zh-CN").Text == sample
             && ModLogReader.Format(sample, definition with { Development = false }, "zh-CN").Text.Contains("增加点数 5"));
 
         string directory = Path.Combine(Path.GetTempPath(), "DreamTownControl-" + Guid.NewGuid().ToString("N"));

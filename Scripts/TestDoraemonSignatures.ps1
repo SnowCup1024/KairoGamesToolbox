@@ -38,7 +38,6 @@ try {
     $longHook = @($controller.Methods | Where-Object Name -EQ 'AfterLong')
     if ($longHook.Count -ne 1 -or @($longHook[0].Parameters | Where-Object { $_.Name -eq '__result' -and $_.ParameterType.FullName -eq 'System.Int64&' }).Count -ne 1) { throw 'Long result hook mismatch' }
     Write-Output 'PASS: 11 game target signatures; void and long postfixes are separate.'
-    Write-Output 'Static metadata check only; IL2CPP runtime hook installation still requires manual testing.'
 } finally {
     $game.Dispose()
     $plugin.Dispose()

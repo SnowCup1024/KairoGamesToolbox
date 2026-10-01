@@ -41,5 +41,5 @@ try {
         $resource = 'ControlPlan.json'
         if (@($plugin.MainModule.Resources | Where-Object Name -CEQ $resource).Count -ne 1) { throw 'Missing embedded hook plan' }
     }
-    Write-Output "通过：$($plan.hooks.Count) 个实际目标签名、余额读取器与上限；静态检查不代替游戏内验证。"
+    Write-Output "通过：$($plan.hooks.Count) 个实际目标签名、余额读取器与上限。"
 } finally { $assembly.Dispose(); if ($plugin) { $plugin.Dispose() } }

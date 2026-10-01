@@ -22,9 +22,7 @@ Steam AppID：`2934180`。发布日期以 `definition.json` 的 `releaseDate` �
 
 源码采用 `GamePlugin`、`GameControl`，命名空间为 `KairoMods.DoraemonDorayakiShopStory`。已发布程序集 `KairoMods.Observer`、插件 GUID `snowcup.kairomods.observer` 和安装路径保留兼容。插件关闭 BepInEx 控制台并保留磁盘日志，队列上限 1000 条、每帧最多输出 20 条。
 
-## 构建与验证
-
-维护者于 2026-09-18 确认 v1.0 Release（1.0.7）及更早版本的全部更新均已人工验证，其中原 `releaseDate=2026-09-14` 的模组功能实机正常。本版 `releaseDate=2026-09-18` 新增配置保存与启动加载并重编 DLL，维护者已确认本版全部更新实测正常，包括保存、重启自动加载、断线重连和相关控制界面。后续修改仍需按影响范围重新验证。
+## 构建与安装
 
 使用本游戏匹配的 x86 IL2CPP 运行组件及已生成互操作程序集；不能以其他游戏的程序集代替。脚本从游戏目录读取依赖，核对游戏指纹与发布日期后编译、检查签名并更新自有载荷及哈希：
 
@@ -32,6 +30,6 @@ Steam AppID：`2934180`。发布日期以 `definition.json` 的 `releaseDate` �
 .\Scripts\UpdateDoraemonMod.ps1 -TestGameDirectory <游戏目录>
 ```
 
-`BuildDoraemonMod.ps1` 仅构建，`TestDoraemonSignatures.ps1` 检查本游戏签名。离线控制测试使用 `Mods/ControlTests/ControlTests.csproj`，不证明 IL2CPP 实际运行成功。后续变更由使用者在游戏内验证各开关、三档倍率、正常收入、赠送嵌套、角色归属及保存加载。部署通过启动器事务安装，安装与更新直接尝试；若文件被占用，关闭目标游戏后重试。运行中的游戏需重启才能加载新模组。
+`BuildDoraemonMod.ps1` 仅构建，`TestDoraemonSignatures.ps1` 检查本游戏签名。离线控制测试使用 `Mods/ControlTests/ControlTests.csproj`。部署通过启动器事务安装，安装与更新直接尝试；若文件被占用，关闭目标游戏后重试。运行中的游戏需重启才能加载新模组。
 
 共享安装、安全、日期管理及发布规范见 [贡献规范](../../../CONTRIBUTING.md)。

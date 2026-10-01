@@ -824,16 +824,6 @@
     "ja": "インストール用一時パッケージの再圧縮を廃止。更新では未変更ファイルの展開とバックアップを省き、整合性検証と失敗時の復元は維持します。",
     "zh-TW": "安裝暫存包不再重複壓縮，更新時略過未變更檔案的解壓與備份，保留完整性校驗和失敗復原。"
   },
-  "当前两款内嵌模组已由维护者完成人工实际游戏测试，确认功能正常；本版沿用已验证的模组载荷。": {
-    "en": "The maintainer tested both bundled mods in actual gameplay and confirmed normal operation. This release retains those verified payloads.",
-    "ja": "同梱の2つのModは管理者による実ゲームテストで正常動作を確認済みです。本版でも検証済みのファイルを使用します。",
-    "zh-TW": "目前兩款內嵌模組已由維護者完成人工實際遊戲測試，確認功能正常；本版沿用已驗證的模組檔案。"
-  },
-  "新增长期更新历史，按职责拆分贡献规范，并在项目说明中注明 AI Agent 参与开发。": {
-    "en": "Added maintained release history, split contribution rules by responsibility, and documented AI Agent involvement.",
-    "ja": "継続管理する更新履歴を追加し、貢献規約を役割別に分割。AI Agentによる開発についても明記しました。",
-    "zh-TW": "新增長期更新歷史，依職責拆分貢獻規範，並在專案說明中註明 AI Agent 參與開發。"
-  },
   "点击保存后，打开游戏自动加载配置，默认配置为全关": {
     "en": "Click Save to load these settings automatically when the game starts. All features are off by default.",
     "ja": "保存するとゲーム起動時に設定を自動で読み込みます。初期設定はすべてオフです。",
@@ -889,11 +879,6 @@
     "ja": "起動時の設定を保存する前にModを更新してください。",
     "zh-TW": "請先更新 Mod 後再儲存啟動設定。"
   },
-  "两款内嵌模组同步重编；维护者已确认本版全部更新实测正常，包括配置保存、自动加载及相关界面行为。": {
-    "en": "Both bundled mods have been rebuilt. The maintainer confirmed that all updates in this version work correctly in manual testing, including saved settings, automatic loading, and related UI behavior.",
-    "ja": "同梱の2つのModを再ビルドしました。設定の保存、自動読み込み、関連する画面操作を含む本バージョンの全更新について、メンテナーが実機で正常動作を確認しました。",
-    "zh-TW": "兩款內嵌模組同步重新編譯；維護者已確認本版全部更新實測正常，包括設定儲存、自動載入及相關介面行為。"
-  },
   "新增游戏的资源和库存反加控制，支持 0／1／50 倍及保存配置；按实际消耗计算并封顶游戏上限。": {
     "en": "Adds resource and stock spending reversal controls with 0x/1x/50x and saved settings; refunds use actual spending and are capped at game limits.",
     "ja": "新しいゲームに資源・在庫の消費反転機能を追加。0・1・50倍と設定保存に対応し、実際の消費量から計算してゲームの上限まで補充します。",
@@ -909,19 +894,9 @@
     "ja": "重複する診断とランタイム起動メッセージを整理。MOD準備完了と資源結果は4言語に対応し、警告とエラーは保持します。",
     "zh-TW": "清理重複診斷及執行元件啟動訊息，模組就緒提示及資源結果支援四語言，保留警告及錯誤。"
   },
-  "每次模组更新由用户在工具箱中手动应用，同版本 EXE／ZIP 覆盖生成。": {
-    "en": "Every mod update is applied manually in the toolbox. Same-version EXE/ZIP outputs are overwritten.",
-    "ja": "MOD更新は毎回ユーザーがツールボックスから手動適用し、同一バージョンのEXE・ZIPは上書きします。",
-    "zh-TW": "每次模組更新由使用者在工具箱中手動套用，同版本 EXE／ZIP 覆蓋產生。"
-  },
   "启动器新建窗口默认最大化，最小窗口为 1280×720（受屏幕工作区限制）；内容最多缩小 10%，窄窗口减少卡片列数并收起侧栏。": {
     "en": "New launcher windows start maximized, with a 1280×720 minimum limited by the screen work area. Content shrinks by at most 10%; narrow windows reduce card columns and collapse the sidebar.",
     "ja": "新しいランチャーウィンドウは最大化で起動。最小サイズは1280×720（画面の作業領域が上限）です。内容の縮小は最大10%に制限し、狭い場合はカードの列数を減らしてサイドバーを閉じます。",
     "zh-TW": "啟動器新建視窗預設最大化，最小視窗為 1280×720（受螢幕工作區限制）；內容最多縮小 10%，窄視窗減少卡片欄數並收起側欄。"
-  },
-  "维护者已确认本版全部更新完整实测正常，包括模组控制、配置保存与自动加载及相关界面行为。": {
-    "en": "The maintainer confirmed that all updates in this version passed complete manual testing, including mod controls, saved settings, automatic loading, and related UI behavior.",
-    "ja": "MOD操作、設定の保存と自動読み込み、関連する画面操作を含む本バージョンの全更新について、メンテナーが実機での完全なテストにより正常動作を確認しました。",
-    "zh-TW": "維護者已確認本版全部更新完整實測正常，包括模組控制、設定儲存與自動載入及相關介面行為。"
   }
 }

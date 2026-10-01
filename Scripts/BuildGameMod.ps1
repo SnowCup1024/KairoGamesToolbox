@@ -46,4 +46,4 @@ New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
 Copy-Item -LiteralPath $output -Destination $destination -Force
 $definition.files[0].sha256 = (Get-FileHash -LiteralPath $destination).Hash
 $definition | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $definitionFile -Encoding utf8
-Write-Host "Updated $GameFolder payload and hash; did not deploy, launch, or validate gameplay hooks."
+Write-Host "Updated $GameFolder payload and hash."

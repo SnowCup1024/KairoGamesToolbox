@@ -197,11 +197,11 @@ public static class ModPackageService
         {
             using var resource = typeof(ModPackageService).Assembly.GetManifestResourceStream("KairosoftGameToolbox.LegacyModManifest.json")!;
             previous = JsonSerializer.Deserialize<ModManifest>(resource, JsonOptions);
-            // 已手动验证的本地 0.0.4，仅允许这个确切 DLL 作为旧版识别。
+            // 兼容本地 0.0.4 载荷，仅按这个确切 DLL 的哈希识别旧版。
             const string plugin = "BepInEx/plugins/KairoMods.Observer/KairoMods.Observer.dll";
-            const string testedHash = "D8A673A7783FEF1822D738E15D47CC4EBE47D0ACDBC02D03BE4B4201849C1E19";
-            if (File.Exists(SafePath(root, plugin)) && Matches(SafePath(root, plugin), testedHash))
-                previous = previous! with { Files = previous!.Files.Select(f => f.Path == plugin ? new ModFile(plugin, testedHash) : f).ToList() };
+            const string legacyPayloadHash = "D8A673A7783FEF1822D738E15D47CC4EBE47D0ACDBC02D03BE4B4201849C1E19";
+            if (File.Exists(SafePath(root, plugin)) && Matches(SafePath(root, plugin), legacyPayloadHash))
+                previous = previous! with { Files = previous!.Files.Select(f => f.Path == plugin ? new ModFile(plugin, legacyPayloadHash) : f).ToList() };
         }
         else return null;
         if (previous == null || previous.SchemaVersion is not (1 or 2) || previous.AppId != appId || previous.GameFolder != folder

@@ -60,5 +60,5 @@ try {
         try { if ($reader.ReadToEnd().TrimStart([char]0xFEFF).Trim() -cne $planText.TrimStart([char]0xFEFF).Trim()) { throw 'Embedded control plan differs' } }
         finally { $reader.Dispose() }
     }
-    Write-Host "PASS: $($plan.Count) control signatures, numeric readers and embedded plan; runtime hooks still require gameplay."
+    Write-Host "PASS: $($plan.Count) control signatures, numeric readers and embedded plan."
 } finally { if ($plugin) { $plugin.Dispose() }; $assembly.Dispose() }

@@ -2,8 +2,10 @@ namespace KairosoftGameToolbox.Services;
 
 public static class ReleaseInfo
 {
-    public const string Version = "1.1.3";
-    public const bool IsBeta = true;
+    public static string Version { get; } = typeof(ReleaseInfo).Assembly.GetName().Version!.ToString(3);
+    public static bool IsBeta { get; } = typeof(ReleaseInfo).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+        .Cast<System.Reflection.AssemblyMetadataAttribute>().Single(a => a.Key == "ToolboxIsBeta").Value == "true";
     public static string Changelog { get; } = ReadChangelog();
 
     private static string ReadChangelog()

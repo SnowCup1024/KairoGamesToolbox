@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.([1-9]\d*)$')]
-    [string]$Version = '1.1.3',
+    [string]$Version,
     [switch]$SkipLaunchCheck
 )
 
@@ -9,10 +9,12 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$releaseInfo = Get-Content -LiteralPath (Join-Path $repositoryRoot 'Windows/Core/Services/ReleaseInfo.cs') -Raw
-if ($releaseInfo -notmatch ('Version = "' + [regex]::Escape($Version) + '"')) { throw 'ReleaseInfo.Version and package version must match.' }
+$versionInfo = [xml](Get-Content -LiteralPath (Join-Path $repositoryRoot 'Version.props') -Raw)
+$declaredVersion = [string]$versionInfo.Project.PropertyGroup.ToolboxVersion
+if (-not $Version) { $Version = $declaredVersion }
+if ($Version -ne $declaredVersion) { throw 'Version.props and package version must match.' }
 $number = [Version]::Parse($Version)
-$isBeta = $releaseInfo -match 'IsBeta = true'
+$isBeta = $versionInfo.Project.PropertyGroup.ToolboxIsBeta -eq 'true'
 $displayVersion = "v$($number.Major).$($number.Minor)"
 if ($isBeta) { $displayVersion += " Beta $($number.Build)" } else { $displayVersion += " Release" }
 $artifactVersion = $displayVersion.Replace(' ', '-')
@@ -100,7 +102,7 @@ function Assert-X64Executable {
 function Test-ApplicationLaunch {
     param([Parameter(Mandatory = $true)][string]$Path)
 
-    $process = Start-Process -FilePath $Path -WorkingDirectory (Split-Path -Parent $Path) -PassThru -WindowStyle Normal
+    $process = Start-Process -FilePath $Path -WorkingDirectory (Split-Path -Parent $Path) -PassThru -WindowStyle Hidden
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(20)
         while ([DateTime]::UtcNow -lt $deadline) {

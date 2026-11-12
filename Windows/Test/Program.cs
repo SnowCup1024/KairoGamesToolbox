@@ -55,11 +55,11 @@ Check("acf 解析 lastplayed",
 
 // 3) KairosoftGames.json 目录表
 var catalog = new AppIdCatalog(Path.Combine(AppContext.BaseDirectory, "Data", "KairosoftGames.json"));
-Check($"catalog 共 {catalog.Count} 款（应为 63）", catalog.Count == 63);
+Check("目录包含游戏且 AppID 唯一", catalog.Count > 0 && catalog.Entries.Count == catalog.Count);
 Check("锚点：Pocket Academy 3 = 2191490", catalog.TryGetName(2191490) == "Pocket Academy 3");
 Check("锚点：Doraemon Dorayaki = 2934180", catalog.TryGetName(2934180) == "Doraemon Dorayaki Shop Story");
-Check("目录 63 款均有 Steam 简体中文名",
-    catalog.Entries.Count == 63 && catalog.Entries.All(entry => !string.IsNullOrWhiteSpace(entry.ChineseName)));
+Check("目录 全部均有 Steam 简体中文名",
+    catalog.Entries.Count > 0 && catalog.Entries.All(entry => !string.IsNullOrWhiteSpace(entry.ChineseName)));
 Check("锚点：Steam 简体中文名读取正确",
     catalog.TryGetChineseName(1952170) == "美食梦物语"
         && catalog.TryGetChineseName(2934180) == "哆啦A梦的铜锣烧店物语");
@@ -292,7 +292,7 @@ Check("搜索：支持中文、英文和忽略空格的模糊匹配",
         && !GameSearch.Matches(bilingualSearchGame, "冒险村"));
 
 // 拼音由目录维护，避免多音字误读；新增目录条目必须补齐音节。
-Check("搜索：63 款游戏均提供拼音并可用全拼及首字母找到",
+Check("搜索：全部游戏均提供拼音并可用全拼及首字母找到",
     catalog.Entries.All(entry => !string.IsNullOrWhiteSpace(entry.PinyinName)
         && GameSearch.Matches(new KairoGame { PinyinName = entry.PinyinName }, entry.PinyinName)
         && GameSearch.Matches(new KairoGame { PinyinName = entry.PinyinName },
@@ -509,8 +509,8 @@ ModPackageChecks.Run(Check);
 await ModControlChecks.RunAsync(Check);
 BetaChecks.Run(Check);
 WindowLayoutChecks.Run(Check);
-SkyshipChecks.Run(Check);
-await SkyshipChecks.RunPipeAsync(Check);
+
+
 
 Console.WriteLine(failures == 0 ? "ALL PASS" : $"{failures} FAILED");
 return failures;

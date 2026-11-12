@@ -1,2 +1,2 @@
 using System.Runtime.CompilerServices;
-[assembly: InternalsVisibleTo("ControlTests")]
+[assembly: InternalsVisibleTo("LauncherSmokeTest")]

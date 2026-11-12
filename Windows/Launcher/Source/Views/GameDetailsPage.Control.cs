@@ -13,7 +13,9 @@ public sealed partial class GameDetailsPage
     private readonly DispatcherTimer controlTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly DispatcherTimer logTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly SemaphoreSlim controlGate = new(1, 1);
-    private readonly Dictionary<string, (ToggleSwitch Toggle, Slider Multiplier, TextBlock Value)> featureControls = new();
+    private readonly Dictionary<string, (ToggleSwitch Toggle, NumberBox Number, ComboBox Choice, FeatureRule Rule)> featureControls = new();
+    private readonly Dictionary<string, Button> actionControls = new();
+    private Dictionary<string, FeatureRule> Rules => BundledModService.ForGame(game.AppId)?.Rules ?? new();
     private Dictionary<string, FeatureState> confirmed = new();
     private CancellationTokenSource? controlLifetime;
     private bool pageActive = true;
@@ -24,54 +26,53 @@ public sealed partial class GameDetailsPage
     private bool manualRefreshing;
     private readonly DispatcherTimer featureDebounce = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private Dictionary<string, FeatureState>? pendingFeatures;
-    private readonly HashSet<Slider> draggingSliders = new();
     private long editRevision;
     private bool sendingFeatures;
     private bool savingConfiguration;
     private bool offlineDraft;
     private string? gameSession;
     private ModLogReader? logReader;
-    private readonly int[] multipliers = { 0, 1, 50 };
 
     private void InitializeControls()
     {
-        if (BundledModService.ForGame(game.AppId) is { Development: true, Features.Count: 0 })
-            FeatureEmpty.Text = L.T("当前模组用于开发观察，尚未提供游戏修改项。");
-        foreach (var feature in ModFeatures.ForGame(game.AppId))
+        var definition = BundledModService.ForGame(game.AppId);
+        foreach (var feature in definition?.Features ?? new())
         {
-            var label = new TextBlock { Text = feature.Name, VerticalAlignment = VerticalAlignment.Center };
-            ToolTipService.SetToolTip(label, feature.Description);
-            var toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, IsEnabled = false, VerticalAlignment = VerticalAlignment.Center };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, feature.Name);
-            var zeroLabel = new TextBlock { Text = "0x（" + L.T("不消耗") + "）" };
-            zeroLabel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-            var value = new TextBlock { Text = "1x", Width = Math.Max(28, Math.Ceiling(zeroLabel.DesiredSize.Width)), VerticalAlignment = VerticalAlignment.Center };
-            var slider = new Slider { Minimum = 0, Maximum = multipliers.Length - 1, StepFrequency = 1, TickFrequency = 1,
-                Value = Array.IndexOf(multipliers, 1), IsEnabled = false, IsThumbToolTipEnabled = false, VerticalAlignment = VerticalAlignment.Center };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(slider, feature.Name + " " + L.T("倍率"));
+            var rule = feature.Rule;
+            var name = BundledModService.Text(feature.Names, L.Language);
+            var label = new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            ToolTipService.SetToolTip(label, BundledModService.Text(feature.Descriptions, L.Language));
             var panel = new Grid { ColumnSpacing = 8 };
-            panel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            panel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            panel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             panel.ColumnDefinitions.Add(new ColumnDefinition());
-            label.TextTrimming = TextTrimming.CharacterEllipsis;
-            panel.Children.Add(label); panel.Children.Add(toggle); panel.Children.Add(value); panel.Children.Add(slider);
-            Grid.SetColumn(toggle, 1); Grid.SetColumn(value, 2); Grid.SetColumn(slider, 3);
+            panel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            panel.Children.Add(label);
             FeatureGrid.Children.Add(panel);
-            featureControls.Add(feature.Id, (toggle, slider, value));
-            confirmed[feature.Id] = new();
-            toggle.Toggled += (_, _) => { if (!updatingSwitch) QueueFeatures(); };
-            slider.ValueChanged += (_, _) =>
+            if (rule.Kind == FeatureKind.Action)
             {
-                var multiplier = multipliers[Math.Clamp((int)Math.Round(slider.Value), 0, multipliers.Length - 1)];
-                value.Text = multiplier == 0 ? "0x（" + L.T("不消耗") + "）" : multiplier + "x";
-                if (!updatingSwitch) QueueFeatures();
-            };
-            slider.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => draggingSliders.Add(slider)), true);
-            Microsoft.UI.Xaml.Input.PointerEventHandler released = (_, _) => draggingSliders.Remove(slider);
-            slider.AddHandler(UIElement.PointerReleasedEvent, released, true);
-            slider.AddHandler(UIElement.PointerCaptureLostEvent, released, true);
-            slider.AddHandler(UIElement.PointerCanceledEvent, released, true);
+                var button = new Button { Content = name, IsEnabled = false };
+                Grid.SetColumn(button, 1); panel.Children.Add(button);
+                actionControls.Add(feature.Id, button);
+                button.Click += async (_, _) => await ExecuteFeatureAsync(feature.Id);
+                continue;
+            }
+            var toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0 };
+            var number = new NumberBox { Minimum = (double)rule.Minimum, Maximum = (double)rule.Maximum,
+                SmallChange = (double)rule.Step, Value = (double)rule.DefaultValue, Width = 140,
+                SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline,
+                Visibility = rule.Kind == FeatureKind.Number ? Visibility.Visible : Visibility.Collapsed };
+            var choice = new ComboBox { ItemsSource = rule.Choices, SelectedItem = rule.DefaultValue,
+                Visibility = rule.Kind == FeatureKind.Choice ? Visibility.Visible : Visibility.Collapsed };
+            var editor = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            editor.Children.Add(toggle); editor.Children.Add(number); editor.Children.Add(choice);
+            Grid.SetColumn(editor, 1); panel.Children.Add(editor);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, name);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(number, name);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(choice, name);
+            featureControls.Add(feature.Id, (toggle, number, choice, rule));
+            confirmed[feature.Id] = rule.DefaultState;
+            toggle.Toggled += (_, _) => { if (!updatingSwitch) QueueFeatures(); };
+            number.ValueChanged += (_, _) => { if (!updatingSwitch) QueueFeatures(); };
+            choice.SelectionChanged += (_, _) => { if (!updatingSwitch) QueueFeatures(); };
         }
         featureDebounce.Tick += async (_, _) => await SendPendingFeaturesAsync();
         FeatureGrid.SizeChanged += (_, _) => ArrangeFeatures();
@@ -109,7 +110,13 @@ public sealed partial class GameDetailsPage
             longest = Math.Max(longest, label.DesiredSize.Width);
         }
         int columns = ModFeatures.Columns(FeatureGrid.Children.Count, FeatureGrid.ActualWidth);
-        double controlWidth = 172 + featureControls.Values.Select(c => c.Value.Width).DefaultIfEmpty(28).Max();
+        double controlWidth = 0;
+        foreach (var panel in FeatureGrid.Children.OfType<Grid>())
+        {
+            var editor = (FrameworkElement)panel.Children[1];
+            editor.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            controlWidth = Math.Max(controlWidth, editor.DesiredSize.Width + panel.ColumnSpacing);
+        }
         if (columns == 2 && (FeatureGrid.ActualWidth - 16) / 2 < longest + controlWidth) columns = 1;
         double labelWidth = Math.Min(longest, Math.Max(40, (FeatureGrid.ActualWidth - 16 * (columns - 1)) / columns - controlWidth));
         FeatureGrid.ColumnDefinitions.Clear(); FeatureGrid.RowDefinitions.Clear();
@@ -127,7 +134,7 @@ public sealed partial class GameDetailsPage
     private void StopControls()
     {
         controlTimer.Stop(); logTimer.Stop(); featureDebounce.Stop(); controlLifetime?.Cancel();
-        pendingFeatures = null; draggingSliders.Clear(); editRevision++;
+        pendingFeatures = null; editRevision++;
         connected = false; commandPending = false; manualRefreshing = false;
         savingConfiguration = false; offlineDraft = false;
         logReader?.Dispose(); logReader = null;
@@ -136,9 +143,9 @@ public sealed partial class GameDetailsPage
     {
         StopControls(); controlLifetime?.Dispose(); controlLifetime = new();
         string? configurationError = null;
-        confirmed = target == null ? featureControls.Keys.ToDictionary(id => id, _ => new FeatureState())
-            : ModConfiguration.Load(target, game.AppId, featureControls.Keys, out configurationError);
-        ControlFeedback.Text = configurationError == null ? "" : L.T("配置读取失败，已使用全关默认值。") + " " + configurationError;
+        confirmed = target == null ? ModConfiguration.Defaults(Rules)
+            : ModConfiguration.Load(target, game.AppId, Rules, out configurationError);
+        ControlFeedback.Text = configurationError == null ? "" : L.T("部分或全部配置无法读取，相关设置已恢复默认值。") + " " + configurationError;
         UpdateControlUi();
         if (IsLoaded && pageActive && controlVisible)
         {
@@ -163,15 +170,16 @@ public sealed partial class GameDetailsPage
         {
             foreach (var (id, controls) in featureControls)
             {
-                var state = (pendingFeatures ?? confirmed).GetValueOrDefault(id) ?? new();
+                var state = (pendingFeatures ?? confirmed).GetValueOrDefault(id) ?? controls.Rule.DefaultState;
                 if (controls.Toggle.IsOn != state.Enabled) controls.Toggle.IsOn = state.Enabled;
-                var position = Array.IndexOf(multipliers, state.Multiplier);
-                if (controls.Multiplier.Value != position) controls.Multiplier.Value = position;
-                controls.Toggle.IsEnabled = controls.Multiplier.IsEnabled = installed && !savingConfiguration;
+                if (controls.Number.Value != (double)state.Value) controls.Number.Value = (double)state.Value;
+                controls.Choice.SelectedItem = state.Value;
+                controls.Toggle.IsEnabled = controls.Number.IsEnabled = controls.Choice.IsEnabled = installed && !savingConfiguration;
             }
         }
         finally { updatingSwitch = false; }
-        FeatureEmpty.Visibility = featureControls.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var button in actionControls.Values) button.IsEnabled = connected && !commandPending && !savingConfiguration;
+        FeatureEmpty.Visibility = featureControls.Count + actionControls.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
     private async void RefreshControl_Click(object sender, RoutedEventArgs e)
     {
@@ -187,11 +195,61 @@ public sealed partial class GameDetailsPage
             if (ReferenceEquals(lifetime, controlLifetime)) { manualRefreshing = false; UpdateControlUi(); }
         }
     }
+    private Dictionary<string, FeatureState>? ReadFeatureEditors()
+    {
+        try
+        {
+            var result = featureControls.ToDictionary(p => p.Key, p => new FeatureState(p.Value.Toggle.IsOn,
+                p.Value.Rule.Kind == FeatureKind.Number ? (decimal)p.Value.Number.Value
+                : p.Value.Rule.Kind == FeatureKind.Choice && p.Value.Choice.SelectedItem is decimal selected ? selected
+                : p.Value.Rule.DefaultValue));
+            ControlProtocol.ValidateState(Rules, result);
+            return result;
+        }
+        catch (Exception ex) when (ex is OverflowException or InvalidDataException)
+        {
+            ControlFeedback.Text = L.T("参数不符合功能定义。");
+            return null;
+        }
+    }
+
+    private async Task ExecuteFeatureAsync(string id)
+    {
+        if (!connected || commandPending || gameSession == null || target == null || controlLifetime == null) return;
+        var lifetime = controlLifetime;
+        var directory = target;
+        commandPending = true;
+        UpdateControlUi();
+        var entered = false;
+        try
+        {
+            await controlGate.WaitAsync(lifetime.Token); entered = true;
+            var reply = await ModControlClient.ExecuteAsync(BundledModService.ForGame(game.AppId)!,
+                directory, id, gameSession, lifetime.Token);
+            lifetime.Token.ThrowIfCancellationRequested();
+            if (reply.Error != null || !reply.Ready) throw new IOException(reply.Error ?? L.T("模组尚未就绪。"));
+            confirmed = reply.Features;
+            ControlFeedback.Text = "";
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (ReferenceEquals(lifetime, controlLifetime))
+                ControlFeedback.Text = L.T("操作未完成：") + ex.Message;
+        }
+        finally
+        {
+            if (entered) controlGate.Release();
+            if (ReferenceEquals(lifetime, controlLifetime)) { commandPending = false; UpdateControlUi(); }
+        }
+    }
+
     private void QueueFeatures()
     {
         if (savingConfiguration || !CanConnect()) return;
-        pendingFeatures = featureControls.ToDictionary(pair => pair.Key, pair =>
-            new FeatureState(pair.Value.Toggle.IsOn, multipliers[Math.Clamp((int)Math.Round(pair.Value.Multiplier.Value), 0, multipliers.Length - 1)]));
+        var edited = ReadFeatureEditors();
+        if (edited == null) return;
+        pendingFeatures = edited;
         editRevision++;
         ControlFeedback.Text = "";
         if (!connected)
@@ -210,8 +268,8 @@ public sealed partial class GameDetailsPage
         var lifetime = controlLifetime;
         if (lifetime == null) return;
         var token = lifetime.Token;
-        var desired = featureControls.ToDictionary(p => p.Key, p =>
-            new FeatureState(p.Value.Toggle.IsOn, multipliers[(int)p.Value.Multiplier.Value]));
+        var desired = ReadFeatureEditors();
+        if (desired == null) return;
         savingConfiguration = true;
         featureDebounce.Stop(); pendingFeatures = null; editRevision++;
         UpdateControlUi();
@@ -231,7 +289,7 @@ public sealed partial class GameDetailsPage
             await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();
-                ModConfiguration.Save(directory, game.AppId, desired.Keys, desired);
+                ModConfiguration.Save(directory, game.AppId, Rules, desired);
             }, token);
             if (!ReferenceEquals(lifetime, controlLifetime) || token.IsCancellationRequested) return;
             confirmed = desired; offlineDraft = false;
@@ -250,7 +308,7 @@ public sealed partial class GameDetailsPage
     }
     private async Task SendPendingFeaturesAsync()
     {
-        if (draggingSliders.Count > 0 || sendingFeatures) return;
+        if (sendingFeatures) return;
         featureDebounce.Stop();
         if (pendingFeatures == null) return;
         var revision = editRevision;

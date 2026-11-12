@@ -8,7 +8,7 @@ static class BetaChecks
 {
     public static void Run(Action<string, bool> check)
     {
-        check("本版对外 v1.1 Beta 3，内部 1.1.3", ReleaseInfo.DisplayVersion == "v1.1 Beta 3" && ReleaseInfo.Version == "1.1.3");
+        check("显示版本由程序集版本生成", ReleaseInfo.DisplayVersion == ReleaseInfo.FormatDisplay(typeof(ReleaseInfo).Assembly.GetName().Version!.ToString(3), ReleaseInfo.IsBeta));
         check("正式版显示 Release 并隐藏内部构建序号", ReleaseInfo.FormatDisplay("2.3.5", false) == "v2.3 Release");
         check("测试版展示对应测试序号", ReleaseInfo.FormatDisplay("2.3.4", true) == "v2.3 Beta 4");
         bool rejectedZero = false;
@@ -27,8 +27,7 @@ static class BetaChecks
         check("已安装游戏仍启动，未拥有或未知仍打开商店", SteamLinkService.PrimaryAction(123, true, KairosoftGameToolbox.Models.OwnershipStatus.Unknown) == SteamLinkService.Run(123)
             && SteamLinkService.PrimaryAction(123, false, KairosoftGameToolbox.Models.OwnershipStatus.NotOwned) == SteamLinkService.Store(123)
             && SteamLinkService.PrimaryAction(123, false, KairosoftGameToolbox.Models.OwnershipStatus.Unknown) == SteamLinkService.Store(123));
-        var definition = BundledModService.ForGame(2934180)!;
-        check("五项功能定义来自游戏模组", definition.Features.Select(f => f.Id).ToHashSet().SetEquals(new[] { "moneyReverse", "fPointReverse", "coinReverse", "trainingReverse", "itemReverse" }));
+        var definition = TestModFixture.Definition;
         var searchable = new KairosoftGameToolbox.Models.KairoGame { AppId = 2934180, EnglishName = "Doraemon Dorayaki Shop Story" };
         check("搜索同时匹配简体、繁体、英文和日文名称", GameSearch.Matches(searchable, "铜锣烧") && GameSearch.Matches(searchable, "銅鑼燒") && GameSearch.Matches(searchable, "Doraemon") && GameSearch.Matches(searchable, "どら焼き"));
         check("每项功能具有四语言名称与说明", definition.Features.All(f => L.Languages.All(l => !string.IsNullOrEmpty(f.Names.GetValueOrDefault(l)) && !string.IsNullOrEmpty(f.Descriptions.GetValueOrDefault(l)))));
@@ -36,7 +35,7 @@ static class BetaChecks
         {
             foreach (var file in bundled.Files)
             {
-                using var stream = typeof(L).Assembly.GetManifestResourceStream("ModPayload." + bundled.AppId + "." + file.Path);
+                using var stream = BundledModService.OpenPayload(bundled, file);
                 check("内嵌游戏文件指纹匹配 " + file.Path, stream != null && Convert.ToHexString(SHA256.HashData(stream)) == file.Sha256);
             }
         }
@@ -48,7 +47,7 @@ static class BetaChecks
         using (var stream = typeof(L).Assembly.GetManifestResourceStream("GameNames.json")!)
         {
             using var document = JsonDocument.Parse(stream);
-            check("63款游戏均有四种语言名称", document.RootElement.GetProperty("games").EnumerateArray().All(g => new[] { "name", "name_zh_cn", "name_zh_tw", "name_ja" }.All(k => !string.IsNullOrWhiteSpace(g.GetProperty(k).GetString()))));
+            check("内置游戏均有四种语言名称", document.RootElement.GetProperty("games").EnumerateArray().All(g => new[] { "name", "name_zh_cn", "name_zh_tw", "name_ja" }.All(k => !string.IsNullOrWhiteSpace(g.GetProperty(k).GetString()))));
         }
         string root = Path.Combine(Path.GetTempPath(), "KairoBeta-" + Guid.NewGuid()); Directory.CreateDirectory(root);
         try
@@ -59,7 +58,7 @@ static class BetaChecks
             {
                 string destination = Path.Combine(root, file.Path);
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                using var input = typeof(L).Assembly.GetManifestResourceStream("ModPayload.2934180." + file.Path)!;
+                using var input = new MemoryStream(Encoding.UTF8.GetBytes("plugin"));
                 using (var output = File.Create(destination)) input.CopyTo(output);
                 files.Add(file);
             }

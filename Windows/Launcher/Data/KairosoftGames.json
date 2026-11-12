@@ -541,6 +541,16 @@
       "steam_name_zh_cn": "银盘滑冰场物语 (Skating Rink Story)"
     },
     {
+      "appid": 3905010,
+      "name": "ONE PIECE: Grand Gourmet",
+      "name_pinyin": "hai yang sheng yan",
+      "name_zh_cn": "ONE PIECE 海洋盛宴",
+      "name_zh_tw": "ONE PIECE 海洋盛宴",
+      "name_ja": "ONE PIECE 海のごちそうレストラン",
+      "steam_name_zh_cn": "ONE PIECE 海洋盛宴",
+      "translation_source": "2026-11-02 核对 Steam 官方 appdetails API：https://store.steampowered.com/api/appdetails?appids=3905010，语言参数 l=schinese／tchinese／english／japanese；四语言名称均使用 Steam 官方标题。"
+    },
+    {
       "appid": 3936590,
       "name": "Final Frontier Story",
       "name_pinyin": "tan xian yi xing fei xing dui",
@@ -566,6 +576,16 @@
       "name_zh_tw": "飛空艇探險物語",
       "name_ja": "飛空艇クエスト島",
       "steam_name_zh_cn": "飞空艇探险物语 (Skyship Quest Story)"
+    },
+    {
+      "appid": 5282060,
+      "name": "Fashion Mall Story",
+      "name_pinyin": "shi shang gou wu zhong xin wu yu",
+      "name_zh_cn": "时尚购物中心物语",
+      "name_zh_tw": "時尚購物中心物語",
+      "name_ja": "ファッションモール物語",
+      "steam_name_zh_cn": "时尚购物中心物语 (Fashion Mall Story)",
+      "translation_source": "2026-10-04 核对 Steam 官方 appdetails API：https://store.steampowered.com/api/appdetails?appids=5282060，语言参数 l=schinese／tchinese／english／japanese；中文显示名省略英文副标题。"
     }
   ],
   "translation_source": "Steam appdetails API verified 2026-09-12. Japanese and Traditional Chinese titles use Steam; existing Simplified Chinese display names retained where Steam returns a Traditional Chinese/English composite. Raw schinese title retained in steam_name_zh_cn."

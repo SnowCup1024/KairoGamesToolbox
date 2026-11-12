@@ -1,4 +1,19 @@
 {
+  "参数不符合功能定义。": {
+    "en": "The value does not match the feature definition.",
+    "ja": "値が機能定義と一致しません。",
+    "zh-TW": "參數不符合功能定義。"
+  },
+  "暂时移除全部内置游戏模组，保留游戏管理功能。": {
+    "en": "Temporarily removes all bundled game mods while retaining game management.",
+    "ja": "内蔵ゲームMODを一時的に削除し、ゲーム管理機能を維持しました。",
+    "zh-TW": "暫時移除全部內建遊戲模組，保留遊戲管理功能。"
+  },
+  "重构模组参数、配置迁移与接入流程，取消统一倍率限制。": {
+    "en": "Refactors mod parameters, configuration migration and integration, removing the shared multiplier restriction.",
+    "ja": "MODパラメーター、設定移行と導入手順を再構成し、一律の倍率制限を撤廃しました。",
+    "zh-TW": "重構模組參數、設定遷移與接入流程，取消統一倍率限制。"
+  },
   "自动刷新日志": {
     "en": "Auto-refresh logs",
     "ja": "ログを自動更新",
@@ -829,10 +844,10 @@
     "ja": "保存するとゲーム起動時に設定を自動で読み込みます。初期設定はすべてオフです。",
     "zh-TW": "點擊儲存後，開啟遊戲自動載入設定，預設設定為全部關閉"
   },
-  "配置读取失败，已使用全关默认值。": {
-    "en": "Could not read settings. All features default to off.",
-    "ja": "設定を読み込めませんでした。すべてオフの初期設定を使用します。",
-    "zh-TW": "設定讀取失敗，已使用全部關閉的預設值。"
+  "部分或全部配置无法读取，相关设置已恢复默认值。": {
+    "en": "Some or all settings could not be loaded. Affected settings were reset to defaults.",
+    "ja": "設定の一部または全部を読み込めませんでした。該当する設定を初期値に戻しました。",
+    "zh-TW": "部分或全部設定無法讀取，相關設定已恢復預設值。"
   },
   "配置已保存，下次启动游戏自动加载。": {
     "en": "Settings saved. They will load automatically the next time the game starts.",
@@ -878,6 +893,21 @@
     "en": "Update the mod before saving startup settings.",
     "ja": "起動時の設定を保存する前にModを更新してください。",
     "zh-TW": "請先更新 Mod 後再儲存啟動設定。"
+  },
+  "模组控制界面的倍率档位改为读取游戏定义。": {
+    "en": "Mod controls now read multiplier steps from the game definition.",
+    "ja": "MOD操作画面の倍率をゲーム定義から読み込むようにしました。",
+    "zh-TW": "模組控制介面的倍率檔位改為讀取遊戲定義。"
+  },
+  "扩充内置游戏目录至 65 款，支持四语言名称、中文拼音及首字母搜索。": {
+    "en": "Expands the built-in game catalog to 65 titles, with names in four languages and Chinese pinyin and initial-letter search.",
+    "ja": "内蔵ゲームカタログを65作品に拡充。4言語のタイトル、中国語のピンインと頭文字による検索に対応。",
+    "zh-TW": "擴充內建遊戲目錄至 65 款，支援四語言名稱、中文拼音及首字母搜尋。"
+  },
+  "扩充内置游戏目录至 64 款，支持四语言名称、中文拼音及首字母搜索。": {
+    "en": "Expands the built-in game catalog to 64 titles, with names in four languages and Chinese pinyin and initial-letter search.",
+    "ja": "内蔵ゲームカタログを64作品に拡充。4言語のタイトル、中国語のピンインと頭文字による検索に対応。",
+    "zh-TW": "擴充內建遊戲目錄至 64 款，支援四語言名稱、中文拼音及首字母搜尋。"
   },
   "新增游戏的资源和库存反加控制，支持 0／1／50 倍及保存配置；按实际消耗计算并封顶游戏上限。": {
     "en": "Adds resource and stock spending reversal controls with 0x/1x/50x and saved settings; refunds use actual spending and are capped at game limits.",

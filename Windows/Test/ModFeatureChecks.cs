@@ -1,42 +1,50 @@
+using System.Text.Json;
+using KairoMods.Protocol;
 using KairosoftGameToolbox.Services;
 
 static class ModFeatureChecks
 {
     public static void Run(Action<string, bool> check)
     {
-        check("修改项宽屏最多排列为两列", ModFeatures.Columns(12, 1400) == 2);
-        check("修改项窄屏自动减少至一列", ModFeatures.Columns(12, 600) == 1);
-        check("窄窗口至少保留一列", ModFeatures.Columns(12, 180) == 1);
-        check("单项不会扩展成多个空列", ModFeatures.Columns(1, 1400) == 1);
-        check("没有修改项时布局仍合法", ModFeatures.Columns(0, 0) == 1);
-        check("未适配的游戏没有金钱反加", ModFeatures.ForGame(2191490).Count == 0);
-        var root = Path.Combine(Path.GetTempPath(), "ModFeatureTest-" + Guid.NewGuid());
-        Directory.CreateDirectory(root);
+        check("无内置模组及插件资源", BundledModService.Definitions.Count == 0
+            && !typeof(BundledModService).Assembly.GetManifestResourceNames().Any(n => n.StartsWith("ModPayload.")));
+        check("无模组时不提供控制项和连接", ModFeatures.ForGame(123).Count == 0 && !ModFeatures.CanConnect(123, null));
+        var definition = TestModFixture.Definition;
+        BundledModService.ValidateDefinition(definition);
+        var rules = definition.Rules;
+        var states = ModConfiguration.Defaults(rules);
+        check("一次性操作不进入设置", !states.ContainsKey("action") && states.Count == 3);
+        check("数值支持小数及按定义约束", rules["moneyReverse"].Accepts(new(true, 2.5m))
+            && !rules["moneyReverse"].Accepts(new(true, 2.1m)) && !rules["moneyReverse"].Accepts(new(true, 201)));
+        check("选项由定义决定", rules["choice"].Accepts(new(true, 7)) && !rules["choice"].Accepts(new(true, 50)));
+        var wideRange = new FeatureRule(FeatureKind.Number, -1, -1, decimal.MaxValue, decimal.MaxValue);
+        wideRange.Validate();
+        check("大范围步长校验不溢出", wideRange.Accepts(new(true, decimal.MaxValue - 1))
+            && !wideRange.Accepts(new(true, decimal.MaxValue)));
+        var root = Path.Combine(Path.GetTempPath(), "KairoFeature-" + Guid.NewGuid().ToString("N"));
         try
         {
-            check("没有游戏目录时禁止连接", !ModFeatures.CanConnect(2934180, null));
-            File.WriteAllText(Path.Combine(root, "KairoGames.exe"), "synthetic");
-            check("游戏已安装但没有模组时禁止连接", !ModFeatures.CanConnect(2934180, root));
-            File.WriteAllText(Path.Combine(root, ".kairomods-install.json"), "{}");
-            check("仅残留安装记录不能启用连接", !ModFeatures.CanConnect(2934180, root));
-            var plugin = Path.Combine(root, "BepInEx/plugins/KairoMods.Observer/KairoMods.Observer.dll");
-            Directory.CreateDirectory(Path.GetDirectoryName(plugin)!);
-            File.WriteAllText(plugin, "synthetic");
-            check("存在游戏与模组文件时允许尝试连接", ModFeatures.CanConnect(2934180, root));
-            check("其他游戏不能误用当前模组控制", !ModFeatures.CanConnect(2191490, root));
-            check("新游戏不会误用哆啦A梦插件文件", !ModFeatures.CanConnect(2488340, root));
-            File.Delete(plugin);
-            check("删除模组后再次禁止连接", !ModFeatures.CanConnect(2934180, root));
-            var definition = BundledModService.ForGame(2488340)!;
-            check("都市岛提供四项修改且点数已合并", !definition.Development && definition.MultiplierSteps!.SequenceEqual(new[] { 0, 1, 50 }) && definition.Features.Count == 4 && definition.Features.Count(f => f.Id == "pointReverse") == 1);
-            var pluginFile = Path.Combine(root, definition.Files.Single().Path);
-            Directory.CreateDirectory(Path.GetDirectoryName(pluginFile)!);
-            File.WriteAllText(pluginFile, "synthetic");
-            check("按新游戏定义定位插件并连接", ModFeatures.CanConnect(2488340, root));
-            check("不同游戏不能连接其他插件", !ModFeatures.CanConnect(2934180, root));
-            using var payload = typeof(BundledModService).Assembly.GetManifestResourceStream("ModPayload.2488340." + definition.Files.Single().Path);
-            check("新游戏内嵌插件指纹匹配", payload != null && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(payload)) == definition.Files.Single().Sha256);
+            states["moneyReverse"] = new(true, 2.5m);
+            ModConfiguration.Save(root, definition.AppId, rules, states);
+            var loaded = ModConfiguration.Load(root, definition.AppId, rules, out var warning);
+            check("配置往返保留小数", warning == null && loaded["moneyReverse"] == states["moneyReverse"]);
+            var path = ModConfiguration.FilePath(root, definition.AppId);
+            File.WriteAllText(path, JsonSerializer.Serialize(new { Schema = 1, AppId = definition.AppId,
+                Features = new { oldMoney = new { Enabled = true, Multiplier = 7 } } }));
+            loaded = ModConfiguration.Load(root, definition.AppId, rules, out warning);
+            check("旧倍率配置及功能改名迁移", warning == null && loaded["moneyReverse"] == new FeatureState(true, 7)
+                && loaded["choice"] == rules["choice"].DefaultState && !loaded.ContainsKey("action"));
+            File.WriteAllText(path, JsonSerializer.Serialize(new { Schema = 2, AppId = definition.AppId,
+                Features = new { moneyReverse = new { Enabled = true, Value = 999 } } }));
+            loaded = ModConfiguration.Load(root, definition.AppId, rules, out warning);
+            check("超出新范围明确回退", warning != null && loaded["moneyReverse"] == rules["moneyReverse"].DefaultState);
+            var before = File.ReadAllText(path);
+            try { ModConfiguration.Save(root, definition.AppId, rules, new(states) { ["choice"] = new(true, 50) }); check("非法配置拒绝写入", false); }
+            catch (InvalidDataException) { check("非法配置保留原文件", File.ReadAllText(path) == before); }
+            File.WriteAllText(path, "{");
+            loaded = ModConfiguration.Load(root, definition.AppId, rules, out warning);
+            check("损坏配置回退并报告", warning != null && loaded.Values.All(s => !s.Enabled));
         }
-        finally { Directory.Delete(root, true); }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 }

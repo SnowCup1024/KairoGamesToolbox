@@ -1,12 +1,12 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$GameDirectory,
+    [Parameter(Mandatory)][string]$AssemblyPath,
+    [Parameter(Mandatory)][string]$CecilPath,
     [Parameter(Mandatory)][string]$OutputPath
 )
 $ErrorActionPreference = 'Stop'
 # Cecil reads metadata only; it does not load or execute game types.
-Add-Type -LiteralPath (Join-Path $GameDirectory 'BepInEx/core/Mono.Cecil.dll')
-$assemblyPath = Join-Path $GameDirectory 'BepInEx/interop/Assembly-CSharp.dll'
+Add-Type -LiteralPath $CecilPath
 $assembly = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($assemblyPath)
 function Read-Type($type) {
     [ordered]@{

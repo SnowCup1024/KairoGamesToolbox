@@ -1,4 +1,5 @@
 <Project>
+  <Import Project="$(MSBuildThisFileDirectory)Version.props" Condition="'$(MSBuildProjectName)' == 'Core' or '$(MSBuildProjectName)' == 'KairosoftGameToolbox' or '$(MSBuildProjectName)' == 'LauncherSmokeTest'" />
 
   <PropertyGroup>
     <!-- 所有生成物统一进入仓库根目录的 .Build。 -->

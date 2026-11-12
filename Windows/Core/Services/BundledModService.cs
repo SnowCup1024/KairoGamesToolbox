@@ -1,3 +1,4 @@
+using KairoMods.Protocol;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -7,9 +8,15 @@ namespace KairosoftGameToolbox.Services;
 public sealed record RuntimePackage(string Id, string Url, string Sha256);
 public sealed record GameModDefinition(uint AppId, string GameFolder, string ReleaseDate, bool Development,
     RuntimePackage Runtime, List<ModFile> Targets, List<ModFile> Files, List<GameModFeature> Features,
-    Dictionary<string, string> LogTemplates, int[]? MultiplierSteps = null);
+    Dictionary<string, string> LogTemplates)
+{
+    public Dictionary<string, FeatureRule> Rules => Features.ToDictionary(f => f.Id, f => f.Rule);
+}
 public sealed record GameModFeature(string Id, Dictionary<string, string> Names, Dictionary<string, string> Descriptions,
-    Dictionary<string, string>? LogNames = null);
+    Dictionary<string, string>? LogNames = null, FeatureRule? Parameter = null)
+{
+    public FeatureRule Rule => Parameter ?? new FeatureRule();
+}
 
 public static class BundledModService
 {
@@ -21,10 +28,39 @@ public static class BundledModService
         var assembly = typeof(BundledModService).Assembly;
         var definitions = assembly.GetManifestResourceNames().Where(n => n.StartsWith("Mods.") && n.EndsWith("definition.json"))
             .Select(n => { using var input = assembly.GetManifestResourceStream(n)!; return JsonSerializer.Deserialize<GameModDefinition>(input, JsonOptions)!; }).ToList();
-        if (definitions.Any(d => !ModPackageService.ValidReleaseDate(d.ReleaseDate)
-            || d.MultiplierSteps == null || !d.MultiplierSteps.SequenceEqual(new[] { 0, 1, 50 })))
-            throw new InvalidDataException("Invalid mod release date or multiplier steps.");
+        if (definitions.Select(d => d.AppId).Distinct().Count() != definitions.Count)
+            throw new InvalidDataException("Duplicate mod AppID.");
+        foreach (var definition in definitions) ValidateDefinition(definition);
         return definitions;
+    }
+    public static void ValidateDefinition(GameModDefinition definition)
+    {
+        if (definition.AppId == 0 || string.IsNullOrWhiteSpace(definition.GameFolder)
+            || !ModPackageService.ValidReleaseDate(definition.ReleaseDate)
+            || definition.Features == null || definition.Files == null || definition.Targets == null
+            || definition.Targets.Count == 0 || definition.Files.Count == 0
+            || definition.Features.Select(f => f.Id).Distinct().Count() != definition.Features.Count)
+            throw new InvalidDataException("Invalid mod definition.");
+        foreach (var feature in definition.Features)
+        {
+            if (string.IsNullOrWhiteSpace(feature.Id)) throw new InvalidDataException("Missing feature ID.");
+            feature.Rule.Validate();
+            foreach (var language in new[] { "zh-CN", "zh-TW", "en", "ja" })
+                if (string.IsNullOrWhiteSpace(feature.Names.GetValueOrDefault(language))
+                    || string.IsNullOrWhiteSpace(feature.Descriptions.GetValueOrDefault(language)))
+                    throw new InvalidDataException("Missing feature translation.");
+        }
+        var aliases = definition.Features.SelectMany(f => f.Rule.PreviousIds ?? Array.Empty<string>()).ToArray();
+        if (aliases.Distinct().Count() != aliases.Length || aliases.Intersect(definition.Features.Select(f => f.Id)).Any())
+            throw new InvalidDataException("Ambiguous feature migration.");
+    }
+    internal static Stream OpenPayload(GameModDefinition definition, ModFile file)
+    {
+        var assembly = typeof(BundledModService).Assembly;
+        var suffix = "/" + definition.GameFolder + "/Payload/" + file.Path;
+        var name = assembly.GetManifestResourceNames().SingleOrDefault(n =>
+            n.StartsWith("ModPayload.") && n.Replace('\\', '/').EndsWith(suffix, StringComparison.Ordinal));
+        return name == null ? throw new InvalidDataException("Bundled mod payload missing.") : assembly.GetManifestResourceStream(name)!;
     }
     public static GameModDefinition? ForGame(uint appId) => Definitions.SingleOrDefault(d => d.AppId == appId);
     public static string Text(Dictionary<string, string> values, string language) => values.GetValueOrDefault(language) ?? values.GetValueOrDefault("en") ?? "";
@@ -52,7 +88,7 @@ public static class BundledModService
                 try
                 {
                     var uri = new Uri(runtime.Url);
-                    if (uri.Scheme != "https" || uri.Host != "builds.bepinex.dev") throw new InvalidDataException("Invalid runtime source");
+                    if (uri.Scheme != "https") throw new InvalidDataException("Invalid runtime source");
                     using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
                     using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token);
                     response.EnsureSuccessStatusCode();
@@ -110,8 +146,7 @@ public static class BundledModService
         }
         foreach (var f in definition.Files)
         {
-            using var input = typeof(BundledModService).Assembly.GetManifestResourceStream("ModPayload." + definition.AppId + "." + f.Path)
-                ?? throw new InvalidDataException("Bundled mod payload missing");
+            using var input = OpenPayload(definition, f);
             Add(f.Path, input, f.Sha256);
         }
         foreach (var name in typeof(BundledModService).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("RuntimeNotice.")))

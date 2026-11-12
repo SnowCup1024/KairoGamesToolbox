@@ -75,8 +75,7 @@ public static class ModPackageService
         if (m.Channel is not ("Alpha" or "Beta" or "Stable") || !(m.SchemaVersion == 1 ? Regex.IsMatch(m.Version ?? "", @"^[0-9]+\.[0-9]+\.[0-9]+$")
                 : m.Version == null && ValidReleaseDate(m.ReleaseDate)))
             throw new InvalidDataException(L.T("模组版本或发布阶段无效。"));
-        if (m.Targets == null || m.Files == null || m.Files.Count == 0 || m.Targets.Count != 2 ||
-            !m.Targets.Select(t => t.Path).ToHashSet().SetEquals(new[] { "GameAssembly.dll", "KairoGames_Data/il2cpp_data/Metadata/global-metadata.dat" }))
+        if (m.Targets == null || m.Files == null || m.Files.Count == 0 || m.Targets.Count == 0)
             throw new InvalidDataException(L.T("缺少游戏代码与元数据指纹。"));
         var payloadNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var f in m.Targets.Concat(m.Files))
@@ -162,8 +161,7 @@ public static class ModPackageService
         // Runtime-generated logs/config/interop and all unknown files are deliberately preserved.
         // Removing the managed loader and plugin restores unmodified game startup.
     }
-    public static bool HasInstalledMod(string root) => File.Exists(Path.Combine(root, ReceiptName))
-        || File.Exists(Path.Combine(root, "BepInEx/plugins/KairoMods.Observer/KairoMods.Observer.dll"));
+    public static bool HasInstalledMod(string root) => File.Exists(Path.Combine(root, ReceiptName));
 
     public static bool IsCurrent(string root, GameModDefinition definition)
     {
@@ -173,7 +171,6 @@ public static class ModPackageService
             var receipt = Previous(root, definition.AppId, definition.GameFolder);
             if (receipt == null || receipt.SchemaVersion != 2 || receipt.ReleaseDate != definition.ReleaseDate) return false;
             var files = receipt.Files.ToDictionary(f => f.Path, StringComparer.OrdinalIgnoreCase);
-            if (!files.ContainsKey("winhttp.dll") || !files.ContainsKey("BepInEx/core/BepInEx.Unity.IL2CPP.dll")) return false;
             if (definition.Files.Any(f => !files.TryGetValue(f.Path, out var installed)
                 || !installed.Sha256.Equals(f.Sha256, StringComparison.OrdinalIgnoreCase))) return false;
             return receipt.Files.All(f => File.Exists(SafePath(root, f.Path)) && Matches(SafePath(root, f.Path), f.Sha256));
@@ -192,16 +189,6 @@ public static class ModPackageService
         {
             if (new FileInfo(receipt).Length > 1024 * 1024) throw new InvalidDataException(L.T("安装记录过大。"));
             previous = JsonSerializer.Deserialize<ModManifest>(File.ReadAllText(receipt), JsonOptions);
-        }
-        else if (HasInstalledMod(root) && appId == 2934180)
-        {
-            using var resource = typeof(ModPackageService).Assembly.GetManifestResourceStream("KairosoftGameToolbox.LegacyModManifest.json")!;
-            previous = JsonSerializer.Deserialize<ModManifest>(resource, JsonOptions);
-            // 兼容本地 0.0.4 载荷，仅按这个确切 DLL 的哈希识别旧版。
-            const string plugin = "BepInEx/plugins/KairoMods.Observer/KairoMods.Observer.dll";
-            const string legacyPayloadHash = "D8A673A7783FEF1822D738E15D47CC4EBE47D0ACDBC02D03BE4B4201849C1E19";
-            if (File.Exists(SafePath(root, plugin)) && Matches(SafePath(root, plugin), legacyPayloadHash))
-                previous = previous! with { Files = previous!.Files.Select(f => f.Path == plugin ? new ModFile(plugin, legacyPayloadHash) : f).ToList() };
         }
         else return null;
         if (previous == null || previous.SchemaVersion is not (1 or 2) || previous.AppId != appId || previous.GameFolder != folder

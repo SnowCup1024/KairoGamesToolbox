@@ -46,7 +46,8 @@ public sealed partial class GameDetailsPage : UserControl
         InstallButton.IsEnabled = false;
         LaunchButton.Content = nonSteam || game.IsInstalled ? L.T("启动游戏") : game.Ownership == OwnershipStatus.Owned ? L.T("下载游戏") : L.T("打开 Steam 商店");
         var selected = GameFolderService.ContainsExecutable(target);
-        ModSection.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+        ModSection.Visibility = selected && (BundledModService.ForGame(game.AppId) != null
+            || ModPackageService.HasInstalledMod(target!)) ? Visibility.Visible : Visibility.Collapsed;
         RemoveGameButton.Visibility = nonSteam ? Visibility.Visible : Visibility.Collapsed;
         var installed = selected && ModPackageService.HasInstalledMod(target!);
         InstallButton.Content = installed ? L.T("更新 Mod") : L.T("安装 Mod");

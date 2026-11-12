@@ -9,7 +9,7 @@ public sealed record CatalogEntry(uint AppId, string Name, string ChineseName, s
 }
 
 /// <summary>
-/// 读取 Launcher/Data/KairosoftGames.json（63 款开罗游戏 Steam AppID 表）。
+/// 读取 Launcher/Data/KairosoftGames.json（开罗游戏 Steam AppID 表）。
 /// 判定开罗游戏时以文件检测为主、本表兜底；英文名用于内部标识，简体中文名用于界面显示。
 /// </summary>
 public sealed class AppIdCatalog

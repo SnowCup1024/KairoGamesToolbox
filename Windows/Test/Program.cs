@@ -64,7 +64,7 @@ Check("锚点：Steam 简体中文名读取正确",
     catalog.TryGetChineseName(1952170) == "美食梦物语"
         && catalog.TryGetChineseName(2934180) == "哆啦A梦的铜锣烧店物语");
 
-// 首次启动设置及路径大小写：只使用临时目录，不读取真实 Steam 注册表。
+// Steam 路径大小写：使用已指定的临时目录。
 var startupRoot = Path.Combine(Path.GetTempPath(), "kairo_startup_" + Guid.NewGuid().ToString("N"));
 try
 {
@@ -78,25 +78,6 @@ try
         SteamLibraryService.NormalizeDirectoryPath(inputPath + "/") == canonical
         && canonical.EndsWith(Path.Combine("MiXeD", "Steam"), StringComparison.Ordinal));
     Check("用户路径识别统一格式", new SteamLibraryService().DetectSteamPath(inputPath) == canonical);
-    var settingsPath = Path.Combine(startupRoot, "Config", "settings.json");
-    var initial = new SettingsService(settingsPath);
-    Check("首次启动自动定位并保存配置", initial.InitializeSteamPath(() => inputPath)
-        && File.Exists(settingsPath) && new SettingsService(settingsPath).Current.SteamPathOverride == canonical);
-    initial.Current.ThemePreference = "dark";
-    initial.Save();
-    var saved = File.ReadAllText(settingsPath);
-    Check("再次启动保留用户路径且不重复写配置", initial.InitializeSteamPath(() => throw new Exception("不应检测"))
-        && File.ReadAllText(settingsPath) == saved && initial.Current.ThemePreference == "dark");
-    initial.Current.SteamPathOverride = inputPath;
-    initial.Save();
-    Check("已有配置的路径大小写在启动时修正并保存", initial.InitializeSteamPath(() => null)
-        && new SettingsService(settingsPath).Current.SteamPathOverride == canonical);
-    var missing = new SettingsService(Path.Combine(startupRoot, "NoSteam.json"));
-    Check("未安装 Steam 也创建默认配置", missing.InitializeSteamPath(() => null)
-        && File.Exists(Path.Combine(startupRoot, "NoSteam.json")) && missing.Current.SteamPathOverride == null);
-    var blocked = new SettingsService(steamDirectory);
-    Check("启动保存失败返回失败且保留内存设置", !blocked.InitializeSteamPath(() => canonical)
-        && blocked.Current.SteamPathOverride == canonical);
 }
 finally
 {
@@ -239,7 +220,7 @@ finally
     if (Directory.Exists(settingsRoot)) Directory.Delete(settingsRoot, true);
 }
 
-// 7) 三个分区独立排序：各区先按最近游玩时间倒序，再按英文名排序。
+// 7) 已安装分区保持最近游玩排序，未安装分区应用选择的顺序。
 var grouped = GameOrdering.GroupAndOrder(new[]
 {
     new KairoGame { AppId = 1, Name = "Zeta", IsInstalled = false, Ownership = OwnershipStatus.Unknown },
@@ -247,7 +228,7 @@ var grouped = GameOrdering.GroupAndOrder(new[]
     new KairoGame { AppId = 3, Name = "Alpha", IsInstalled = false, Ownership = OwnershipStatus.Owned },
     new KairoGame { AppId = 4, Name = "Gamma", IsInstalled = true, LastPlayedUnix = 200 },
     new KairoGame { AppId = 5, Name = "Delta", IsInstalled = false, Ownership = OwnershipStatus.NotOwned },
-    new KairoGame { AppId = 6, Name = "Omega", IsInstalled = false, Ownership = OwnershipStatus.Owned, LastPlayedUnix = 300 },
+    new KairoGame { AppId = 6, Name = "Omega", IsInstalled = false, Ownership = OwnershipStatus.Owned, SteamReleaseDate = new DateOnly(2024, 1, 1) },
     new KairoGame { AppId = 7, Name = "Theta", IsInstalled = false, Ownership = OwnershipStatus.NotOwned, LastPlayedUnix = 400 },
 });
 Check("分区：已安装、未安装、未拥有/未知互相独立",
@@ -256,24 +237,14 @@ Check("分区：已安装、未安装、未拥有/未知互相独立",
         && grouped[1].Kind == GameSectionKind.NotInstalled
         && grouped[2].Kind == GameSectionKind.NotOwnedOrUnknown
         && grouped[2].Title == "未拥有或状态未知");
-Check("排序：已安装区按最近游玩倒序、无记录按名称",
-    grouped[0].Games.Select(g => g.Name).SequenceEqual(new[] { "Gamma", "Beta" }));
-Check("排序：未安装区按最近游玩倒序、无记录按名称",
-    grouped[1].Games.Select(g => g.Name).SequenceEqual(new[] { "Omega", "Alpha" }));
-Check("排序：未拥有/未知区按最近游玩倒序、无记录按名称",
-    grouped[2].Games.Select(g => g.Name).SequenceEqual(new[] { "Theta", "Delta", "Zeta" }));
-Check("排序：扁平结果保持分区顺序",
+Check("默认排序：已安装按最近游玩，其余按发售日期从晚到早",
     GameOrdering.Order(grouped.SelectMany(section => section.Games)).Select(g => g.Name)
-        .SequenceEqual(new[] { "Gamma", "Beta", "Omega", "Alpha", "Theta", "Delta", "Zeta" }));
+        .SequenceEqual(new[] { "Gamma", "Beta", "Omega", "Alpha", "Delta", "Theta", "Zeta" }));
+Check("切换英文排序：只有未安装游戏的顺序改变",
+    GameOrdering.Order(grouped.SelectMany(section => section.Games), GameSortOrder.EnglishAscending).Select(g => g.Name)
+        .SequenceEqual(new[] { "Gamma", "Beta", "Alpha", "Omega", "Delta", "Theta", "Zeta" }));
 
-// 8) 封面视觉状态：已安装原色，已拥有但未安装低饱和，未拥有/未知灰度。
-Check("封面：已安装保持原始饱和度",
-    new KairoGame { IsInstalled = true, Ownership = OwnershipStatus.Unknown }.CoverSaturation == 1.0);
-Check("封面：已拥有但未安装使用低饱和",
-    new KairoGame { IsInstalled = false, Ownership = OwnershipStatus.Owned }.CoverSaturation == 0.25);
-Check("封面：未拥有/未知使用灰度",
-    new KairoGame { IsInstalled = false, Ownership = OwnershipStatus.NotOwned }.CoverSaturation == 0.0
-    && new KairoGame { IsInstalled = false, Ownership = OwnershipStatus.Unknown }.CoverSaturation == 0.0);
+// 8) 未拥有与拥有状态未知分别显示。
 Check("状态：未拥有与无法确认拥有状态使用不同文案",
     new KairoGame { IsInstalled = false, Ownership = OwnershipStatus.NotOwned }.LibraryStatusText == "未拥有"
     && new KairoGame { IsInstalled = false, Ownership = OwnershipStatus.Unknown }.LibraryStatusText == "状态未知"

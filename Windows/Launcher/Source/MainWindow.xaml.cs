@@ -13,12 +13,16 @@ public sealed partial class MainWindow : Window
     private const int InitialWindowWidth = 1280;
     private const int InitialWindowHeight = 860;
 
+    private SettingsPage? settingsPage;
+    private AboutPage? aboutPage;
+    private FrameworkElement? activePage;
+
     public MainWindow()
     {
         InitializeComponent();
         Title = L.T("开罗游戏工具箱");
 
-        // 自绘标题栏 + Mica（跟随设置的浅色/深色主题）
+        // 自绘标题栏与系统背景跟随应用主题。
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         SystemBackdrop = Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported()
@@ -42,13 +46,9 @@ public sealed partial class MainWindow : Window
 
         if (AppWindow.Presenter is OverlappedPresenter initialPresenter) initialPresenter.Maximize();
 
-        // 事件接线
-        NavView.SelectedItem = LibraryNavItem;
-        SettingsPage.SettingsChanged += (_, _) => _ = LibraryPage.RefreshAsync();
-        SettingsPage.ThemeChanged += (_, preference) => ApplyTheme(preference);
-        SettingsPage.LanguageChanged += (_, _) => ApplyLanguage();
-
         ApplyTheme(SettingsService.Instance.Current.ThemePreference);
+        NavView.SelectedItem = LibraryNavItem;
+        ShowPage("library");
     }
 
     private void ContentViewport_Loaded(object sender, RoutedEventArgs e) =>
@@ -73,15 +73,37 @@ public sealed partial class MainWindow : Window
     }
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        var tag = (args.SelectedItem as NavigationViewItem)?.Tag?.ToString();
-        bool library = tag == "library";
-        bool settings = tag == "settings";
-        LibraryPage.Visibility = library ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPage.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
-        AboutPage.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
-        LibraryPage.SetPageActive(library);
-        PageMotion.Enter(library ? LibraryPage : settings ? SettingsPage : AboutPage);
-        if (library) _ = LibraryPage.RefreshAsync(); // 回到库页自动重扫，联网封面复用内存缓存
+        if (args.SelectedItem is NavigationViewItem { Tag: string tag })
+            ShowPage(tag);
+    }
+
+    private void ShowPage(string tag)
+    {
+        FrameworkElement page = tag switch
+        {
+            "settings" => settingsPage ??= CreateSettingsPage(),
+            "about" => aboutPage ??= new AboutPage(),
+            _ => LibraryPage,
+        };
+        if (ReferenceEquals(activePage, page)) return;
+
+        var animate = activePage != null;
+        if (activePage != null) activePage.Visibility = Visibility.Collapsed;
+        if (!PageHost.Children.Contains(page)) PageHost.Children.Add(page);
+        activePage = page;
+        page.Visibility = Visibility.Visible;
+        LibraryPage.SetPageActive(ReferenceEquals(page, LibraryPage));
+        if (animate) PageMotion.Enter(page);
+    }
+
+    private SettingsPage CreateSettingsPage()
+    {
+        var page = new SettingsPage();
+        page.SettingsChanged += (_, _) => _ = LibraryPage.RefreshAsync();
+        page.LibrarySortChanged += (_, _) => LibraryPage.ApplySortOrder();
+        page.ThemeChanged += (_, preference) => ApplyTheme(preference);
+        page.LanguageChanged += (_, _) => ApplyLanguage();
+        return page;
     }
 
     public void ApplyTheme(string? preference)
@@ -98,15 +120,13 @@ public sealed partial class MainWindow : Window
     {
         LibraryPage.SetPageActive(false);
         PageHost.Children.Clear();
+        activePage = null;
+        settingsPage = null;
+        aboutPage = null;
         LibraryPage = new LibraryPage { Visibility = Visibility.Collapsed };
-        SettingsPage = new SettingsPage();
-        AboutPage = new AboutPage { Visibility = Visibility.Collapsed };
-        PageHost.Children.Add(LibraryPage); PageHost.Children.Add(SettingsPage); PageHost.Children.Add(AboutPage);
-        SettingsPage.SettingsChanged += (_, _) => _ = LibraryPage.RefreshAsync();
-        SettingsPage.ThemeChanged += (_, preference) => ApplyTheme(preference);
-        SettingsPage.LanguageChanged += (_, _) => ApplyLanguage();
         Title = L.T("开罗游戏工具箱"); AppTitle.Text = Title;
         foreach (var item in NavView.MenuItems.OfType<NavigationViewItem>())
             item.Content = item.Tag?.ToString() switch { "library" => L.T("游戏库"), "settings" => L.T("设置"), _ => L.T("关于") };
+        ShowPage((NavView.SelectedItem as NavigationViewItem)?.Tag as string ?? "library");
     }
 }

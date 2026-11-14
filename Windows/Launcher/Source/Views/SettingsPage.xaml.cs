@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using KairosoftGameToolbox.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -7,8 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace KairosoftGameToolbox.Views;
 
 /// <summary>
-/// 设置页：主题 / Steam 路径（覆盖）/ API Key / 游玩记录。
-/// API Key 和 Steam 路径通过各自的保存按钮写入；主题即时保存到 %LocalAppData%\KairoGamesToolbox\settings.json。
+/// 设置页：界面、游戏库排序、Steam 路径与游玩记录。
 /// </summary>
 public sealed partial class SettingsPage : UserControl
 {
@@ -18,6 +16,7 @@ public sealed partial class SettingsPage : UserControl
     /// <summary>主题变化 → 主窗切换 RequestedTheme。</summary>
     public event EventHandler<string>? ThemeChanged;
     public event EventHandler? LanguageChanged;
+    public event EventHandler? LibrarySortChanged;
 
     private bool _loading;
     private string? _apiKeyValue;
@@ -39,7 +38,14 @@ public sealed partial class SettingsPage : UserControl
             new Microsoft.UI.Xaml.Input.PointerEventHandler(ApiKeyBox_PointerPressed), true);
         PageMotion.Constrain(PageScroll, PageBody);
         PageBody.SizeChanged += (_, _) => ApiButtons.Orientation = PageBody.ActualWidth < 500 ? Orientation.Vertical : Orientation.Horizontal;
-        Loaded += (_, _) => LoadFromSettings();
+        Loaded += async (_, _) =>
+        {
+            LoadFromSettings();
+            if (!string.IsNullOrWhiteSpace(SteamPathBox.Text)) return;
+            var detected = await Task.Run(() => new SteamLibraryService().DetectSteamPath(null));
+            if (IsLoaded && SteamPathBox.FocusState == FocusState.Unfocused && SteamPathBox.Text.Length == 0)
+                SteamPathBox.Text = SettingsService.Instance.Current.SteamPathOverride ?? detected ?? "";
+        };
         Unloaded += (_, _) => RestoreApiKey();
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
         {
@@ -54,7 +60,7 @@ public sealed partial class SettingsPage : UserControl
         {
             var s = SettingsService.Instance.Current;
             LanguageCombo.SelectedIndex = Array.IndexOf(L.Languages, L.Language);
-            SteamPathBox.Text = s.SteamPathOverride ?? new SteamLibraryService().DetectSteamPath(null) ?? "";
+            SteamPathBox.Text = s.SteamPathOverride ?? "";
             _apiKeyValue = s.SteamWebApiKey;
             _apiKeyDirty = false;
             _apiKeyMasked = !string.IsNullOrWhiteSpace(_apiKeyValue);
@@ -66,6 +72,9 @@ public sealed partial class SettingsPage : UserControl
                 "dark" => 2,
                 _ => 0
             };
+            var sortTag = s.LibrarySortOrder.ToString();
+            LibrarySortCombo.SelectedItem = LibrarySortCombo.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(item => Equals(item.Tag, sortTag));
             VersionText.Content = _showInternalVersion ? "v" + ReleaseInfo.Version : ReleaseInfo.DisplayVersion;
         }
         finally
@@ -157,7 +166,8 @@ public sealed partial class SettingsPage : UserControl
         // 焦点先于 Click 离开文本框；允许保存按钮读取草稿，其余离开操作丢弃未保存输入。
         DispatcherQueue.TryEnqueue(() =>
         {
-            var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot);
+            if (XamlRoot is not { } root) return;
+            var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root);
             if (IsWithin(focused as DependencyObject, SaveApiKeyButton) || IsWithin(focused as DependencyObject, ApiKeyBox))
                 return;
             RestoreApiKey();
@@ -207,12 +217,23 @@ public sealed partial class SettingsPage : UserControl
         if (SettingsService.Instance.Save()) LanguageChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private void LibrarySort_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || LibrarySortCombo.SelectedItem is not ComboBoxItem { Tag: string tag }
+            || !Enum.TryParse<GameSortOrder>(tag, out var order)) return;
+
+        var settings = SettingsService.Instance;
+        settings.Current.LibrarySortOrder = order;
+        settings.Save();
+        LibrarySortChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void SetApiKeyMasked()
     {
         _loading = true;
         _apiKeyMasked = !string.IsNullOrWhiteSpace(_apiKeyValue);
         ApiKeyBox.Text = "";
-            ApiKeyBox.PlaceholderText = _apiKeyMasked ? MaskApiKey(_apiKeyValue!) : L.T("手动输入 API Key");
+        ApiKeyBox.PlaceholderText = _apiKeyMasked ? MaskApiKey(_apiKeyValue!) : L.T("手动输入 API Key");
         _loading = false;
     }
 

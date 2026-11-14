@@ -47,7 +47,6 @@
     <Page Remove="Source\App.xaml" />
     <ApplicationDefinition Include="Source\App.xaml" />
     <ProjectReference Include="..\Core\Core.csproj" />
-    <Content Include="Data\KairosoftGames.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\Assets\KairosoftGameToolbox.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\LICENSE">
       <Link>LICENSE</Link>

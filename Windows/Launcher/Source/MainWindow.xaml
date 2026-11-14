@@ -53,10 +53,8 @@
                                 </NavigationViewItem.Icon>
                             </NavigationViewItem>
                         </NavigationView.MenuItems>
-                        <Grid x:Name="PageHost" Background="Transparent">
+                        <Grid x:Name="PageHost" Background="{ThemeResource PageBackgroundBrush}" CornerRadius="14,0,0,0">
                             <views:LibraryPage x:Name="LibraryPage" />
-                            <views:SettingsPage x:Name="SettingsPage" Visibility="Collapsed" />
-                            <views:AboutPage x:Name="AboutPage" Visibility="Collapsed" />
                         </Grid>
                     </NavigationView>
                 </Grid>

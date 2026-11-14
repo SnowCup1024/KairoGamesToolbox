@@ -1,4 +1,54 @@
 {
+  "未安装游戏排序": {
+    "en": "Sort uninstalled games",
+    "ja": "未インストールゲームの並び順",
+    "zh-TW": "未安裝遊戲排序"
+  },
+  "拼音首字母 · A–Z": {
+    "en": "Pinyin initials · A–Z",
+    "ja": "ピンインの頭文字 · A–Z",
+    "zh-TW": "拼音首字母 · A–Z"
+  },
+  "拼音首字母 · Z–A": {
+    "en": "Pinyin initials · Z–A",
+    "ja": "ピンインの頭文字 · Z–A",
+    "zh-TW": "拼音首字母 · Z–A"
+  },
+  "英文原名 · A–Z": {
+    "en": "English title · A–Z",
+    "ja": "英語タイトル · A–Z",
+    "zh-TW": "英文原名 · A–Z"
+  },
+  "英文原名 · Z–A": {
+    "en": "English title · Z–A",
+    "ja": "英語タイトル · Z–A",
+    "zh-TW": "英文原名 · Z–A"
+  },
+  "发售时间 · 从早到晚": {
+    "en": "Release date · Oldest first",
+    "ja": "発売日 · 古い順",
+    "zh-TW": "發售時間 · 從早到晚"
+  },
+  "发售时间 · 从晚到早": {
+    "en": "Release date · Newest first",
+    "ja": "発売日 · 新しい順",
+    "zh-TW": "發售時間 · 從晚到早"
+  },
+  "主窗口显示后在后台扫描游戏库，首次打开时再加载设置页和关于页。": {
+    "en": "Scans the library in the background after showing the main window, and loads Settings and About when first opened.",
+    "ja": "メインウィンドウの表示後にライブラリをバックグラウンドで検索し、設定とバージョン情報は初めて開いたときに読み込みます。",
+    "zh-TW": "主視窗顯示後在背景掃描遊戲庫，首次開啟時才載入設定頁和關於頁。"
+  },
+  "已安装游戏按最近游玩排序。其他游戏可按拼音首字母、英文原名或 Steam 发售时间排序，默认最新发售优先。": {
+    "en": "Installed games are sorted by most recently played. Other games can be sorted by Pinyin initials, English title, or Steam release date, with newest releases first by default.",
+    "ja": "インストール済みのゲームは最近プレイした順に表示します。それ以外のゲームはピンインの頭文字、英語タイトル、Steamでの発売日で並べ替えられ、既定では新しい発売日順です。",
+    "zh-TW": "已安裝遊戲按最近遊玩排序。其他遊戲可按拼音首字母、英文原名或 Steam 發售時間排序，預設最新發售優先。"
+  },
+  "游戏卡片保留原色封面，支持两行标题和键盘操作，游戏库顶部新增刷新入口。": {
+    "en": "Game cards show full-color covers, support two-line titles and keyboard controls, and the library toolbar has a refresh button.",
+    "ja": "ゲームカードに元の色のカバー画像を表示し、2行のタイトルとキーボード操作に対応しました。ライブラリ上部に更新ボタンを追加しました。",
+    "zh-TW": "遊戲卡片保留原色封面，支援兩行標題和鍵盤操作，遊戲庫頂部新增重新整理入口。"
+  },
   "参数不符合功能定义。": {
     "en": "The value does not match the feature definition.",
     "ja": "値が機能定義と一致しません。",

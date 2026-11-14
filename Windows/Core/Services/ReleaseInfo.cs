@@ -6,7 +6,8 @@ public static class ReleaseInfo
     public static bool IsBeta { get; } = typeof(ReleaseInfo).Assembly
         .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
         .Cast<System.Reflection.AssemblyMetadataAttribute>().Single(a => a.Key == "ToolboxIsBeta").Value == "true";
-    public static string Changelog { get; } = ReadChangelog();
+    private static readonly Lazy<string> changelog = new(ReadChangelog);
+    public static string Changelog => changelog.Value;
 
     private static string ReadChangelog()
     {

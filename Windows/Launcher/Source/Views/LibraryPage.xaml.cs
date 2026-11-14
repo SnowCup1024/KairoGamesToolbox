@@ -1,21 +1,18 @@
 using System.Diagnostics;
-using KairosoftGameToolbox.Controls;
 using KairosoftGameToolbox.Models;
 using KairosoftGameToolbox.Services;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace KairosoftGameToolbox.Views;
 
 /// <summary>
 /// 游戏库页：识别 → 展示（封面网格）→ 启动入口。
-/// 数据流：SteamLibraryService 扫描（文件检测 + KairosoftGames.json 兜底）→ 双语 KairoGame 列表 → 卡片。
+/// 数据流：本地安装扫描与内置目录合并为游戏卡片，Steam 游玩数据随后补充。
 /// </summary>
 public sealed partial class LibraryPage : UserControl
 {
-    private readonly AppIdCatalog _catalog;
     private readonly SteamLibraryService _steam = new();
     private readonly SteamStatsService _statsService = new();
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
@@ -23,20 +20,28 @@ public sealed partial class LibraryPage : UserControl
 
     private List<KairoGame> _allGames = new();
     private string _search = "";
-    private string? _preferredSteamId;
     private CancellationTokenSource? _refreshCancellation;
+    private bool _hasStartedRefresh;
+    private bool _hasScanResult;
+    private bool _pageActive;
 
     public LibraryPage()
     {
         InitializeComponent();
-        _catalog = new AppIdCatalog(Path.Combine(AppContext.BaseDirectory, "Data", "KairosoftGames.json"));
-        Loaded += async (_, _) => await RefreshAsync();
+        Loaded += (_, _) => DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, StartInitialRefresh);
         Unloaded += (_, _) => { lock (_refreshSync) _refreshCancellation?.Cancel(); };
+    }
+
+    private void StartInitialRefresh()
+    {
+        if (_pageActive && IsLoaded && !_hasStartedRefresh)
+            _ = RefreshAsync();
     }
 
     /// <summary>重新扫描游戏库并重建视图；新请求会取消旧请求，扫描本身串行执行。</summary>
     public async Task RefreshAsync()
     {
+        _hasStartedRefresh = true;
         var cancellation = BeginRefresh();
         try
         {
@@ -44,18 +49,22 @@ public sealed partial class LibraryPage : UserControl
             try
             {
                 var steamOverride = SettingsService.Instance.Current.SteamPathOverride;
-                var games = await Task.Run(() =>
+                var apiKey = SettingsService.Instance.Current.SteamWebApiKey;
+                var (games, steamId) = await Task.Run(() =>
                 {
-                    cancellation.Token.ThrowIfCancellationRequested();
+                    var catalog = AppIdCatalog.Bundled;
                     _steam.Scan(steamOverride, cancellation.Token);
-                    return BuildGameList();
+                    var preferredSteamId = SteamAccountService.ResolveSteamId(_steam);
+                    return (BuildGameList(catalog, preferredSteamId, cancellation.Token), preferredSteamId);
                 }, cancellation.Token);
 
                 cancellation.Token.ThrowIfCancellationRequested();
                 _allGames = games;
+                _hasScanResult = true;
                 RebuildView();
+                BusyRing.IsActive = false;
 
-                await ApplySteamDataIfAvailableAsync(cancellation.Token);
+                await ApplySteamDataIfAvailableAsync(apiKey, steamId, cancellation.Token);
             }
             finally
             {
@@ -68,7 +77,8 @@ public sealed partial class LibraryPage : UserControl
         }
         catch (Exception ex)
         {
-            await new ContentDialog { XamlRoot = XamlRoot, Title = L.T("游戏库刷新失败"), Content = ex.Message, CloseButtonText = L.T("关闭") }.ShowAsync();
+            if (!cancellation.IsCancellationRequested && XamlRoot is { } root)
+                await new ContentDialog { XamlRoot = root, Title = L.T("游戏库刷新失败"), Content = ex.Message, CloseButtonText = L.T("关闭") }.ShowAsync();
         }
         finally
         {
@@ -97,32 +107,33 @@ public sealed partial class LibraryPage : UserControl
     }
 
     /// <summary>目录中的全部条目 + 文件检测到但不在表中的已装开罗游戏。</summary>
-    private List<KairoGame> BuildGameList()
+    private List<KairoGame> BuildGameList(AppIdCatalog catalog, string? preferredSteamId, CancellationToken cancellationToken)
     {
-        var installed = _steam.KairoInstalledApps(_catalog);
-        var preferredSteamId = SteamAccountService.ResolveSteamId(_steam);
-        _preferredSteamId = preferredSteamId;
+        var installed = _steam.KairoInstalledApps(catalog);
         var list = new List<KairoGame>();
 
-        foreach (var entry in _catalog.Entries)
+        foreach (var entry in catalog.Entries)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             installed.TryGetValue(entry.AppId, out var info);
-            list.Add(MakeGame(entry.AppId, entry.ChineseName, entry.Name, info, preferredSteamId));
+            list.Add(MakeGame(entry.AppId, entry.ChineseName, entry.Name, info, preferredSteamId, entry));
         }
 
         // 文件检测到但不在 AppID 表 → 以安装目录名兜底展示
         foreach (var (appId, info) in installed)
         {
-            if (_catalog.Contains(appId)) continue;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (catalog.Contains(appId)) continue;
             var englishName = Path.GetFileName(info.InstallDir);
             list.Add(MakeGame(appId, englishName, englishName, info, preferredSteamId));
         }
 
         foreach (var local in new NonSteamLibraryService().Load())
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var game = list.FirstOrDefault(g => g.AppId == local.AppId);
             if (game == null || !GameFolderService.ContainsExecutable(local.Directory)) continue;
-            try { if (NonSteamLibraryService.Identify(local.Directory, _catalog).AppId != game.AppId) continue; }
+            try { if (NonSteamLibraryService.Identify(local.Directory, catalog).AppId != game.AppId) continue; }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { continue; }
             game.NonSteamDirectory = local.Directory;
             if (!game.IsInstalled)
@@ -132,23 +143,24 @@ public sealed partial class LibraryPage : UserControl
                 game.SaveDir = SaveDirectoryService.Find(local.Directory, null);
             }
         }
-        list.Sort((a, b) => string.Compare(a.SortName, b.SortName, StringComparison.OrdinalIgnoreCase));
         return list;
     }
 
-    private KairoGame MakeGame(
+    private static KairoGame MakeGame(
         uint appId,
         string displayName,
         string englishName,
         InstalledAppInfo? info,
-        string? preferredSteamId)
+        string? preferredSteamId,
+        CatalogEntry? entry = null)
     {
         var game = new KairoGame
         {
             AppId = appId,
             Name = displayName,
             EnglishName = englishName,
-            PinyinName = _catalog.TryGetPinyinName(appId),
+            PinyinName = entry?.PinyinName ?? "",
+            SteamReleaseDate = entry?.SteamReleaseDate,
             IsInstalled = info != null,
         };
         if (info != null)
@@ -161,23 +173,14 @@ public sealed partial class LibraryPage : UserControl
         return game;
     }
 
-    /// <summary>加载可选 Steam 数据：拥有状态用于排序，配置 API Key 后显示游玩记录。</summary>
-    private async Task ApplySteamDataIfAvailableAsync(CancellationToken cancellationToken)
+    /// <summary>本地游戏库可用后，再补充可选的拥有状态及游玩记录。</summary>
+    private async Task ApplySteamDataIfAvailableAsync(string? apiKey, string? steamId, CancellationToken cancellationToken)
     {
-        var s = SettingsService.Instance.Current;
-        foreach (var game in _allGames)
-        {
-            game.Ownership = OwnershipStatus.Unknown;
-            game.Stats = null;
-        }
-
-        if (string.IsNullOrWhiteSpace(s.SteamWebApiKey)) return;
-        var steamId = _preferredSteamId;
-        if (steamId == null) return;
+        if (string.IsNullOrWhiteSpace(apiKey) || steamId == null) return;
 
         cancellationToken.ThrowIfCancellationRequested();
         var stats = await _statsService.FetchOwnedGamesAsync(
-            s.SteamWebApiKey, steamId, cancellationToken);
+            apiKey, steamId, cancellationToken);
         if (stats == null) return;
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -187,8 +190,6 @@ public sealed partial class LibraryPage : UserControl
             {
                 g.Ownership = OwnershipStatus.Owned;
                 g.Stats = st;
-                if (st.LastPlayedUnix is { } lastPlayed && lastPlayed > 0)
-                    g.LastPlayedUnix = lastPlayed;
             }
             else
             {
@@ -203,7 +204,7 @@ public sealed partial class LibraryPage : UserControl
         var filtered = _allGames
             .Where(g => GameSearch.Matches(g, _search))
             .ToList();
-        var sections = GameOrdering.GroupAndOrder(filtered)
+        var sections = GameOrdering.GroupAndOrder(filtered, SettingsService.Instance.Current.LibrarySortOrder)
             .ToDictionary(section => section.Kind);
 
         SetSection(
@@ -265,7 +266,15 @@ public sealed partial class LibraryPage : UserControl
 
     public void SetPageActive(bool active)
     {
+        _pageActive = active;
+        if (active && IsLoaded && !_hasStartedRefresh)
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, StartInitialRefresh);
         if (DetailHost.Content is GameDetailsPage details) details.SetPageActive(active);
+    }
+
+    public void ApplySortOrder()
+    {
+        if (_hasScanResult) RebuildView();
     }
 
     private async void Card_LaunchRequested(object sender, KairoGame game)
@@ -320,7 +329,7 @@ public sealed partial class LibraryPage : UserControl
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         _search = SearchBox.Text?.Trim() ?? "";
-        RebuildView();
+        if (_hasScanResult) RebuildView();
     }
 
     private async void AddNonSteam_Click(object sender, RoutedEventArgs e)
@@ -332,7 +341,7 @@ public sealed partial class LibraryPage : UserControl
             WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindowInstance!));
             var selected = await picker.PickSingleFolderAsync();
             if (selected == null) return;
-            var entry = await Task.Run(() => NonSteamLibraryService.Identify(selected.Path, _catalog));
+            var entry = await Task.Run(() => NonSteamLibraryService.Identify(selected.Path, AppIdCatalog.Bundled));
             new NonSteamLibraryService().Save(entry.AppId, selected.Path);
             await RefreshAsync();
         }

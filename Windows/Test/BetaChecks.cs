@@ -44,7 +44,7 @@ static class BetaChecks
             var texts = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(stream)!;
             check("所有翻译资源完整覆盖繁体、英文和日文", texts.Count >= 90 && texts.Values.All(v => new[] { "zh-TW", "en", "ja" }.All(l => !string.IsNullOrWhiteSpace(v.GetValueOrDefault(l)))));
         }
-        using (var stream = typeof(L).Assembly.GetManifestResourceStream("GameNames.json")!)
+        using (var stream = typeof(L).Assembly.GetManifestResourceStream("GameCatalog.json")!)
         {
             using var document = JsonDocument.Parse(stream);
             check("内置游戏均有四种语言名称", document.RootElement.GetProperty("games").EnumerateArray().All(g => new[] { "name", "name_zh_cn", "name_zh_tw", "name_ja" }.All(k => !string.IsNullOrWhiteSpace(g.GetProperty(k).GetString()))));

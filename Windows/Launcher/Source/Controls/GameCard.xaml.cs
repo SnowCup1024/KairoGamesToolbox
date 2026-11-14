@@ -1,8 +1,9 @@
+using System.Globalization;
 using KairosoftGameToolbox.Models;
 using KairosoftGameToolbox.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 
 namespace KairosoftGameToolbox.Controls;
@@ -10,7 +11,7 @@ namespace KairosoftGameToolbox.Controls;
 /// <summary>单张游戏卡片：封面缓存 + 名称 + 安装徽标 + 可选游玩记录。</summary>
 public sealed partial class GameCard : UserControl
 {
-    /// <summary>左键单击卡片（进入游戏详情页）。</summary>
+    /// <summary>打开游戏详情页。</summary>
     public event EventHandler<KairoGame>? GameClicked;
 
     /// <summary>右键菜单「启动」。</summary>
@@ -21,6 +22,7 @@ public sealed partial class GameCard : UserControl
 
     private KairoGame? Game => DataContext as KairoGame;
     private int _loadToken;
+    private uint? _coverAppId;
 
     public GameCard()
     {
@@ -31,10 +33,13 @@ public sealed partial class GameCard : UserControl
     private async void UpdateCard()
     {
         var game = Game;
+        int token = ++_loadToken;
         if (game == null) return;
 
-        int token = ++_loadToken;
-        GameName.Text = game.Name;
+        var name = game.Name;
+        GameName.Text = name;
+        AutomationProperties.SetName(OpenGameButton, name);
+        ToolTipService.SetToolTip(OpenGameButton, name);
 
         // 徽标：已安装绿色 / 已拥有黄色 / 未拥有或状态未知灰色
         if (game.IsInstalled)
@@ -52,6 +57,7 @@ public sealed partial class GameCard : UserControl
             BadgeDot.Fill = (SolidColorBrush)Application.Current.Resources["NotOwnedDotBrush"];
             BadgeText.Text = game.LibraryStatusText;
         }
+        AutomationProperties.SetHelpText(OpenGameButton, BadgeText.Text);
 
         // 游玩记录（可选）
         if (game.Stats is { } stats)
@@ -68,19 +74,18 @@ public sealed partial class GameCard : UserControl
             PlaytimeText.Visibility = Visibility.Collapsed;
         }
 
-        // 封面
-        CoverImage.Source = null;
+        if (_coverAppId == game.AppId && CoverImage.Source != null) return;
+        _coverAppId = game.AppId;
+        if (CoverImage.Source != null) CoverImage.Source = null;
         CoverImage.Visibility = Visibility.Collapsed;
-        Placeholder.Visibility = Visibility.Visible;
-        PlaceholderChar.Text = game.Name.Length > 0 ? game.Name[..1].ToUpperInvariant() : "?";
+        PlaceholderChar.Visibility = Visibility.Visible;
+        PlaceholderChar.Text = name.Length > 0 ? StringInfo.GetNextTextElement(name).ToUpperInvariant() : "?";
 
-        var bmp = await CoverService.Default.LoadCoverImageAsync(
-            game.AppId,
-            game.CoverSaturation);
+        var bmp = await CoverService.Default.LoadCoverImageAsync(game.AppId);
         if (token != _loadToken || bmp == null) return; // 卡片已被复用或加载失败
         CoverImage.Source = bmp;
         CoverImage.Visibility = Visibility.Visible;
-        Placeholder.Visibility = Visibility.Collapsed;
+        PlaceholderChar.Visibility = Visibility.Collapsed;
     }
 
     private static string FormatStats(GamePlayStats stats)
@@ -113,7 +118,7 @@ public sealed partial class GameCard : UserControl
         return string.Join(" · ", parts);
     }
 
-    private void RootBorder_Tapped(object sender, TappedRoutedEventArgs e)
+    private void OpenGame_Click(object sender, RoutedEventArgs e)
     {
         if (Game is { } game) GameClicked?.Invoke(this, game);
     }
@@ -146,17 +151,5 @@ public sealed partial class GameCard : UserControl
     {
         if (Game is { } game && game.IsInstalled && !string.IsNullOrWhiteSpace(game.SaveDir))
             SaveDirectoryRequested?.Invoke(this, game);
-    }
-
-    private void RootBorder_PointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        HoverOutStoryboard.Stop();
-        HoverInStoryboard.Begin();
-    }
-
-    private void RootBorder_PointerExited(object sender, PointerRoutedEventArgs e)
-    {
-        HoverInStoryboard.Stop();
-        HoverOutStoryboard.Begin();
     }
 }

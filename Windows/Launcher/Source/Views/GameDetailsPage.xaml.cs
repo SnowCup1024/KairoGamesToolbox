@@ -27,7 +27,7 @@ public sealed partial class GameDetailsPage : UserControl
         SteamButton.IsEnabled = game.IsInstalled && !game.IsNonSteam;
         InitializeControls();
         UpdateTarget();
-        Loaded += async (_, _) => Cover.Source = await CoverService.Default.LoadCoverImageAsync(game.AppId, 1);
+        Loaded += async (_, _) => Cover.Source = await CoverService.Default.LoadCoverImageAsync(game.AppId);
     }
 
     private void DetailsScroll_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -94,8 +94,7 @@ public sealed partial class GameDetailsPage : UserControl
         InitializePicker(picker);
         var selected = await picker.PickSingleFolderAsync();
         if (selected == null) return;
-        var catalog = new AppIdCatalog(Path.Combine(AppContext.BaseDirectory, "Data", "KairosoftGames.json"));
-        var identity = await Task.Run(() => NonSteamLibraryService.Identify(selected.Path, catalog));
+        var identity = await Task.Run(() => NonSteamLibraryService.Identify(selected.Path, AppIdCatalog.Bundled));
         if (identity.AppId != game.AppId) throw new IOException(L.T("所选目录属于其他游戏：") + identity.ChineseName);
         new NonSteamLibraryService().Save(game.AppId, selected.Path);
         target = selected.Path;

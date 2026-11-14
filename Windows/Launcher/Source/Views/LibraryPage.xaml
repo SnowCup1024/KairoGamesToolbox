@@ -15,8 +15,7 @@
                 GameClicked="Card_GameClicked"
                 LaunchRequested="Card_LaunchRequested"
                 SaveDirectoryRequested="Card_SaveDirectoryRequested"
-                VerticalAlignment="Top"
-                Margin="0,0,0,16" />
+                VerticalAlignment="Stretch" />
         </DataTemplate>
     </UserControl.Resources>
 
@@ -27,14 +26,23 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 顶部：搜索 + 分类切换 -->
-        <Grid Grid.Row="0" ColumnSpacing="16">
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
             <TextBox
                 x:Name="SearchBox"
                 PlaceholderText="{l:Text Key='搜索中文、英文、拼音或首字母…'}"
                 CornerRadius="8"
                 VerticalAlignment="Center"
                 TextChanged="SearchBox_TextChanged" />
+            <Button Grid.Column="1" Padding="12,7" CornerRadius="8"
+                    AutomationProperties.Name="{l:Text Key='手动刷新'}"
+                    ToolTipService.ToolTip="{l:Text Key='手动刷新'}"
+                    Click="Refresh_Click">
+                <SymbolIcon Symbol="Refresh" />
+            </Button>
         </Grid>
 
         <!-- 三个独立区域：每个区域单独排序和自适应排布 -->
@@ -45,8 +53,7 @@
             HorizontalScrollMode="Disabled"
             HorizontalScrollBarVisibility="Disabled"
             HorizontalContentAlignment="Stretch">
-            <!-- 左侧额外留出悬浮放大安全区，右侧留白避免最后一张卡片贴住滚动条。 -->
-            <StackPanel x:Name="SectionsPanel" Spacing="20" Margin="8,16,28,0" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="24" Margin="0,16,14,0" HorizontalAlignment="Stretch">
                 <StackPanel x:Name="InstalledSection" Spacing="8" HorizontalAlignment="Stretch">
                     <Grid MinHeight="34" ColumnSpacing="10">
                         <Grid.ColumnDefinitions>
@@ -59,8 +66,8 @@
                     </Grid>
                     <ItemsRepeater x:Name="InstalledRepeater" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource GameCardTemplate}">
                         <ItemsRepeater.Layout>
-                            <!-- Fill 让完整行按实际 viewport 宽度填满，Start 保留最后一行自然左对齐。 -->
-                            <UniformGridLayout MinItemWidth="216" MinItemHeight="380" MinRowSpacing="8" MinColumnSpacing="16" ItemsJustification="Start" ItemsStretch="Fill" />
+                            <!-- 保持卡片比例，最后一行自然左对齐。 -->
+                            <UniformGridLayout MinItemWidth="196" MinItemHeight="354" MinRowSpacing="14" MinColumnSpacing="14" ItemsJustification="Start" ItemsStretch="Uniform" />
                         </ItemsRepeater.Layout>
                     </ItemsRepeater>
                 </StackPanel>
@@ -76,7 +83,7 @@
                     </Grid>
                     <ItemsRepeater x:Name="NotInstalledRepeater" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource GameCardTemplate}">
                         <ItemsRepeater.Layout>
-                            <UniformGridLayout MinItemWidth="216" MinItemHeight="380" MinRowSpacing="8" MinColumnSpacing="16" ItemsJustification="Start" ItemsStretch="Fill" />
+                            <UniformGridLayout MinItemWidth="196" MinItemHeight="354" MinRowSpacing="14" MinColumnSpacing="14" ItemsJustification="Start" ItemsStretch="Uniform" />
                         </ItemsRepeater.Layout>
                     </ItemsRepeater>
                 </StackPanel>
@@ -92,7 +99,7 @@
                     </Grid>
                     <ItemsRepeater x:Name="NotOwnedRepeater" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource GameCardTemplate}">
                         <ItemsRepeater.Layout>
-                            <UniformGridLayout MinItemWidth="216" MinItemHeight="380" MinRowSpacing="8" MinColumnSpacing="16" ItemsJustification="Start" ItemsStretch="Fill" />
+                            <UniformGridLayout MinItemWidth="196" MinItemHeight="354" MinRowSpacing="14" MinColumnSpacing="14" ItemsJustification="Start" ItemsStretch="Uniform" />
                         </ItemsRepeater.Layout>
                     </ItemsRepeater>
                 </StackPanel>
@@ -118,7 +125,6 @@
                 Text="{l:Text Key='请确认 Steam 已安装并登录'}"
                 Foreground="{ThemeResource TextSecondaryBrush}"
                 HorizontalAlignment="Center" />
-            <Button Content="{l:Text Key='手动刷新'}" HorizontalAlignment="Center" CornerRadius="8" Click="Refresh_Click" />
         </StackPanel>
 
         <ProgressRing

@@ -14,7 +14,7 @@
     <EmbeddedResource Include="../../CHANGELOG.md" LogicalName="CHANGELOG.md" />
     <EmbeddedResource Include="../../Mods/Notices/*.txt" LogicalName="RuntimeNotice.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Localization.json" LogicalName="Localization.json" />
-    <EmbeddedResource Include="../Launcher/Data/KairosoftGames.json" LogicalName="GameNames.json" />
+    <EmbeddedResource Include="../Launcher/Data/KairosoftGames.json" LogicalName="GameCatalog.json" />
     <Compile Include="../../Mods/Shared/ControlProtocol.cs" Link="ControlProtocol.cs" />
     <Compile Include="../../Mods/Shared/ModConfiguration.cs" Link="ModConfiguration.cs" />
     <EmbeddedResource Include="$(ModDefinitionsRoot)/*/definition.json" LogicalName="Mods.%(Identity)" />

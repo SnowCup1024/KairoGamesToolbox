@@ -180,13 +180,13 @@ public sealed class SteamLibraryService
         }
     }
 
-    /// <summary>已安装游戏中的开罗游戏：文件检测为主，AppID 表兜底。</summary>
+    /// <summary>目录命中直接采用 AppID，其余游戏通过安装目录特征识别。</summary>
     public Dictionary<uint, InstalledAppInfo> KairoInstalledApps(AppIdCatalog catalog)
     {
         var result = new Dictionary<uint, InstalledAppInfo>();
         foreach (var (appId, info) in _installed)
         {
-            if (IsKairoDir(info.InstallDir) || catalog.Contains(appId))
+            if (catalog.Contains(appId) || IsKairoDir(info.InstallDir))
                 result[appId] = info;
         }
         return result;

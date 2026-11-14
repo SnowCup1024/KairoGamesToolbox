@@ -35,8 +35,11 @@ public sealed class KairoGame
             ? Name
             : $"{Name} ({EnglishName})";
 
-    /// <summary>无游玩时间时沿用英文名排序；测试或未收录游戏没有英文名时回退显示名。</summary>
+    /// <summary>英文名排序键；没有英文名时回退到显示名。</summary>
     public string SortName => string.IsNullOrWhiteSpace(EnglishName) ? Name : EnglishName;
+
+    /// <summary>Steam 商店公布的发售日期，未公布确切日期时为空。</summary>
+    public DateOnly? SteamReleaseDate { get; init; }
 
     /// <summary>是否已安装（文件检测或 AppID 表命中且存在 appmanifest）。</summary>
     public bool IsInstalled { get; set; }
@@ -55,7 +58,7 @@ public sealed class KairoGame
     /// <summary>存档目录（saves/&lt;SteamID&gt;，未安装或没有合法目录为 null）。</summary>
     public string? SaveDir { get; set; }
 
-    /// <summary>本地 appmanifest 中的最近游玩时间（Unix 秒），作为 API 不可用时的排序依据。</summary>
+    /// <summary>本地 Steam 安装清单中的最近游玩时间（Unix 秒）。</summary>
     public long? LastPlayedUnix { get; set; }
 
     /// <summary>可选游玩记录（设置开启且拉取成功时填充）。</summary>
@@ -70,10 +73,4 @@ public sealed class KairoGame
                 OwnershipStatus.NotOwned => "未拥有",
                 _ => "状态未知",
             });
-
-    /// <summary>卡片封面饱和度：已安装原色，已拥有但未安装低饱和，未拥有（含未知）灰度。</summary>
-    public double CoverSaturation
-        => IsInstalled ? 1.0
-            : Ownership == OwnershipStatus.Owned ? 0.25
-            : 0.0;
 }

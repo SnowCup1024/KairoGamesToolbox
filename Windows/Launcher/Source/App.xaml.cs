@@ -36,7 +36,6 @@ public partial class App : Application
                 return;
             }
         }
-        Services.SettingsService.Instance.InitializeSteamPath();
         MainWindowInstance = new MainWindow();
         MainWindowInstance.Activate();
     }

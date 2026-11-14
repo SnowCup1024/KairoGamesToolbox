@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <ToolboxVersion>1.1.6</ToolboxVersion>
+    <ToolboxVersion>1.1.7</ToolboxVersion>
     <ToolboxIsBeta>true</ToolboxIsBeta>
     <Version>$(ToolboxVersion)</Version>
     <AssemblyVersion>$(ToolboxVersion)</AssemblyVersion>

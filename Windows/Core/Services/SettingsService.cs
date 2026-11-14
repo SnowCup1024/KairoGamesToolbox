@@ -19,6 +19,7 @@ public sealed class LauncherSettings
 
     public string ThemePreference { get; set; } = "system";
     public string Language { get; set; } = "zh-CN";
+    public GameSortOrder LibrarySortOrder { get; set; } = GameOrdering.DefaultOrder;
 }
 
 /// <summary>
@@ -49,18 +50,6 @@ public sealed class SettingsService
         Load();
     }
 
-    /// <summary>在创建主窗口前初始化配置；测试可注入自动识别结果。</summary>
-    public bool InitializeSteamPath(Func<string?>? detectSteamPath = null)
-    {
-        var previous = Current.SteamPathOverride;
-        Current.SteamPathOverride = string.IsNullOrWhiteSpace(previous)
-            ? (detectSteamPath ?? (() => new SteamLibraryService().DetectSteamPath(null)))()
-            : SteamLibraryService.NormalizeDirectoryPath(previous);
-        if (!string.IsNullOrWhiteSpace(Current.SteamPathOverride))
-            Current.SteamPathOverride = SteamLibraryService.NormalizeDirectoryPath(Current.SteamPathOverride);
-        return File.Exists(_file) && previous == Current.SteamPathOverride || Save();
-    }
-
     public void Load()
     {
         try
@@ -77,6 +66,8 @@ public sealed class SettingsService
             }
             if (!IsValidThemePreference(Current.ThemePreference))
                 Current.ThemePreference = "system";
+            if (!Enum.IsDefined(Current.LibrarySortOrder))
+                Current.LibrarySortOrder = GameOrdering.DefaultOrder;
         }
         catch
         {

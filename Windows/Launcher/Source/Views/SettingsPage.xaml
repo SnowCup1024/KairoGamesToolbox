@@ -20,6 +20,17 @@
     </ComboBox>
    </StackPanel></Border>
    <Border Style="{StaticResource SectionCard}"><StackPanel Spacing="12">
+    <TextBlock Text="{l:Text Key='游戏库'}" Style="{StaticResource SectionTitleStyle}"/>
+    <ComboBox x:Name="LibrarySortCombo" Header="{l:Text Key='未安装游戏排序'}" SelectionChanged="LibrarySort_SelectionChanged">
+     <ComboBoxItem Content="{l:Text Key='拼音首字母 · A–Z'}" Tag="PinyinAscending"/>
+     <ComboBoxItem Content="{l:Text Key='拼音首字母 · Z–A'}" Tag="PinyinDescending"/>
+     <ComboBoxItem Content="{l:Text Key='英文原名 · A–Z'}" Tag="EnglishAscending"/>
+     <ComboBoxItem Content="{l:Text Key='英文原名 · Z–A'}" Tag="EnglishDescending"/>
+     <ComboBoxItem Content="{l:Text Key='发售时间 · 从早到晚'}" Tag="ReleaseDateAscending"/>
+     <ComboBoxItem Content="{l:Text Key='发售时间 · 从晚到早'}" Tag="ReleaseDateDescending"/>
+    </ComboBox>
+   </StackPanel></Border>
+   <Border Style="{StaticResource SectionCard}"><StackPanel Spacing="12">
     <TextBlock Text="{l:Text Key='Steam 相关'}" Style="{StaticResource SectionTitleStyle}"/>
     <TextBlock Text="{l:Text Key='Steam 安装路径'}" Style="{StaticResource LabelStyle}"/>
     <TextBox x:Name="SteamPathBox" AutomationProperties.Name="{l:Text Key='Steam 安装路径'}" PlaceholderText="{l:Text Key='自动检测，也可手动修改'}"/>

@@ -53,6 +53,8 @@ public sealed partial class MainWindow : Window
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
             var showAbout = ReferenceEquals(args.SelectedItem, AboutItem);
             if (showAbout) AboutHost.Content ??= new Views.AboutPage();
+            PageBody.MaxWidth = showAbout ? 1286 : double.PositiveInfinity;
+            PageBody.BorderThickness = showAbout ? new Thickness(1, 0, 1, 0) : new Thickness(0);
             Heading.Text = showAbout ? Views.AboutText.Current.Heading : showSettings ? text.Settings : text.Library;
             Library.Visibility = showSettings || showAbout ? Visibility.Collapsed : Visibility.Visible;
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;

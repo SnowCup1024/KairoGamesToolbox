@@ -18,7 +18,8 @@
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
-    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch">
+    <ScrollViewer x:Name="PageScroll" HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch"
+                  VerticalContentAlignment="Stretch">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState x:Name="Wide">
@@ -26,6 +27,12 @@
                         <AdaptiveTrigger MinWindowWidth="1120"/>
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
+                        <Setter Target="PageScroll.VerticalScrollMode" Value="Disabled"/>
+                        <Setter Target="PageScroll.VerticalScrollBarVisibility" Value="Disabled"/>
+                        <Setter Target="NotesScroll.VerticalScrollMode" Value="Enabled"/>
+                        <Setter Target="NotesScroll.VerticalScrollBarVisibility" Value="Auto"/>
+                        <Setter Target="TopRow.Height" Value="*"/>
+                        <Setter Target="Layout.RowSpacing" Value="0"/>
                         <Setter Target="ProfileColumn.Width" Value="304"/>
                         <Setter Target="HistoryColumn.Width" Value="*"/>
                         <Setter Target="HistoryPanel.(Grid.Row)" Value="0"/>
@@ -37,9 +44,11 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-        <Grid x:Name="Layout" RowDefinitions="Auto,Auto"
-              MaxWidth="1220" HorizontalAlignment="Stretch" Padding="0,4,20,32" RowSpacing="32">
-
+        <Grid x:Name="Layout" Padding="0,4,0,0" RowSpacing="32">
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="TopRow" Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ProfileColumn" Width="*"/>
                 <ColumnDefinition x:Name="HistoryColumn" Width="0"/>
@@ -61,41 +70,45 @@
                 <HyperlinkButton x:Name="License" Style="{StaticResource ActionLink}" ContentTemplate="{StaticResource ActionLayout}"
                                  Click="ShowLicense"/>
             </StackPanel>
-            <StackPanel x:Name="HistoryPanel" Grid.Row="1" Spacing="22">
+            <Grid x:Name="HistoryPanel" Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="22">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <FontIcon Glyph="&#xE81C;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                     <TextBlock x:Name="HistoryTitle" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                 </StackPanel>
-                <ItemsControl x:Name="Notes">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Grid ColumnDefinitions="20,*" ColumnSpacing="12">
-                                <Rectangle Width="2" Margin="0,12,0,-12" VerticalAlignment="Stretch"
-                                           Visibility="{Binding Connector}" Fill="{ThemeResource DividerStrokeColorDefaultBrush}"/>
-                                <Ellipse Width="10" Height="10" VerticalAlignment="Top" Margin="0,6,0,0"
-                                         Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
-                                <StackPanel Grid.Column="1" Spacing="10" Padding="0,0,0,26">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                        <TextBlock Text="{Binding Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Date}" VerticalAlignment="Center"
-                                                   Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                    </Grid>
-                                    <ItemsControl ItemsSource="{Binding Lines}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid ColumnDefinitions="12,*" Padding="0,0,0,6">
-                                                    <TextBlock Text="•" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+                <ScrollViewer x:Name="NotesScroll" Grid.Row="1" HorizontalScrollMode="Disabled"
+                              VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Stretch">
+                    <ItemsControl x:Name="Notes" Margin="0,0,16,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="20,*" ColumnSpacing="12">
+                                    <Rectangle Width="2" Margin="0,12,0,-12" VerticalAlignment="Stretch"
+                                               Visibility="{Binding Connector}" Fill="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                                    <Ellipse Width="10" Height="10" VerticalAlignment="Top" Margin="0,6,0,0"
+                                             Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                    <StackPanel Grid.Column="1" Spacing="10" Padding="0,0,0,26">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Date}" VerticalAlignment="Center"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Lines}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid ColumnDefinitions="12,*" Padding="0,0,0,6">
+                                                        <TextBlock Text="•" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
         </Grid>
     </ScrollViewer>
 </UserControl>

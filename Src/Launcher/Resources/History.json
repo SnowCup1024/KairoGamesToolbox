@@ -53,5 +53,15 @@
     "zh-TW": "寬視窗並排顯示應用程式資訊與更新記錄，窄視窗改為上下排列。時間軸依輪次和日期顯示更新。",
     "ja": "ウィンドウ幅に応じてアプリ情報と更新履歴を横または縦に並べ、開発回と日付をタイムラインに表示します。",
     "en": "App details and history sit side by side in wide windows and stack in narrow ones. The timeline groups changes by round and date."
+  },
+  "关于页分栏时固定左侧应用信息和右侧标题，仅更新记录滚动。大屏下标题与内容对齐，左右增加分界线。": {
+    "zh-TW": "關於頁分欄時固定左側應用程式資訊與右側標題，僅更新記錄捲動。大螢幕下標題與內容對齊，左右增加分隔線。",
+    "ja": "2列表示ではアプリ情報と見出しを固定し、更新履歴だけをスクロールできます。大画面では見出しと本文の位置を揃え、左右に区切り線を追加しました。",
+    "en": "In the two-column About view, only the timeline scrolls. On large displays the heading aligns with the content, with dividers on both sides."
+  },
+  "开源许可的文档标题、版本和章节标题居中，正文按段落自动换行。": {
+    "zh-TW": "開源授權條款的標題、版本與章節標題置中，內文依段落自動換行。",
+    "ja": "ライセンスの表題、バージョン、章見出しを中央揃えにし、本文を段落ごとに折り返します。",
+    "en": "The license title, version and section headings are centered. The body wraps by paragraph."
   }
 }

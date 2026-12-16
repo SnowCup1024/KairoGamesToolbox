@@ -22,7 +22,8 @@
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="SettingsItem" Icon="Setting"/>
             </NavigationView.FooterMenuItems>
-            <Grid Padding="32,24" RowDefinitions="Auto,*" RowSpacing="24">
+            <Grid x:Name="PageBody" Padding="32,24" RowDefinitions="Auto,*" RowSpacing="24"
+                  BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                 <TextBlock x:Name="Heading" Style="{ThemeResource TitleTextBlockStyle}"/>
                 <StackPanel x:Name="Library" Grid.Row="1" VerticalAlignment="Center"
                             HorizontalAlignment="Center" Spacing="12" Margin="0,0,0,64">

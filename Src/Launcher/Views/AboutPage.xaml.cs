@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using KairosoftGameToolbox.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 
 namespace KairosoftGameToolbox.Views;
 
@@ -93,6 +94,27 @@ public sealed partial class AboutPage : UserControl
         VersionButton.Content = showInternal ? ProductVersion.Internal : ProductVersion.Display;
     }
 
+    private static RichTextBlock LicenseBody()
+    {
+        var body = new RichTextBlock { IsTextSelectionEnabled = true, Margin = new Thickness(12, 0, 12, 0) };
+        // GPL 纯文本以空格模拟居中。按段落恢复排版，保留示例中的显式换行。
+        var license = Read("License.txt").ReplaceLineEndings("\n");
+        foreach (var block in license.TrimEnd().Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+        {
+            var heading = block.StartsWith("          ", StringComparison.Ordinal);
+            var example = block.StartsWith("    ", StringComparison.Ordinal);
+            var lines = block.Split('\n').Select(line => line.Trim());
+            var paragraph = new Paragraph
+            {
+                TextAlignment = heading ? TextAlignment.Center : TextAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            paragraph.Inlines.Add(new Run { Text = string.Join(example ? "\n" : " ", lines) });
+            body.Blocks.Add(paragraph);
+        }
+        return body;
+    }
+
     private async void ShowLicense(object sender, RoutedEventArgs args)
     {
         await new ContentDialog
@@ -104,8 +126,9 @@ public sealed partial class AboutPage : UserControl
             Content = new ScrollViewer
             {
                 MaxHeight = 420,
-                Content = new TextBlock { Text = Read("License.txt"), TextWrapping = TextWrapping.Wrap,
-                    IsTextSelectionEnabled = true }
+                HorizontalScrollMode = ScrollMode.Disabled,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Content = LicenseBody()
             }
         }.ShowAsync();
     }

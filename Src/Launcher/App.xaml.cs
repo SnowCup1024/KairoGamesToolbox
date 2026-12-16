@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using KairosoftGameToolbox.Core.Settings;
+using System.Globalization;
 
 namespace KairosoftGameToolbox;
 
@@ -9,8 +11,10 @@ public partial class App : Application
 
     public App()
     {
+        CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("zh-CN");
         InitializeComponent();
         services = new ServiceCollection()
+            .AddSingleton<SettingsStore>()
             .AddSingleton<ShellViewModel>()
             .AddSingleton<MainWindow>()
             .BuildServiceProvider();

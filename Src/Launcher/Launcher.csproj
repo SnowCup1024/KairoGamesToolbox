@@ -28,7 +28,6 @@
     <EmbeddedResource Include="../../Docs/UpdateHistory/v2.0_UpdateHistory.txt" LogicalName="History.txt" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="License.txt" />
     <EmbeddedResource Include="Resources/AppIcon.png" LogicalName="AppIcon.png" />
-    <EmbeddedResource Include="Resources/History.json" LogicalName="History.json" />
     <ProjectReference Include="../Core/Core.csproj" />
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.1.0" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.1.3" />

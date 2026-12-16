@@ -15,8 +15,8 @@ public sealed partial class MainWindow : Window
     {
         Model = model;
         InitializeComponent();
-        var text = ShellText.Current;
-        Title = AppName.Text = ProductVersion.IsBeta ? $"{text.Title}（{ProductVersion.Display}）" : text.Title;
+
+        Title = AppName.Text = ProductVersion.IsBeta ? $"{ShellText.Title}（{ProductVersion.Display}）" : ShellText.Title;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
         if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
@@ -25,55 +25,73 @@ public sealed partial class MainWindow : Window
             Root.Background = null;
         }
 
-        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        RestoreWindow();
+        AppWindow.Changed += (_, args) =>
         {
-            presenter.PreferredMinimumWidth = Math.Min(area.Width, 1280);
-            presenter.PreferredMinimumHeight = Math.Min(area.Height, 720);
-        }
-        var width = Math.Min(area.Width, 1280);
-        var height = Math.Min(area.Height, 860);
-        AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2,
-            area.Y + (area.Height - height) / 2, width, height));
+            if ((args.DidPositionChange || args.DidSizeChange) &&
+                AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored })
+                RememberBounds();
+        };
+        AppWindow.Closing += (_, _) => Model.Save();
 
-        LibraryItem.Content = Heading.Text = text.Library;
-        LibraryMessage.Text = text.Message;
-        SettingsItem.Content = text.Settings;
+        LibraryItem.Content = Heading.Text = ShellText.Library;
+        LibraryMessage.Text = "此版本尚未加载游戏目录。";
+        SettingsItem.Content = ShellText.Settings;
         void UpdatePaneToggle()
         {
             PaneChevron.Glyph = Nav.IsPaneOpen ? "\uE76B" : "\uE76C";
-            PaneToggle.Content = Nav.IsPaneOpen ? text.Collapse : text.Expand;
-            ToolTipService.SetToolTip(PaneToggle, PaneToggle.Content);
+            PaneLabel.Text = Nav.IsPaneOpen ? "收起导航栏" : "展开导航栏";
+            PaneLabel.Visibility = Nav.IsPaneOpen ? Visibility.Visible : Visibility.Collapsed;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PaneToggle, PaneLabel.Text);
+            ToolTipService.SetToolTip(PaneToggle, PaneLabel.Text);
         }
         Nav.RegisterPropertyChangedCallback(NavigationView.IsPaneOpenProperty,
             (_, _) => UpdatePaneToggle());
-        Nav.ItemInvoked += (_, args) =>
-        {
-            if (ReferenceEquals(args.InvokedItemContainer, PaneToggle))
-                Nav.IsPaneOpen = !Nav.IsPaneOpen;
-        };
         UpdatePaneToggle();
-        AboutItem.Content = Views.AboutText.Current.Heading;
-        ThemePicker.Header = text.Theme;
-        ThemePicker.ItemsSource = text.Options;
-        ThemePicker.SelectedIndex = (int)Model.Theme;
-        ThemePicker.SelectionChanged += (_, _) =>
-        {
-            if (ThemePicker.SelectedIndex >= 0)
-                Model.Theme = (ElementTheme)ThemePicker.SelectedIndex;
-        };
+        AboutItem.Content = ShellText.About;
         Nav.SelectedItem = LibraryItem;
         Nav.SelectionChanged += (_, args) =>
         {
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
             var showAbout = ReferenceEquals(args.SelectedItem, AboutItem);
             if (showAbout) AboutHost.Content ??= new Views.AboutPage();
-            PageBody.MaxWidth = showAbout ? 1286 : double.PositiveInfinity;
-            PageBody.BorderThickness = showAbout ? new Thickness(1, 0, 1, 0) : new Thickness(0);
-            Heading.Text = showAbout ? Views.AboutText.Current.Heading : showSettings ? text.Settings : text.Library;
+            if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model);
+            PageBody.MaxWidth = showSettings ? 1080 : showAbout ? 1286 : double.PositiveInfinity;
+            PageBody.BorderThickness = showAbout || showSettings ? new Thickness(1, 0, 1, 0) : new Thickness(0);
+            Heading.Text = showAbout ? ShellText.About : showSettings ? ShellText.Settings : ShellText.Library;
             Library.Visibility = showSettings || showAbout ? Visibility.Collapsed : Visibility.Visible;
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
-            ThemePicker.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
+            SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         };
+    }
+
+    private void TogglePane(object sender, RoutedEventArgs args) => Nav.IsPaneOpen = !Nav.IsPaneOpen;
+
+    private void RestoreWindow()
+    {
+        var saved = Model.Bounds is { Width: > 0, Height: > 0 } bounds ? bounds : null;
+        var display = saved == null ? DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary)
+            : DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.Nearest);
+        var area = display.WorkArea;
+        var minWidth = Math.Min(area.Width, 1280);
+        var minHeight = Math.Min(area.Height, 720);
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = minWidth;
+            presenter.PreferredMinimumHeight = minHeight;
+        }
+        var width = Math.Clamp(saved?.Width ?? 1280, minWidth, area.Width);
+        var height = Math.Clamp(saved?.Height ?? 860, minHeight, area.Height);
+        var x = Math.Clamp(saved?.X ?? area.X + (area.Width - width) / 2, area.X, area.X + area.Width - width);
+        var y = Math.Clamp(saved?.Y ?? area.Y + (area.Height - height) / 2, area.Y, area.Y + area.Height - height);
+        AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+        RememberBounds();
+    }
+
+    private void RememberBounds()
+    {
+        var position = AppWindow.Position;
+        var size = AppWindow.Size;
+        Model.Bounds = new(position.X, position.Y, size.Width, size.Height);
     }
 }

@@ -1,15 +1,43 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using KairosoftGameToolbox.Core.Settings;
 using Microsoft.UI.Xaml;
 
 namespace KairosoftGameToolbox;
 
 public sealed class ShellViewModel : ObservableObject
 {
+    private readonly SettingsStore store;
     private ElementTheme theme;
+    private bool rememberWindow;
+    private bool saveFailed;
+
+    public ShellViewModel(SettingsStore store)
+    {
+        this.store = store;
+        var saved = store.Load();
+        theme = saved.Theme switch { "Light" => ElementTheme.Light, "Dark" => ElementTheme.Dark, _ => ElementTheme.Default };
+        rememberWindow = saved.RememberWindow;
+        Bounds = rememberWindow ? saved.Bounds : null;
+    }
 
     public ElementTheme Theme
     {
         get => theme;
-        set => SetProperty(ref theme, value);
+        set { if (SetProperty(ref theme, value)) Save(); }
     }
+
+    public bool RememberWindow
+    {
+        get => rememberWindow;
+        set { if (SetProperty(ref rememberWindow, value)) Save(); }
+    }
+
+    public WindowBounds? Bounds { get; set; }
+    public bool SaveFailed
+    {
+        get => saveFailed;
+        private set => SetProperty(ref saveFailed, value);
+    }
+
+    public void Save() => SaveFailed = !store.Save(new(Theme.ToString(), RememberWindow, RememberWindow ? Bounds : null));
 }

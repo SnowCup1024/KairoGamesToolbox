@@ -40,11 +40,16 @@ public sealed partial class MainWindow : Window
         void UpdatePaneToggle()
         {
             PaneChevron.Glyph = Nav.IsPaneOpen ? "\uE76B" : "\uE76C";
-            PaneLabel.Text = Nav.IsPaneOpen ? "收起导航栏" : "展开导航栏";
-            PaneLabel.Visibility = Nav.IsPaneOpen ? Visibility.Visible : Visibility.Collapsed;
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PaneToggle, PaneLabel.Text);
-            ToolTipService.SetToolTip(PaneToggle, PaneLabel.Text);
+            PaneToggle.Content = Nav.IsPaneOpen ? "收起导航栏" : "展开导航栏";
+            ToolTipService.SetToolTip(PaneToggle, PaneToggle.Content);
         }
+        Nav.ItemInvoked += (_, args) =>
+        {
+            if (!ReferenceEquals(args.InvokedItemContainer, PaneToggle)) return;
+            // 紧凑模式会在菜单调用结束时自动关闭侧栏，等它处理完再应用用户选择。
+            var open = !Nav.IsPaneOpen;
+            Nav.DispatcherQueue.TryEnqueue(() => Nav.IsPaneOpen = open);
+        };
         Nav.RegisterPropertyChangedCallback(NavigationView.IsPaneOpenProperty,
             (_, _) => UpdatePaneToggle());
         UpdatePaneToggle();
@@ -64,8 +69,6 @@ public sealed partial class MainWindow : Window
             SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         };
     }
-
-    private void TogglePane(object sender, RoutedEventArgs args) => Nav.IsPaneOpen = !Nav.IsPaneOpen;
 
     private void RestoreWindow()
     {

@@ -2,6 +2,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
+        <SolidColorBrush x:Key="ScrollBarPanningThumbBackground" Color="{ThemeResource ControlStrongFillColorDefault}" Opacity="0.38"/>
+        <SolidColorBrush x:Key="ScrollBarThumbFill" Color="{ThemeResource ControlStrongFillColorDefault}" Opacity="0.55"/>
         <Style x:Key="ActionLink" TargetType="HyperlinkButton">
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -78,7 +80,7 @@
                 <ScrollViewer x:Name="NotesScroll" Grid.Row="1" HorizontalScrollMode="Disabled"
                               VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled"
                               HorizontalContentAlignment="Stretch">
-                    <ItemsControl x:Name="Notes" Margin="0,0,16,0">
+                    <ItemsControl x:Name="Notes" Margin="0,0,32,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid ColumnDefinitions="20,*" ColumnSpacing="12">

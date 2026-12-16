@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <DataTemplate x:Key="ThemePreview">
-            <StackPanel Spacing="8">
+            <StackPanel Spacing="4">
                 <Border CornerRadius="7" Background="{Binding Wallpaper}" Height="88" Width="144"
                         BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                     <Grid Margin="17,13" Background="{Binding Frame}" CornerRadius="5" RowDefinitions="15,*">
@@ -26,7 +26,7 @@
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="GroupHeader">
-            <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,6">
+            <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,2">
                 <FontIcon Glyph="{Binding Glyph}" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"/>
                 <TextBlock Grid.Column="2" Text="待接入" Margin="0,0,12,0" VerticalAlignment="Center"
@@ -41,7 +41,7 @@
             <TextBlock Text="外观与窗口" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
             <StackPanel Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
-                <Grid x:Name="ThemeRow" Padding="20" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <Grid x:Name="ThemeRow" Padding="18,8" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                     <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                         <FontIcon Glyph="&#xE790;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                         <TextBlock Text="应用主题" VerticalAlignment="Center"/>
@@ -51,14 +51,48 @@
                               ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                         <GridView.ItemContainerStyle>
                             <Style TargetType="GridViewItem">
-                                <Setter Property="Padding" Value="6"/>
-                                <Setter Property="Margin" Value="2"/>
-                                <Setter Property="CornerRadius" Value="8"/>
+                                <Setter Property="Margin" Value="3,0"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="GridViewItem">
+                                            <Border x:Name="Frame" CornerRadius="11" BorderThickness="2"
+                                                    Padding="3" Background="Transparent" BorderBrush="Transparent">
+                                                <VisualStateManager.VisualStateGroups>
+                                                    <VisualStateGroup x:Name="CommonStates">
+                                                        <VisualState x:Name="Normal"/>
+                                                        <VisualState x:Name="PointerOver">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Frame.BorderBrush" Value="{ThemeResource ControlStrongFillColorDefaultBrush}"/>
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="Pressed"/>
+                                                        <VisualState x:Name="Selected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Frame.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PointerOverSelected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Frame.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                        <VisualState x:Name="PressedSelected">
+                                                            <VisualState.Setters>
+                                                                <Setter Target="Frame.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                                            </VisualState.Setters>
+                                                        </VisualState>
+                                                    </VisualStateGroup>
+                                                </VisualStateManager.VisualStateGroups>
+                                                <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
                             </Style>
                         </GridView.ItemContainerStyle>
                     </GridView>
                 </Grid>
-                <Grid ColumnDefinitions="24,*,Auto" Padding="18,16" ColumnSpacing="14" BorderThickness="0,1,0,0"
+                <Grid ColumnDefinitions="24,*,Auto" Padding="18,10" ColumnSpacing="14" BorderThickness="0,1,0,0"
                       BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                     <FontIcon Glyph="&#xE740;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                     <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">

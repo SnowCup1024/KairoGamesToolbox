@@ -15,6 +15,8 @@ DEVELOPER = "Kairosoft Co.,Ltd"
 LANGUAGES = ("english", "schinese", "tchinese", "japanese")
 SEARCH = "https://store.steampowered.com/search/results/"
 DETAILS = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
+COVER_ROOT = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"
+COVER_FILE = r"(?:[a-fA-F0-9]{40}/)?[a-zA-Z0-9_]+\.jpg"
 HEARTBEAT = timedelta(days=7)
 
 
@@ -69,6 +71,8 @@ def details(ids, language):
             "data_request": {"include_release": True, "include_basic_info": True,
                              "include_supported_languages": True} if language == "schinese" else {},
         }
+        if language in ("schinese", "english"):
+            query["data_request"]["include_assets"] = True
         items = fetch(DETAILS, input_json=json.dumps(query, separators=(",", ":")))["response"]["store_items"]
         for item in items:
             result[item["appid"]] = item
@@ -84,7 +88,29 @@ def display_name(name, english):
     return name
 
 
-def game(appid, localized):
+def cover_url(appid, localized, previous):
+    # Resolve only Steam's high-resolution portrait metadata. Never fetch image bytes.
+    prefix = f"steam/apps/{appid}/"
+    base = f"{COVER_ROOT}{appid}/"
+    for lang in ("schinese", "english"):
+        assets = localized[lang][appid].get("assets")
+        if not isinstance(assets, dict):
+            continue
+        template = assets.get("asset_url_format")
+        filename = assets.get("library_capsule_2x")
+        if not isinstance(template, str) or not isinstance(filename, str):
+            continue
+        if not re.fullmatch(re.escape(prefix + "${FILENAME}") + r"(?:\?t=\d+)?", template):
+            continue
+        if re.fullmatch(COVER_FILE, filename):
+            return base + filename + template.split("${FILENAME}")[1]
+    print(f"::warning::No valid Steam portrait metadata for AppID {appid}")
+    if isinstance(previous, str) and re.fullmatch(re.escape(base) + COVER_FILE + r"(?:\?t=\d+)?", previous):
+        return previous
+    return None
+
+
+def game(appid, localized, previous_cover):
     names = {lang: localized[lang][appid]["name"].strip() for lang in LANGUAGES}
     if not all(names.values()):
         raise ValueError(f"Missing title for {appid}")
@@ -103,6 +129,7 @@ def game(appid, localized):
         raise ValueError(f"Missing release timestamp for {appid}")
     return {
         "appid": appid, "names": names,
+        "cover_url": cover_url(appid, localized, previous_cover),
         "release": {"coming_soon": upcoming, "timestamp": stamp, "display": display,
                     "message": release.get("custom_release_date_message") or None},
         "description_zh_cn": info.get("short_description") or None,
@@ -115,11 +142,12 @@ def game(appid, localized):
 
 def refresh(previous):
     ids = discover()
-    missing = {game["appid"] for game in previous} - set(ids)
+    covers = {item["appid"]: item.get("cover_url") for item in previous}
+    missing = covers.keys() - set(ids)
     if missing:
         raise ValueError(f"Previously listed AppIDs missing: {sorted(missing)}")
     localized = {language: details(ids, language) for language in LANGUAGES}
-    return [game(appid, localized) for appid in ids]
+    return [game(appid, localized, covers.get(appid)) for appid in ids]
 
 
 def save(payload):

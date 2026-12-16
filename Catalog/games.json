@@ -2,10 +2,10 @@
   "schema_version": 1,
   "sync": {
     "status": "ok",
-    "confirmed_at": "2026-12-16T15:59:38+00:00",
+    "confirmed_at": "2026-12-16T16:05:40+00:00",
     "failed_since": null
   },
-  "updated_at": "2026-12-16T15:59:38+00:00",
+  "updated_at": "2026-12-16T16:05:40+00:00",
   "games": [
     {
       "appid": 1823710,
@@ -15,6 +15,7 @@
         "tchinese": "溫泉物語",
         "japanese": "ゆけむり温泉郷"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1823710/library_600x900_2x.jpg?t=1766650936",
       "release": {
         "coming_soon": false,
         "timestamp": 1648446244,
@@ -49,6 +50,7 @@
         "tchinese": "箱庭鐵道物語",
         "japanese": "箱庭シティ鉄道"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1842690/library_600x900_2x.jpg?t=1701251885",
       "release": {
         "coming_soon": false,
         "timestamp": 1648446409,
@@ -74,6 +76,7 @@
         "tchinese": "遊戲發展國++",
         "japanese": "ゲーム発展国++"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1847240/library_600x900_2x.jpg?t=1743067346",
       "release": {
         "coming_soon": false,
         "timestamp": 1648446000,
@@ -108,6 +111,7 @@
         "tchinese": "冒險村物語",
         "japanese": "冒険ダンジョン村"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1859360/library_600x900_2x.jpg?t=1743155323",
       "release": {
         "coming_soon": false,
         "timestamp": 1648446294,
@@ -142,6 +146,7 @@
         "tchinese": "住宅夢物語DX",
         "japanese": "お住まい夢物語DX"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1859370/library_600x900_2x.jpg?t=1767778669",
       "release": {
         "coming_soon": false,
         "timestamp": 1648446367,
@@ -169,6 +174,7 @@
         "tchinese": "合戰忍者村物語",
         "japanese": "合戦!!にんじゃ村"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1918520/library_600x900_2x.jpg?t=1701246573",
       "release": {
         "coming_soon": false,
         "timestamp": 1653273387,
@@ -194,6 +200,7 @@
         "tchinese": "賽馬牧場物語",
         "japanese": "G1牧場ステークス"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1918530/library_600x900_2x.jpg?t=1722449117",
       "release": {
         "coming_soon": false,
         "timestamp": 1664162189,
@@ -219,6 +226,7 @@
         "tchinese": "開羅拉麵店",
         "japanese": "こだわりラーメン館"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1918540/library_600x900_2x.jpg?t=1722449231",
       "release": {
         "coming_soon": false,
         "timestamp": 1662348011,
@@ -244,6 +252,7 @@
         "tchinese": "口袋學院物語2",
         "japanese": "名門ポケット学院２"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1921760/library_600x900_2x.jpg?t=1701341854",
       "release": {
         "coming_soon": false,
         "timestamp": 1655089739,
@@ -269,6 +278,7 @@
         "tchinese": "漫畫道場物語",
         "japanese": "まんが一本道〆"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1921770/library_600x900_2x.jpg?t=1701164179",
       "release": {
         "coming_soon": false,
         "timestamp": 1658719488,
@@ -294,6 +304,7 @@
         "tchinese": "海鮮壽司物語",
         "japanese": "海鮮!!すし街道"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1921780/library_600x900_2x.jpg?t=1701252124",
       "release": {
         "coming_soon": false,
         "timestamp": 1653273292,
@@ -321,6 +332,7 @@
         "tchinese": "都市大亨物語",
         "japanese": "財閥タウンズＶ"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1923670/library_600x900_2x.jpg?t=1743154374",
       "release": {
         "coming_soon": false,
         "timestamp": 1653273442,
@@ -350,6 +362,7 @@
         "tchinese": "百貨公司物語",
         "japanese": "開店デパート日記"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1923680/library_600x900_2x.jpg?t=1746690116",
       "release": {
         "coming_soon": false,
         "timestamp": 1656904476,
@@ -379,6 +392,7 @@
         "tchinese": "足球俱樂部物語",
         "japanese": "サッカークラブ物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1923690/library_600x900_2x.jpg?t=1743153085",
       "release": {
         "coming_soon": false,
         "timestamp": 1659928317,
@@ -408,6 +422,7 @@
         "tchinese": "動畫製作物語",
         "japanese": "アニメスタジオ物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1933970/library_600x900_2x.jpg?t=1701324100",
       "release": {
         "coming_soon": false,
         "timestamp": 1659928373,
@@ -433,6 +448,7 @@
         "tchinese": "夏日水上樂園物語",
         "japanese": "常夏プールパレス"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1933980/library_600x900_2x.jpg?t=1701324172",
       "release": {
         "coming_soon": false,
         "timestamp": 1656904440,
@@ -458,6 +474,7 @@
         "tchinese": "創意漢堡物語",
         "japanese": "創作ハンバーガー堂"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1933990/library_600x900_2x.jpg?t=1706686272",
       "release": {
         "coming_soon": false,
         "timestamp": 1673838162,
@@ -485,6 +502,7 @@
         "tchinese": "風雲拳擊物語",
         "japanese": "風雲☆ボクシング物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1947950/library_600x900_2x.jpg?t=1701325114",
       "release": {
         "coming_soon": false,
         "timestamp": 1676257915,
@@ -510,6 +528,7 @@
         "tchinese": "百萬樂曲物語",
         "japanese": "ミリオン行進曲♪"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1952160/library_600x900_2x.jpg?t=1701324303",
       "release": {
         "coming_soon": false,
         "timestamp": 1667187831,
@@ -535,6 +554,7 @@
         "tchinese": "客滿餐廳物語",
         "japanese": "大盛グルメ食堂"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1952170/library_600x900_2x.jpg?t=1767840367",
       "release": {
         "coming_soon": false,
         "timestamp": 1656904517,
@@ -560,6 +580,7 @@
         "tchinese": "衝刺！賽車物語",
         "japanese": "開幕!!パドックGP"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1978100/library_600x900_2x.jpg?t=1701324469",
       "release": {
         "coming_soon": false,
         "timestamp": 1665455748,
@@ -585,6 +606,7 @@
         "tchinese": "森林露營物語",
         "japanese": "森林キャンプが丘"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1983690/library_600x900_2x.jpg?t=1743156456",
       "release": {
         "coming_soon": false,
         "timestamp": 1669603662,
@@ -614,6 +636,7 @@
         "tchinese": "百貨公司物語2",
         "japanese": "開店デパート日記2"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1983700/library_600x900_2x.jpg?t=1701338607",
       "release": {
         "coming_soon": false,
         "timestamp": 1678071181,
@@ -639,6 +662,7 @@
         "tchinese": "冒險村物語2",
         "japanese": "冒険ダンジョン村2"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1983710/library_600x900_2x.jpg?t=1743156805",
       "release": {
         "coming_soon": false,
         "timestamp": 1684118137,
@@ -673,6 +697,7 @@
         "tchinese": "豪華大郵輪物語",
         "japanese": "クルーズ大紀行"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2019360/library_600x900_2x.jpg?t=1701325164",
       "release": {
         "coming_soon": false,
         "timestamp": 1667187673,
@@ -698,6 +723,7 @@
         "tchinese": "大江戶物語",
         "japanese": "大江戸タウンズ"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2019370/library_600x900_2x.jpg?t=1701328141",
       "release": {
         "coming_soon": false,
         "timestamp": 1662348114,
@@ -722,6 +748,7 @@
         "tchinese": "晴空農場物語",
         "japanese": "大空ヘクタール農園"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2019380/library_600x900_2x.jpg?t=1701340477",
       "release": {
         "coming_soon": false,
         "timestamp": 1673838201,
@@ -746,6 +773,7 @@
         "tchinese": "時尚洋品店物語",
         "japanese": "アパレル洋品店"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2050540/library_600x900_2x.jpg?t=1701164689",
       "release": {
         "coming_soon": false,
         "timestamp": 1658719573,
@@ -770,6 +798,7 @@
         "tchinese": "靈犀出版社物語",
         "japanese": "ふれあい出版局"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2054800/library_600x900_2x.jpg?t=1701228551",
       "release": {
         "coming_soon": false,
         "timestamp": 1662348084,
@@ -794,6 +823,7 @@
         "tchinese": "網球俱樂部物語",
         "japanese": "テニスクラブ物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2054810/library_600x900_2x.jpg?t=1701246653",
       "release": {
         "coming_soon": false,
         "timestamp": 1669603757,
@@ -818,6 +848,7 @@
         "tchinese": "遊戲中心物語",
         "japanese": "ゲームセンター倶楽部"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2072130/library_600x900_2x.jpg?t=1701229297",
       "release": {
         "coming_soon": false,
         "timestamp": 1664162235,
@@ -842,6 +873,7 @@
         "tchinese": "宇宙探險隊",
         "japanese": "アストロ探検隊"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2072140/library_600x900_2x.jpg?t=1767840597",
       "release": {
         "coming_soon": false,
         "timestamp": 1665456143,
@@ -867,6 +899,7 @@
         "tchinese": "星之開羅君",
         "japanese": "星になったカイロくん"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2072150/library_600x900_2x.jpg?t=1701341066",
       "release": {
         "coming_soon": false,
         "timestamp": 1673838249,
@@ -891,6 +924,7 @@
         "tchinese": "閃耀滑雪場物語",
         "japanese": "きらめきスキー白書"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2072170/library_600x900_2x.jpg?t=1723604985",
       "release": {
         "coming_soon": false,
         "timestamp": 1669603703,
@@ -915,6 +949,7 @@
         "tchinese": "開拓神秘島DX",
         "japanese": "開拓サバイバル島DX"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2072420/library_600x900_2x.jpg?t=1722449277",
       "release": {
         "coming_soon": false,
         "timestamp": 1671417517,
@@ -939,6 +974,7 @@
         "tchinese": "發現動物公園",
         "japanese": "発見どうぶつ公園"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2072430/library_600x900_2x.jpg?t=1701339368",
       "release": {
         "coming_soon": false,
         "timestamp": 1685933626,
@@ -963,6 +999,7 @@
         "tchinese": "像素牧場物語",
         "japanese": "開園ピクセル牧場"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2074810/library_600x900_2x.jpg?t=1701340229",
       "release": {
         "coming_soon": false,
         "timestamp": 1667187758,
@@ -987,6 +1024,7 @@
         "tchinese": "棒球學院物語",
         "japanese": "野球部ものがたり"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2084720/library_600x900_2x.jpg?t=1701339637",
       "release": {
         "coming_soon": false,
         "timestamp": 1665455971,
@@ -1012,6 +1050,7 @@
         "tchinese": "溫泉物語2",
         "japanese": "ゆけむり温泉郷2"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2089450/library_600x900_2x.jpg?t=1701336597",
       "release": {
         "coming_soon": false,
         "timestamp": 1671417579,
@@ -1036,6 +1075,7 @@
         "tchinese": "金字塔王國物語",
         "japanese": "発掘☆ピラミッド王国"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2101280/library_600x900_2x.jpg?t=1701327308",
       "release": {
         "coming_soon": false,
         "timestamp": 1676257861,
@@ -1060,6 +1100,7 @@
         "tchinese": "電影工坊物語",
         "japanese": "映画スタジオ物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2101290/library_600x900_2x.jpg?t=1701247153",
       "release": {
         "coming_soon": false,
         "timestamp": 1684118072,
@@ -1085,6 +1126,7 @@
         "tchinese": "夢想商店街物語",
         "japanese": "夢おこし商店街"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2102480/library_600x900_2x.jpg?t=1701339428",
       "release": {
         "coming_soon": false,
         "timestamp": 1679288386,
@@ -1109,6 +1151,7 @@
         "tchinese": "籃球熱潮物語",
         "japanese": "バスケクラブ物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2102490/library_600x900_2x.jpg?t=1701243570",
       "release": {
         "coming_soon": false,
         "timestamp": 1681098163,
@@ -1133,6 +1176,7 @@
         "tchinese": "便利商店開業日記",
         "japanese": "開店コンビニ日記"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2119650/library_600x900_2x.jpg?t=1701163167",
       "release": {
         "coming_soon": false,
         "timestamp": 1687143454,
@@ -1160,6 +1204,7 @@
         "tchinese": "遊樂園夢物語",
         "japanese": "ゆうえんち夢物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2119660/library_600x900_2x.jpg?t=1722449182",
       "release": {
         "coming_soon": false,
         "timestamp": 1687750910,
@@ -1187,6 +1232,7 @@
         "tchinese": "打造吧！高爾夫之森",
         "japanese": "つくろう！ゴルフの森"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2119670/library_600x900_2x.jpg?t=1701333929",
       "release": {
         "coming_soon": false,
         "timestamp": 1690775589,
@@ -1211,6 +1257,7 @@
         "tchinese": "南國度假島物語",
         "japanese": "南国バカンス島"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2119680/library_600x900_2x.jpg?t=1701246986",
       "release": {
         "coming_soon": false,
         "timestamp": 1681098078,
@@ -1238,6 +1285,7 @@
         "tchinese": "珍寶機場物語",
         "japanese": "ジャンボ空港物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2191480/library_600x900_2x.jpg?t=1701243526",
       "release": {
         "coming_soon": false,
         "timestamp": 1685933581,
@@ -1265,6 +1313,7 @@
         "tchinese": "口袋學院物語3",
         "japanese": "名門ポケット学院3"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2191490/library_600x900_2x.jpg?t=1701246762",
       "release": {
         "coming_soon": false,
         "timestamp": 1689579273,
@@ -1289,6 +1338,7 @@
         "tchinese": "創意咖啡店物語",
         "japanese": "喫茶ブレンド物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2427100/library_600x900_2x.jpg?t=1731993419",
       "release": {
         "coming_soon": false,
         "timestamp": 1697423028,
@@ -1313,6 +1363,7 @@
         "tchinese": "大海賊探險物語DX",
         "japanese": "大海賊クエスト島DX"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2431880/library_600x900_2x.jpg?t=1701228456",
       "release": {
         "coming_soon": false,
         "timestamp": 1693453609,
@@ -1338,6 +1389,7 @@
         "tchinese": "探險頑皮動物園",
         "japanese": "探検わんぱく動物園"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2437690/library_600x900_2x.jpg?t=1701228150",
       "release": {
         "coming_soon": false,
         "timestamp": 1696218649,
@@ -1362,6 +1414,7 @@
         "tchinese": "創造都市島物語",
         "japanese": "創造タウンズ島"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2488340/library_600x900_2x.jpg?t=1723604884",
       "release": {
         "coming_soon": false,
         "timestamp": 1699847697,
@@ -1395,6 +1448,7 @@
         "tchinese": "開拍！電視製作物語",
         "japanese": "TVスタジオ物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2732020/library_600x900_2x.jpg?t=1709780454",
       "release": {
         "coming_soon": false,
         "timestamp": 1709780119,
@@ -1419,6 +1473,7 @@
         "tchinese": "洞窟冒險團物語",
         "japanese": "洞窟ぼうけん団"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2848360/library_600x900_2x.jpg?t=1744599645",
       "release": {
         "coming_soon": false,
         "timestamp": 1744599647,
@@ -1443,6 +1498,7 @@
         "tchinese": "哆啦A夢的銅鑼燒店物語",
         "japanese": "ドラえもんのどら焼き屋さん物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2934180/4560137a99d4dee49923feb7c6675ca90f3fb944/library_600x900_2x.jpg?t=1741846040",
       "release": {
         "coming_soon": false,
         "timestamp": 1733713241,
@@ -1478,6 +1534,7 @@
         "tchinese": "前進！！英雄戰隊物語 DX",
         "japanese": "発進!!ヒーロー基地DX"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3042830/library_600x900_2x.jpg?t=1740972306",
       "release": {
         "coming_soon": false,
         "timestamp": 1740972310,
@@ -1502,6 +1559,7 @@
         "tchinese": "平安古都物語",
         "japanese": "平安京ものがたり"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3132250/library_600x900_2x.jpg?t=1767779048",
       "release": {
         "coming_soon": false,
         "timestamp": 1742181321,
@@ -1526,6 +1584,7 @@
         "tchinese": "摔角擂臺物語",
         "japanese": "プロレスリング物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3334710/ddd1d46c63723cba9db942ca31fd2997ad993db3/library_600x900_2x.jpg?t=1767778821",
       "release": {
         "coming_soon": false,
         "timestamp": 1747623654,
@@ -1550,6 +1609,7 @@
         "tchinese": "銀盤滑冰場物語",
         "japanese": "銀盤スケートリンク物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3601190/eb89fd34474b961aa399340350bdbb71fd9ddc23/library_600x900_2x.jpg?t=1767778630",
       "release": {
         "coming_soon": false,
         "timestamp": 1749438025,
@@ -1574,6 +1634,7 @@
         "tchinese": "ONE PIECE 海洋盛宴",
         "japanese": "ONE PIECE 海のごちそうレストラン"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3905010/ccd25c0c37c8709fceb24a467375d1af169fd631/library_capsule_schinese_2x.jpg?t=1793091346",
       "release": {
         "coming_soon": false,
         "timestamp": 1792706419,
@@ -1605,6 +1666,7 @@
         "tchinese": "探險異星飛行隊",
         "japanese": "探検パイロット惑星"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3936590/b572e277ff77dc27cf53b2c77c33e05ff46fce73/library_capsule_2x.jpg?t=1767754832",
       "release": {
         "coming_soon": false,
         "timestamp": 1767754834,
@@ -1629,6 +1691,7 @@
         "tchinese": "烏龍派出所～阿兩的商店街物語～",
         "japanese": "こちら葛飾区亀有公園前派出所～両さんの商店街物語～"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4201590/e02f649b237d215426a52cd3c1a67aa656e699e4/library_capsule_schinese_2x.jpg?t=1785910522",
       "release": {
         "coming_soon": true,
         "timestamp": null,
@@ -1652,6 +1715,7 @@
         "tchinese": "魔王城物語",
         "japanese": "魔王城ものがたり"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4212210/3cf86ab14424414bd470394fd749fe20082d5e84/library_capsule_2x.jpg?t=1770606041",
       "release": {
         "coming_soon": false,
         "timestamp": 1770606041,
@@ -1676,6 +1740,7 @@
         "tchinese": "飛空艇探險物語",
         "japanese": "飛空艇クエスト島"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4424950/b3e500ef923ebc345e073894f1411e4488e87475/library_capsule_2x.jpg?t=1780283195",
       "release": {
         "coming_soon": false,
         "timestamp": 1780283197,
@@ -1700,6 +1765,7 @@
         "tchinese": "時尚購物中心物語",
         "japanese": "ファッションモール物語"
       },
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5282060/a486c98c0c97401357b5bb45ea3f7ed5d1b0d8af/library_capsule_2x.jpg?t=1797222394",
       "release": {
         "coming_soon": true,
         "timestamp": 1798426800,

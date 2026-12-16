@@ -63,5 +63,15 @@
     "zh-TW": "開源授權條款的標題、版本與章節標題置中，內文依段落自動換行。",
     "ja": "ライセンスの表題、バージョン、章見出しを中央揃えにし、本文を段落ごとに折り返します。",
     "en": "The license title, version and section headings are centered. The body wraps by paragraph."
+  },
+  "导航栏的展开和收起按钮移至设置下方，使用方向箭头表示操作。": {
+    "zh-TW": "導覽列的展開與收合按鈕移至設定下方，以箭頭表示操作方向。",
+    "ja": "ナビゲーションの開閉ボタンを設定の下に移し、矢印で方向を示します。",
+    "en": "The navigation toggle now appears below Settings with a directional arrow."
+  },
+  "更新记录按时间从新到旧显示，开发时间精确到秒。": {
+    "zh-TW": "更新記錄由新到舊排列，開發時間精確到秒。",
+    "ja": "更新履歴を新しい順に表示し、開発時刻を秒単位で記録します。",
+    "en": "Updates now appear newest first, with timestamps down to the second."
   }
 }

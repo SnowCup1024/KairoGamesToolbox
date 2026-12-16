@@ -100,8 +100,8 @@ Beta 标题栏在应用名称后显示含轮次的版本，正式版标题栏只
 
 在仓库根目录运行 `pwsh -NoProfile -File Scripts/BuildRelease.ps1` 生成当前版本的 EXE 和 ZIP。已有适用的 Release 还原结果时可传入 `-NoRestore`。脚本只负责本地打包。
 
-1. **确定版本与说明。** 从 `Version.props` 读取数字版本和通道，统一生成展示文字与文件名中的版本。v2.0 系列共用[更新记录](Docs/UpdateHistory/v2.0_UpdateHistory.txt)，按时间从早到晚排列。同一版本在末尾追加轮次、日期和用户可见变化，切换版本时另起版本标题。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)，应用内更新说明同步四种语言。
-   关于页从嵌入的记录文件按原顺序读取。轮次标题写作 `第 3 轮（2026-12-16）`，每条变化以 `- ` 开头。在 `Src/Launcher/Resources/History.json` 中以简体中文原文为键维护繁体中文、日文和英文译文。
+1. **确定版本与说明。** 从 `Version.props` 读取数字版本和通道，统一生成展示文字与文件名中的版本。v2.0 系列共用[更新记录](Docs/UpdateHistory/v2.0_UpdateHistory.txt)，文件和关于页均按时间倒序排列。新轮次插在对应版本标题下方，新版本放在文件顶部。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)，应用内更新说明同步四种语言。
+   关于页按文件顺序显示。时间统一使用北京时间（UTC+8），取该轮首次打包前写入更新记录的时刻，重打包不变。第 1 至 5 轮按对应 Git 提交时间补录。轮次标题写作 `第 3 轮（2026-12-16 22:24:58）`，每条变化以 `- ` 开头。在 `Src/Launcher/Resources/History.json` 中以简体中文原文为键维护繁体中文、日文和英文译文。
 2. **生成程序。** 以 Launcher 为发布入口，使用 `Release` 配置和 `win-x64` 运行时。采用非 MSIX 部署，.NET 与 Windows App SDK 均自包含。启用单文件压缩和原生依赖自解压。编译与发布阶段使用一致的单文件属性，避免复用配置不匹配的中间产物。
 3. **生成压缩包。** 从发布目录取出 `KairosoftGameToolbox.exe`，直接放在 ZIP 根目录。EXE 名称固定，版本和平台写入 ZIP 文件名。同版本重新打包时覆盖对应产物。
 4. **发布到 GitHub 时**，标签使用表中的连字符格式，发行标题使用界面展示版本，正文使用本次更新说明。Beta 标记为预发行，Release 标记为正式发行。

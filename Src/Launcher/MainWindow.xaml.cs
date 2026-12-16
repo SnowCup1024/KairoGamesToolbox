@@ -1,6 +1,7 @@
 using KairosoftGameToolbox.Core;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 
@@ -38,6 +39,20 @@ public sealed partial class MainWindow : Window
         LibraryItem.Content = Heading.Text = text.Library;
         LibraryMessage.Text = text.Message;
         SettingsItem.Content = text.Settings;
+        void UpdatePaneToggle()
+        {
+            PaneChevron.Glyph = Nav.IsPaneOpen ? "\uE76B" : "\uE76C";
+            PaneToggle.Content = Nav.IsPaneOpen ? text.Collapse : text.Expand;
+            ToolTipService.SetToolTip(PaneToggle, PaneToggle.Content);
+        }
+        Nav.RegisterPropertyChangedCallback(NavigationView.IsPaneOpenProperty,
+            (_, _) => UpdatePaneToggle());
+        Nav.ItemInvoked += (_, args) =>
+        {
+            if (ReferenceEquals(args.InvokedItemContainer, PaneToggle))
+                Nav.IsPaneOpen = !Nav.IsPaneOpen;
+        };
+        UpdatePaneToggle();
         AboutItem.Content = Views.AboutText.Current.Heading;
         ThemePicker.Header = text.Theme;
         ThemePicker.ItemsSource = text.Options;

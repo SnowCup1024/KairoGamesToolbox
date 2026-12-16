@@ -8,9 +8,9 @@
             <TextBlock Grid.Column="1" x:Name="AppName" Margin="12,0" FontSize="13"
                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </Grid>
-        <NavigationView x:Name="Nav" Grid.Row="1" IsBackButtonVisible="Collapsed"
+        <NavigationView x:Name="Nav" Grid.Row="1" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False"
                         PaneDisplayMode="Auto" OpenPaneLength="216" ExpandedModeThresholdWidth="960"
-                        CompactModeThresholdWidth="600" IsSettingsVisible="False">
+                        CompactModeThresholdWidth="0" IsSettingsVisible="False">
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="LibraryItem">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE80A;"/></NavigationViewItem.Icon>
@@ -21,6 +21,9 @@
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="SettingsItem" Icon="Setting"/>
+                <NavigationViewItem x:Name="PaneToggle" SelectsOnInvoked="False">
+                    <NavigationViewItem.Icon><FontIcon x:Name="PaneChevron" FontSize="14"/></NavigationViewItem.Icon>
+                </NavigationViewItem>
             </NavigationView.FooterMenuItems>
             <Grid x:Name="PageBody" Padding="32,24" RowDefinitions="Auto,*" RowSpacing="24"
                   BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">

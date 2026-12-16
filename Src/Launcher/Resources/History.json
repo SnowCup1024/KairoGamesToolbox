@@ -43,5 +43,15 @@
     "zh-TW": "關於頁提供 GitHub 專案首頁、發行版本與問題回報連結。",
     "ja": "GitHub のプロジェクト、リリース、問題報告へのリンクを追加しました。",
     "en": "About links to the GitHub project, releases and issue tracker."
+  },
+  "关于页使用工具箱应用图标，为项目主页、发行版、问题反馈和开源许可添加图标。": {
+    "zh-TW": "關於頁採用工具箱應用程式圖示，並為專案首頁、發行版本、回報問題與授權條款加入圖示。",
+    "ja": "バージョン情報にアプリのアイコンを表示し、各リンクにもアイコンを追加しました。",
+    "en": "About now shows the app icon and individual icons for the project, releases, issue tracker and license."
+  },
+  "宽窗口并排显示应用信息和更新记录，窄窗口改为上下排列。更新记录按轮次和日期沿时间线展示。": {
+    "zh-TW": "寬視窗並排顯示應用程式資訊與更新記錄，窄視窗改為上下排列。時間軸依輪次和日期顯示更新。",
+    "ja": "ウィンドウ幅に応じてアプリ情報と更新履歴を横または縦に並べ、開発回と日付をタイムラインに表示します。",
+    "en": "App details and history sit side by side in wide windows and stack in narrow ones. The timeline groups changes by round and date."
   }
 }

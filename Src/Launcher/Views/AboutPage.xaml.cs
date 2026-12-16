@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.UI.Xaml.Media.Imaging;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using KairosoftGameToolbox.Core;
@@ -23,6 +24,12 @@ internal record AboutText(string Heading, string History, string Project, string
     };
 }
 
+public sealed record AboutAction(string Icon, string Label, string Destination = "\uE8A7");
+public sealed record UpdateEntry(string Title, string Date, List<string> Lines)
+{
+    public Visibility Connector { get; set; } = Visibility.Visible;
+}
+
 public sealed partial class AboutPage : UserControl
 {
     private readonly AboutText text = AboutText.Current;
@@ -31,13 +38,18 @@ public sealed partial class AboutPage : UserControl
     public AboutPage()
     {
         InitializeComponent();
+        using var stream = typeof(AboutPage).Assembly.GetManifestResourceStream("AppIcon.png")!;
+        using var source = stream.AsRandomAccessStream();
+        var image = new BitmapImage();
+        image.SetSource(source);
+        AppIcon.Source = image;
         NameLabel.Text = ShellText.Current.Title;
         VersionButton.Content = ProductVersion.Display;
         ToolTipService.SetToolTip(VersionButton, text.Switch);
-        Project.Content = text.Project;
-        Releases.Content = text.Releases;
-        Issues.Content = text.Issues;
-        License.Content = text.License;
+        Project.Content = new AboutAction("\uE80F", text.Project);
+        Releases.Content = new AboutAction("\uE896", text.Releases);
+        Issues.Content = new AboutAction("\uE939", text.Issues);
+        License.Content = new AboutAction("\uE8A5", text.License, "\uE76C");
         HistoryTitle.Text = text.History;
         LoadNotes();
     }
@@ -52,7 +64,7 @@ public sealed partial class AboutPage : UserControl
     private void LoadNotes()
     {
         var translations = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string,string>>>(Read("History.json"))!;
-        var entries = new List<(string Title, List<string> Lines)>();
+        var entries = new List<UpdateEntry>();
         string version = "";
         foreach (var raw in Read("History.txt").Split('\n'))
         {
@@ -62,7 +74,7 @@ public sealed partial class AboutPage : UserControl
             if (match.Success)
             {
                 var round = string.Format(text.Round, match.Groups[1].Value);
-                entries.Add(($"{version}   ·   {round}   ·   {match.Groups[2].Value}", new()));
+                entries.Add(new UpdateEntry($"{version}  ·  {round}", match.Groups[2].Value, new()));
             }
             else if (line.StartsWith("- ") && entries.Count > 0)
             {
@@ -71,15 +83,8 @@ public sealed partial class AboutPage : UserControl
                 entries[^1].Lines.Add(localized ?? source);
             }
         }
-        foreach (var entry in entries)
-        {
-            Notes.Children.Add(new TextBlock { Text = entry.Title, TextWrapping = TextWrapping.Wrap,
-                Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
-                Margin = new Thickness(0, Notes.Children.Count == 0 ? 0 : 16, 0, 2) });
-            foreach (var line in entry.Lines)
-                Notes.Children.Add(new TextBlock { Text = "•  " + line, TextWrapping = TextWrapping.Wrap,
-                    IsTextSelectionEnabled = true });
-        }
+        if (entries.Count > 0) entries[^1].Connector = Visibility.Collapsed;
+        Notes.ItemsSource = entries;
     }
 
     private void ToggleVersion(object sender, RoutedEventArgs args)

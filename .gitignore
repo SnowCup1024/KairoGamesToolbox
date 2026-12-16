@@ -1,0 +1,6 @@
+.Build/
+.TestGames/
+.vs/
+**/bin/
+**/obj/
+*.user

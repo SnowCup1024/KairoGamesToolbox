@@ -1,0 +1,25 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
+
+namespace KairosoftGameToolbox;
+
+public partial class App : Application
+{
+    private readonly ServiceProvider services;
+
+    public App()
+    {
+        InitializeComponent();
+        services = new ServiceCollection()
+            .AddSingleton<ShellViewModel>()
+            .AddSingleton<MainWindow>()
+            .BuildServiceProvider();
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        var window = services.GetRequiredService<MainWindow>();
+        window.Closed += (_, _) => services.Dispose();
+        window.Activate();
+    }
+}

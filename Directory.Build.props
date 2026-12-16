@@ -1,0 +1,9 @@
+<Project>
+  <Import Project="Version.props" />
+  <PropertyGroup>
+    <BaseOutputPath>$(MSBuildThisFileDirectory).Build\Output\$(MSBuildProjectName)\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory).Build\Obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

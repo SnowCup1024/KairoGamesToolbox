@@ -1,0 +1,45 @@
+name: Steam catalog
+
+on:
+  schedule:
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: steam-catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          sparse-checkout: Catalog
+
+      - name: Fetch Steam catalog
+        id: fetch
+        continue-on-error: true
+        run: python3 Catalog/update.py
+
+      - name: Publish catalog or failure status
+        run: |
+          git add -- Catalog/games.json
+          if git diff --cached --quiet; then
+            echo "Catalog unchanged"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "更新 Steam 游戏目录及同步状态"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Report Steam failure after preserving last good data
+        if: steps.fetch.outcome == 'failure'
+        run: exit 1

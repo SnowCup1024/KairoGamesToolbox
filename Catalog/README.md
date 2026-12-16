@@ -1,0 +1,26 @@
+# Steam 游戏目录
+
+[下载 JSON](https://raw.githubusercontent.com/SnowCup1024/KairoGamesToolbox/main/Catalog/games.json) · [定时任务与手动运行](https://github.com/SnowCup1024/KairoGamesToolbox/actions/workflows/steam-catalog.yml)
+
+目录独立于工具箱版本。从 main 分支运行，每天北京时间 04:17 调度，也可在 Actions 中选择 Run workflow。使用 GitHub 自带的令牌写回 `Catalog/games.json`，无需 Steam 登录或密钥。仓库规则须允许该工作流推送 main。手动生成使用 Python 3.10 或更高版本执行 `python Catalog/update.py`，仅依赖标准库。
+
+## 数据来源
+
+按开发商 Kairosoft Co.,Ltd 分页读取 Steam 美国区公开游戏搜索结果，再向 IStoreBrowseService/GetItems 分批请求四种语言。用详情中的开发商交叉核对，允许第三方发行的合作作品。公开商店接口可能变动，数据范围不保证涵盖地区限定、下架或尚未公开的条目。
+
+## JSON 格式 1
+
+`games` 按数字 AppID 排序。名称和简介来自 Steam 商店。游戏数据的语言与工具箱界面语言无关。
+
+- `appid` 是游戏标识。四语名称在 `names` 下，键为 `schinese`、`tchinese`、`english`、`japanese`。中文名仅移除与英文原名相同的括号后缀。Steam 可能对未翻译名称回退到原名。
+- `description_zh_cn` 为简中请求返回的短简介，缺失时为 null。游戏支持的语言按 Steam 的 `elanguage` 和 `eadditionallanguage` 两套编号分别保存在 `supported_languages`、`additional_languages`。不混用两类编号，不保存 -1 占位值。
+- `release.coming_soon` 区分计划与已发行。仅公开完整日期时提供 `timestamp`，采用 Steam 的 `steam_release_date` 原始 Unix 秒数，客户端按当地时区转换。计划日期可能调整，不承诺精确解锁时刻。若只公布季度、年份或待定，则时间戳为 null，保留展示类型 `display` 和可选文本 `message`。不得把占位时间显示成确定日期。
+- 不存储发行商、开发商、标签、价格、评价、封面或封面地址。
+
+## 同步与异常
+
+`updated_at` 只在游戏内容变化时更新。时间均为 UTC，取采集开始时刻。`sync.confirmed_at` 记录最近一次发布的成功确认。内容不变时每 7 天更新一次确认时间，避免每天提交。失败后恢复会立即更新。
+
+- `sync.status = failed` 表示采集异常。保留完整的上次目录和 `updated_at`，用 `failed_since` 记录首次失败。连续失败不重复提交，工作流仍报告失败。首次建库没有可用数据时直接失败，不发布空目录。
+- 出现搜索缺页、旧 AppID 消失、详情不完整或关键字段异常时停止替换目录。若持续提示缺失，人工核对下架或地区限制后再决定是否删除旧条目。
+- 工具箱接入时建议将明确失败与超过 10 天未确认视为两种异常，分别提示采集失败和目录过期。调度中断或推送失败时 JSON 无法自行写入失败标识。客户端网络不可用应单独提示并继续使用缓存。

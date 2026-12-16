@@ -19,6 +19,8 @@ public sealed partial class MainWindow : Window
         Title = AppName.Text = ProductVersion.IsBeta ? $"{ShellText.Title}（{ProductVersion.Display}）" : ShellText.Title;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
+        Root.Loaded += (_, _) => UpdateCaptionColors();
+        Root.ActualThemeChanged += (_, _) => UpdateCaptionColors();
         if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
         {
             SystemBackdrop = new MicaBackdrop();
@@ -68,6 +70,23 @@ public sealed partial class MainWindow : Window
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
             SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         };
+    }
+
+    private void UpdateCaptionColors()
+    {
+        // 系统绘制的窗口按钮不继承 XAML 根元素的主题。
+        if (!AppWindowTitleBar.IsCustomizationSupported()) return;
+        var bar = AppWindow.TitleBar;
+        var dark = Root.ActualTheme == ElementTheme.Dark;
+        var foreground = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        bar.ButtonForegroundColor = foreground;
+        bar.ButtonInactiveForegroundColor = foreground with { A = 150 };
+        bar.ButtonHoverForegroundColor = foreground;
+        bar.ButtonPressedForegroundColor = foreground;
+        bar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+        bar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
+        bar.ButtonHoverBackgroundColor = foreground with { A = 24 };
+        bar.ButtonPressedBackgroundColor = foreground with { A = 40 };
     }
 
     private void RestoreWindow()

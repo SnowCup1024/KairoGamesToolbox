@@ -55,30 +55,30 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="GridViewItem">
-                                            <Border x:Name="Frame" CornerRadius="11" BorderThickness="2"
-                                                    Padding="3" Background="Transparent" BorderBrush="Transparent">
+                                            <Border x:Name="Frame" CornerRadius="11"
+                                                    Padding="5" Background="Transparent">
                                                 <VisualStateManager.VisualStateGroups>
                                                     <VisualStateGroup x:Name="CommonStates">
                                                         <VisualState x:Name="Normal"/>
                                                         <VisualState x:Name="PointerOver">
                                                             <VisualState.Setters>
-                                                                <Setter Target="Frame.BorderBrush" Value="{ThemeResource ControlStrongFillColorDefaultBrush}"/>
+                                                                <Setter Target="Frame.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
                                                             </VisualState.Setters>
                                                         </VisualState>
                                                         <VisualState x:Name="Pressed"/>
                                                         <VisualState x:Name="Selected">
                                                             <VisualState.Setters>
-                                                                <Setter Target="Frame.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                                                <Setter Target="Frame.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
                                                             </VisualState.Setters>
                                                         </VisualState>
                                                         <VisualState x:Name="PointerOverSelected">
                                                             <VisualState.Setters>
-                                                                <Setter Target="Frame.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                                                <Setter Target="Frame.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
                                                             </VisualState.Setters>
                                                         </VisualState>
                                                         <VisualState x:Name="PressedSelected">
                                                             <VisualState.Setters>
-                                                                <Setter Target="Frame.BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                                                <Setter Target="Frame.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
                                                             </VisualState.Setters>
                                                         </VisualState>
                                                     </VisualStateGroup>

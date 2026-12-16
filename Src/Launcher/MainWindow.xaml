@@ -3,13 +3,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid x:Name="Root" RowDefinitions="48,*" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
           RequestedTheme="{x:Bind Model.Theme, Mode=OneWay}">
-        <Grid x:Name="TitleBar" Padding="16,0,144,0" ColumnDefinitions="Auto,*,Auto">
+        <Grid x:Name="TitleBar" Padding="16,0,144,0" ColumnDefinitions="Auto,*">
             <FontIcon Glyph="&#xE7FC;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
             <TextBlock Grid.Column="1" x:Name="AppName" Margin="12,0" FontSize="13"
                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Grid.Column="2" x:Name="VersionLabel" VerticalAlignment="Center"
-                       Style="{ThemeResource CaptionTextBlockStyle}"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         </Grid>
         <NavigationView x:Name="Nav" Grid.Row="1" IsBackButtonVisible="Collapsed"
                         PaneDisplayMode="Auto" OpenPaneLength="216" ExpandedModeThresholdWidth="960"
@@ -34,12 +31,8 @@
                     <TextBlock x:Name="LibraryMessage" TextAlignment="Center" TextWrapping="Wrap"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </StackPanel>
-                <Border x:Name="Settings" Grid.Row="1" Visibility="Collapsed" Padding="16"
-                        VerticalAlignment="Top" CornerRadius="8" BorderThickness="1"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                    <ComboBox x:Name="ThemePicker" MinWidth="180"/>
-                </Border>
+                <ComboBox x:Name="ThemePicker" Grid.Row="1" Visibility="Collapsed"
+                          HorizontalAlignment="Left" VerticalAlignment="Top" MinWidth="180"/>
             </Grid>
         </NavigationView>
     </Grid>

@@ -15,8 +15,7 @@ public sealed partial class MainWindow : Window
         Model = model;
         InitializeComponent();
         var text = ShellText.Current;
-        Title = AppName.Text = text.Title;
-        VersionLabel.Text = ProductVersion.Display;
+        Title = AppName.Text = $"{text.Title}（{ProductVersion.Display}）";
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
         if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
@@ -26,6 +25,11 @@ public sealed partial class MainWindow : Window
         }
 
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = Math.Min(area.Width, 1280);
+            presenter.PreferredMinimumHeight = Math.Min(area.Height, 720);
+        }
         var width = Math.Min(area.Width, 1280);
         var height = Math.Min(area.Height, 860);
         AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2,
@@ -48,7 +52,7 @@ public sealed partial class MainWindow : Window
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
             Heading.Text = showSettings ? text.Settings : text.Library;
             Library.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
-            Settings.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
+            ThemePicker.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         };
     }
 }

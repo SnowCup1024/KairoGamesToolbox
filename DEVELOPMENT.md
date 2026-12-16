@@ -1,6 +1,6 @@
 # 开罗游戏工具箱开发指南
 
-本文记录 v2.0 的技术方案和工程约定。Beta 1 已建立 Core、Launcher 和打包脚本，当前实现范围见[本版更新记录](Docs/UpdateHistory/2.0.1_UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
+本文记录 v2.0 的技术方案和工程约定。Beta 1 已建立 Core、Launcher 和打包脚本，当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.0_UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
 
 产品使用说明见根目录 `README.md`。Agent 的工作边界、检查原则、升版时机和交付权限见 [AGENTS.md](AGENTS.md)。
 
@@ -77,6 +77,7 @@ Version.props        产品数字版本和发布通道
 
 - 以 Steam AppID 识别游戏。名称、别名和拼音用于展示与搜索，切换语言不改变游戏身份。发售日期使用 `YYYY-MM-DD`，只有模糊档期时留空。
 - 界面支持简体中文、繁体中文、英文和日文，主题支持跟随系统、浅色和深色。用户可见文本集中管理，动态内容使用占位符，布局为不同语言和窗口宽度留出空间。
+- 单个设置项直接放在页面上，用标题、对齐和间距组织内容。只在需要将多个相关功能分组时使用卡片。
 - 设置、手动添加的游戏记录和封面缓存存放在 `%LocalAppData%\KairoGamesToolbox`。Steam API Key 使用 Windows 当前用户凭据保护机制加密，不写入日志。
 - 从 v1.1 按需复用游戏目录、翻译、图标、搜索排序算法、VDF 解析和游戏识别等实现。复用时去除对旧页面和全局状态的依赖。旧数据可直接复用或保留原状，无需专门实现旧版兼容层。
 - 维护文档使用中文。注释说明设计原因、边界条件和兼容取舍，避免逐行复述代码。
@@ -97,7 +98,7 @@ v2.0 首个 Beta 使用 `2.0.1`。表中正式版仅演示在 Beta 2 后转正�
 
 在仓库根目录运行 `pwsh -NoProfile -File Scripts/BuildRelease.ps1` 生成当前版本的 EXE 和 ZIP。已有适用的 Release 还原结果时可传入 `-NoRestore`。脚本只负责本地打包。
 
-1. **确定版本与说明。** 从 `Version.props` 读取数字版本和通道，统一生成展示文字与文件名中的版本。在[更新记录目录](Docs/UpdateHistory/)按数字版本记录交付日期和用户可见变化，旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)，应用内更新说明同步四种语言。
+1. **确定版本与说明。** 从 `Version.props` 读取数字版本和通道，统一生成展示文字与文件名中的版本。v2.0 系列共用[更新记录](Docs/UpdateHistory/v2.0_UpdateHistory.txt)，按时间从早到晚排列。同一版本在末尾追加轮次、日期和用户可见变化，切换版本时另起版本标题。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)，应用内更新说明同步四种语言。
 2. **生成程序。** 以 Launcher 为发布入口，使用 `Release` 配置和 `win-x64` 运行时。采用非 MSIX 部署，.NET 与 Windows App SDK 均自包含。启用单文件压缩和原生依赖自解压。编译与发布阶段使用一致的单文件属性，避免复用配置不匹配的中间产物。
 3. **生成压缩包。** 从发布目录取出 `KairosoftGameToolbox.exe`，直接放在 ZIP 根目录。EXE 名称固定，版本和平台写入 ZIP 文件名。同版本重新打包时覆盖对应产物。
 4. **发布到 GitHub 时**，标签使用表中的连字符格式，发行标题使用界面展示版本，正文使用本次更新说明。Beta 标记为预发行，Release 标记为正式发行。

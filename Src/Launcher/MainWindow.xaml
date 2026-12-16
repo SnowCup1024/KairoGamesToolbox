@@ -17,6 +17,9 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Name="AboutItem">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;"/></NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Name="SettingsItem" Icon="Setting"/>
             </NavigationView.FooterMenuItems>
             <Grid Padding="32,24" RowDefinitions="Auto,*" RowSpacing="24">
@@ -33,6 +36,8 @@
                 </StackPanel>
                 <ComboBox x:Name="ThemePicker" Grid.Row="1" Visibility="Collapsed"
                           HorizontalAlignment="Left" VerticalAlignment="Top" MinWidth="180"/>
+                <ContentControl x:Name="AboutHost" Grid.Row="1" Visibility="Collapsed"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
             </Grid>
         </NavigationView>
     </Grid>

@@ -1,0 +1,47 @@
+{
+  "新建主窗口，侧边导航可在游戏库和设置之间切换，随窗口宽度折叠。": {
+    "zh-TW": "新增主視窗，可透過側邊導覽切換遊戲庫與設定，並隨視窗寬度收合。",
+    "ja": "メインウィンドウに、幅に応じて折りたたまれるライブラリと設定のサイドナビを追加しました。",
+    "en": "The new main window has a collapsible sidebar for Library and Settings."
+  },
+  "界面跟随系统语言，提供简体中文、繁体中文、英文和日文。设置页可在跟随系统、浅色和深色之间切换，选择仅在本次运行期间生效。": {
+    "zh-TW": "介面依系統語言顯示簡體中文、繁體中文、英文或日文。可在本次使用期間切換系統、淺色或深色主題。",
+    "ja": "システム言語に合わせて簡体字中国語、繁体字中国語、英語、日本語で表示します。テーマの選択は今回の起動中のみ有効です。",
+    "en": "The interface follows the system language (Simplified Chinese, Traditional Chinese, English or Japanese). Theme changes apply to this session only."
+  },
+  "游戏库暂为页面入口，尚未接入游戏目录或 Steam 扫描。": {
+    "zh-TW": "遊戲庫目前僅提供頁面入口，尚未接入遊戲目錄或 Steam 掃描。",
+    "ja": "ライブラリにはまだゲーム一覧と Steam スキャンがありません。",
+    "en": "The Library page does not yet load the catalog or scan Steam."
+  },
+  "主窗口最小尺寸为 1280 × 720，屏幕工作区不足时以可用尺寸为限。": {
+    "zh-TW": "主視窗最小尺寸為 1280 × 720，工作區不足時以可用尺寸為限。",
+    "ja": "最小ウィンドウサイズは 1280 × 720 です。作業領域が小さい場合はそのサイズに合わせます。",
+    "en": "The minimum window size is 1280 × 720, limited by the available work area."
+  },
+  "版本号随应用名称显示在标题栏左侧，例如“开罗游戏工具箱（v2.0 Beta 1）”。": {
+    "zh-TW": "版本號顯示在標題列左側的應用程式名稱後。",
+    "ja": "タイトルバー左側のアプリ名の後にバージョンを表示します。",
+    "en": "The version appears after the app name on the left of the title bar."
+  },
+  "设置页移除应用主题的独立卡片，直接显示主题选择器。": {
+    "zh-TW": "移除設定頁的主題卡片，直接顯示主題選單。",
+    "ja": "設定画面からカードを外し、テーマ選択欄を直接表示します。",
+    "en": "Settings now shows the theme selector without a surrounding card."
+  },
+  "Beta 版在版本号后显示开发轮次，例如 v2.0 Beta 1.3。正式版标题栏只显示应用名称。": {
+    "zh-TW": "Beta 版顯示開發輪次，例如 v2.0 Beta 1.3。正式版標題列只顯示應用程式名稱。",
+    "ja": "ベータ版は開発回数を含むバージョン（例 v2.0 Beta 1.3）を表示し、正式版はアプリ名のみを表示します。",
+    "en": "Beta versions show the development round, such as v2.0 Beta 1.3. Release titles show only the app name."
+  },
+  "新增关于页，点击版本号可切换显示内部版本，支持离线查看更新记录和许可证。": {
+    "zh-TW": "新增關於頁，點選版本號可切換至內部版本，並可離線查看更新記錄與授權條款。",
+    "ja": "バージョン情報画面で内部バージョンに切り替えたり、オフラインで更新履歴とライセンスを確認したりできます。",
+    "en": "In About, click the version to see its internal number and read the change history and license offline."
+  },
+  "关于页提供 GitHub 项目主页、发行版和问题反馈入口。": {
+    "zh-TW": "關於頁提供 GitHub 專案首頁、發行版本與問題回報連結。",
+    "ja": "GitHub のプロジェクト、リリース、問題報告へのリンクを追加しました。",
+    "en": "About links to the GitHub project, releases and issue tracker."
+  }
+}

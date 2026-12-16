@@ -15,7 +15,7 @@ public sealed partial class MainWindow : Window
         Model = model;
         InitializeComponent();
         var text = ShellText.Current;
-        Title = AppName.Text = $"{text.Title}（{ProductVersion.Display}）";
+        Title = AppName.Text = ProductVersion.IsBeta ? $"{text.Title}（{ProductVersion.Display}）" : text.Title;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
         if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
@@ -38,6 +38,7 @@ public sealed partial class MainWindow : Window
         LibraryItem.Content = Heading.Text = text.Library;
         LibraryMessage.Text = text.Message;
         SettingsItem.Content = text.Settings;
+        AboutItem.Content = Views.AboutText.Current.Heading;
         ThemePicker.Header = text.Theme;
         ThemePicker.ItemsSource = text.Options;
         ThemePicker.SelectedIndex = (int)Model.Theme;
@@ -50,8 +51,11 @@ public sealed partial class MainWindow : Window
         Nav.SelectionChanged += (_, args) =>
         {
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
-            Heading.Text = showSettings ? text.Settings : text.Library;
-            Library.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
+            var showAbout = ReferenceEquals(args.SelectedItem, AboutItem);
+            if (showAbout) AboutHost.Content ??= new Views.AboutPage();
+            Heading.Text = showAbout ? Views.AboutText.Current.Heading : showSettings ? text.Settings : text.Library;
+            Library.Visibility = showSettings || showAbout ? Visibility.Collapsed : Visibility.Visible;
+            AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
             ThemePicker.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         };
     }

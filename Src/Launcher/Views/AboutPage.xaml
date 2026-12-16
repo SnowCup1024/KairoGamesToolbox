@@ -1,0 +1,24 @@
+<UserControl x:Class="KairosoftGameToolbox.Views.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer HorizontalScrollMode="Disabled">
+        <StackPanel Spacing="20" MaxWidth="840" HorizontalAlignment="Left" Padding="0,0,16,24">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <FontIcon Glyph="&#xE7FC;" FontSize="44" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                <StackPanel Grid.Column="1">
+                    <TextBlock x:Name="NameLabel" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
+                    <HyperlinkButton x:Name="VersionButton" Click="ToggleVersion" Padding="0,4" />
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                <HyperlinkButton x:Name="Project" NavigateUri="https://github.com/SnowCup1024/KairoGamesToolbox"/>
+                <HyperlinkButton Grid.Column="1" x:Name="Releases" NavigateUri="https://github.com/SnowCup1024/KairoGamesToolbox/releases"/>
+                <HyperlinkButton Grid.Column="2" x:Name="Issues" NavigateUri="https://github.com/SnowCup1024/KairoGamesToolbox/issues"/>
+                <HyperlinkButton Grid.Column="3" x:Name="License" Click="ShowLicense"/>
+            </Grid>
+            <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+            <TextBlock x:Name="HistoryTitle" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+            <StackPanel x:Name="Notes" Spacing="8"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

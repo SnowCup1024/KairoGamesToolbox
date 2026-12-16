@@ -4,14 +4,13 @@ namespace KairosoftGameToolbox.Core;
 
 public static class ProductVersion
 {
-    public static string Display { get; } = ReadDisplay();
-
-    private static string ReadDisplay()
-    {
-        var assembly = typeof(ProductVersion).Assembly;
-        var v = assembly.GetName().Version!;
-        var beta = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Single(a => a.Key == "ToolboxIsBeta").Value;
-        return $"v{v.Major}.{v.Minor} " + (bool.Parse(beta!) ? $"Beta {v.Build}" : "Release");
-    }
+    private static readonly Assembly Source = typeof(ProductVersion).Assembly;
+    private static readonly Version FileNumber = Version.Parse(
+        Source.GetCustomAttribute<AssemblyFileVersionAttribute>()!.Version);
+    public static bool IsBeta { get; } = bool.Parse(Source.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Single(a => a.Key == "ToolboxIsBeta").Value!);
+    public static string Internal => FileNumber.ToString(3);
+    public static string Display => IsBeta
+        ? $"v{FileNumber.ToString(2)} Beta {FileNumber.Build}.{FileNumber.Revision}"
+        : $"v{FileNumber.ToString(2)} Release";
 }

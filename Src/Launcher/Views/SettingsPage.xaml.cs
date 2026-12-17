@@ -39,7 +39,7 @@ public sealed partial class SettingsPage : UserControl
         Storage.Opening += UpdateUsage;
 
         AddGroup(Groups, "游戏库", "\uE7FC", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
-        SteamSection.Configure("Steam", (PathIcon)Resources["SteamMark"], false);
+        SteamSection.Configure("Steam", null, false);
         void RefreshSteam()
         {
             var steam = library.Steam;

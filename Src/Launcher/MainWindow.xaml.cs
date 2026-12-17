@@ -70,7 +70,19 @@ public sealed partial class MainWindow : Window
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
             var showAbout = ReferenceEquals(args.SelectedItem, AboutItem);
             if (showAbout) AboutHost.Content ??= new Views.AboutPage();
-            if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model, covers, DefaultBounds, library);
+            if (showSettings && SettingsHost.Content == null)
+            {
+                try
+                {
+                    SettingsHost.Content = new Views.SettingsPage(Model, covers, DefaultBounds, library);
+                }
+                catch (Exception error)
+                {
+                    Nav.SelectedItem = AboutHost.Visibility == Visibility.Visible ? AboutItem : LibraryItem;
+                    Model.Notify($"设置页加载失败（0x{error.HResult:X8}）：{error.Message}", InfoBarSeverity.Error);
+                    return;
+                }
+            }
             PageBody.MaxWidth = showSettings ? 1080 : showAbout ? 1286 : double.PositiveInfinity;
             PageBody.BorderThickness = showAbout || showSettings ? new Thickness(1, 0, 1, 0) : new Thickness(0);
             if (showAbout || showSettings) Heading.Text = showAbout ? ShellText.About : ShellText.Settings;

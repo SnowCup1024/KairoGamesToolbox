@@ -19,13 +19,13 @@ public sealed partial class SettingsSection : UserControl
 
     public UIElement Body { get => Panel.Child; set => Panel.Child = value; }
 
-    public void Configure(string title, string glyph, bool pending)
-        => Configure(title, new FontIcon { Glyph = glyph, FontSize = 18 }, pending);
+    public UIElement HeaderIcon { get => CustomIcon.Child; set => CustomIcon.Child = value; }
 
-    public void Configure(string title, IconElement icon, bool pending)
+    public void Configure(string title, string? glyph, bool pending)
     {
         Label.Text = title;
-        Icon.Content = icon;
+        if (glyph == null) Icon.Visibility = Visibility.Collapsed;
+        else Icon.Glyph = glyph;
         Pending.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(HeaderButton, title);
         AutomationProperties.SetItemStatus(HeaderButton, "已收起");

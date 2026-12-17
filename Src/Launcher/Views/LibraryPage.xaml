@@ -58,15 +58,15 @@
                         <StackPanel.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                 <GradientStop Offset="0" Color="#00101520"/>
-                                <GradientStop Offset="0.12" Color="#24101520"/>
-                                <GradientStop Offset="0.36" Color="#B8101520"/>
-                                <GradientStop Offset="0.62" Color="#E6101520"/>
-                                <GradientStop Offset="1" Color="#F2101520"/>
+                                <GradientStop Offset="0.12" Color="#18101520"/>
+                                <GradientStop Offset="0.36" Color="#98101520"/>
+                                <GradientStop Offset="0.62" Color="#C0101520"/>
+                                <GradientStop Offset="1" Color="#D5101520"/>
                             </LinearGradientBrush>
                         </StackPanel.Background>
                         <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="White"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Subtitle}" MinHeight="{Binding SubtitleHeight}" FontSize="12" LineHeight="18" Foreground="#F2FFFFFF"
+                        <TextBlock Text="{Binding Subtitle}" FontSize="12" LineHeight="18" Foreground="#F2FFFFFF"
                                    TextWrapping="Wrap" SizeChanged="FitCaption"/>
                     </StackPanel>
                     <Border VerticalAlignment="Top" HorizontalAlignment="Left" CornerRadius="5"

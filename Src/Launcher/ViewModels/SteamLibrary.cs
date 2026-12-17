@@ -8,7 +8,6 @@ namespace KairosoftGameToolbox.ViewModels;
 public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime)
 {
     public string Title => Game.Title;
-    public double SubtitleHeight => ShowPlaytime ? 54 : 18;
     public bool ShowPlaytime => Section is "已安装" or "未安装";
     public string Subtitle
     {

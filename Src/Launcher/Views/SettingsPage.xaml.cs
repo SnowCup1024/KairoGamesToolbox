@@ -42,7 +42,7 @@ public sealed partial class SettingsPage : UserControl
             Themes.Margin = new Thickness(0, narrow ? 12 : 0, 0, 0);
         };
 
-        AddGroup("游戏库", "\uE7FC", "游戏排序方式", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
+        AddGroup("游戏库", "\uE7FC", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
         AddGroup("Steam", "\uE839", "Steam 安装路径", "Steam 账号识别", "Steam Web API Key", "重新扫描游戏库");
         AddGroup("更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
         AddGroup("存储与缓存", "\uEDA2", "打开应用数据目录", "查看封面缓存占用", "清理封面缓存", "恢复默认设置");

@@ -16,6 +16,9 @@ public partial class App : Application
         services = new ServiceCollection()
             .AddSingleton<SettingsStore>()
             .AddSingleton<ShellViewModel>()
+            .AddSingleton<Core.Games.CatalogService>()
+            .AddSingleton<ViewModels.LibraryViewModel>()
+            .AddSingleton<Services.CoverService>()
             .AddSingleton<MainWindow>()
             .BuildServiceProvider();
     }

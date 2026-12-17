@@ -1,0 +1,113 @@
+<UserControl x:Class="KairosoftGameToolbox.Views.LibraryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <DataTemplate x:Key="GameDetails">
+            <StackPanel Spacing="18">
+                <Grid ColumnDefinitions="112,*" ColumnSpacing="20">
+                    <Grid CornerRadius="6" Height="168" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                        <FontIcon Glyph="&#xE7FC;" FontSize="32"/>
+                        <Image Stretch="UniformToFill" Loaded="CoverLoaded"/>
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                        <TextBlock Text="{Binding English}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="16"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE787;" FontSize="14"/>
+                            <TextBlock Text="{Binding DateLabel}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" Opacity="0.7">
+                            <TextBlock Text="Steam AppID"/>
+                            <TextBlock Text="{Binding Appid}"/>
+                        </StackPanel>
+                        <HyperlinkButton x:Name="Store" Padding="0">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="在 Steam 商店查看"/>
+                                <FontIcon Glyph="&#xE8A7;" FontSize="12"/>
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid RowDefinitions="Auto,20,*">
+        <Grid x:Name="Header" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" SizeChanged="ResizeHeader">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Text="游戏库" Style="{ThemeResource TitleTextBlockStyle}"/>
+                <Border x:Name="Warning" Visibility="Collapsed" CornerRadius="10" Width="20" Height="20">
+                    <TextBlock Text="!" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock x:Name="CountLabel" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </StackPanel>
+            <Grid x:Name="Tools" MaxWidth="464" HorizontalAlignment="Right" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                <Grid HorizontalAlignment="Stretch">
+                    <TextBox x:Name="Search" Height="36" Padding="34,6,8,6" PlaceholderText="搜索游戏"/>
+                    <FontIcon Glyph="&#xE721;" FontSize="15" Margin="11,0,0,0" HorizontalAlignment="Left"
+                              IsHitTestVisible="False" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </Grid>
+                <DropDownButton Grid.Column="1" Height="36" Width="152" ToolTipService.ToolTip="切换排序方式">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE8CB;" FontSize="15"/>
+                        <TextBlock x:Name="SortLabel" Text="发售时间 ↓"/>
+                    </StackPanel>
+                    <DropDownButton.Flyout>
+                        <MenuFlyout>
+                            <RadioMenuFlyoutItem Text="发售时间 ↓" Tag="0" IsChecked="True" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="发售时间 ↑" Tag="1" Click="SortClicked"/>
+                            <MenuFlyoutSeparator/>
+                            <RadioMenuFlyoutItem Text="拼音 A–Z" Tag="2" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="拼音 Z–A" Tag="3" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="英文 A–Z" Tag="4" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="英文 Z–A" Tag="5" Click="SortClicked"/>
+                        </MenuFlyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+                <Button x:Name="Refresh" Grid.Column="2" Width="36" Height="36" Padding="0"
+                        ToolTipService.ToolTip="刷新游戏目录" AutomationProperties.Name="刷新游戏目录">
+                    <FontIcon Glyph="&#xE72C;" FontSize="16"/>
+                </Button>
+            </Grid>
+        </Grid>
+        <ProgressBar x:Name="Progress" Grid.Row="1" Height="2" VerticalAlignment="Center"/>
+        <ScrollViewer x:Name="Scroller" Grid.Row="2" HorizontalContentAlignment="Stretch"
+                      HorizontalScrollMode="Disabled" SizeChanged="ResizeGrid">
+            <ItemsRepeater x:Name="Games" Margin="0,0,16,0">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout x:Name="Tiles" MinItemWidth="130" MinItemHeight="249"
+                        MinColumnSpacing="12" MinRowSpacing="14" ItemsJustification="SpaceBetween"/>
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate>
+                        <Button Click="ShowDetails" Padding="0" CornerRadius="8" BorderThickness="0"
+                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                ToolTipService.ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
+                            <Grid RowDefinitions="*,54" CornerRadius="8">
+                                <Grid Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                                    <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                    <Image Stretch="UniformToFill" Loaded="CoverLoaded" DataContextChanged="CoverChanged"/>
+                                    <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" CornerRadius="4"
+                                            Background="#D5202331" Padding="7,3" Margin="8"
+                                            Visibility="Collapsed" DataContextChanged="BadgeChanged">
+                                        <TextBlock Text="即将推出" FontSize="12" Foreground="White"/>
+                                    </Border>
+                                </Grid>
+                                <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="9,0" Spacing="2">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding DateLabel}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+        <StackPanel x:Name="Empty" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+            <FontIcon Glyph="&#xE721;" FontSize="32" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <TextBlock x:Name="EmptyText" Text="没有找到匹配的游戏"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

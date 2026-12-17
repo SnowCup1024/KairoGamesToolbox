@@ -11,7 +11,7 @@ public sealed partial class MainWindow : Window
 {
     public ShellViewModel Model { get; }
 
-    public MainWindow(ShellViewModel model)
+    public MainWindow(ShellViewModel model, ViewModels.LibraryViewModel library, Services.CoverService covers)
     {
         Model = model;
         InitializeComponent();
@@ -37,7 +37,7 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += (_, _) => Model.Save();
 
         LibraryItem.Content = Heading.Text = ShellText.Library;
-        LibraryMessage.Text = "此版本尚未加载游戏目录。";
+        Library.Content = new Views.LibraryPage(library, covers);
         SettingsItem.Content = ShellText.Settings;
         void UpdatePaneToggle()
         {
@@ -66,6 +66,7 @@ public sealed partial class MainWindow : Window
             PageBody.MaxWidth = showSettings ? 1080 : showAbout ? 1286 : double.PositiveInfinity;
             PageBody.BorderThickness = showAbout || showSettings ? new Thickness(1, 0, 1, 0) : new Thickness(0);
             Heading.Text = showAbout ? ShellText.About : showSettings ? ShellText.Settings : ShellText.Library;
+            Heading.Visibility = showSettings || showAbout ? Visibility.Visible : Visibility.Collapsed;
             Library.Visibility = showSettings || showAbout ? Visibility.Collapsed : Visibility.Visible;
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
             SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;

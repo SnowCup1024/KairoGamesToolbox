@@ -47,7 +47,7 @@ public sealed partial class AboutPage : UserControl
     {
         var entries = new List<UpdateEntry>();
         string version = "";
-        foreach (var raw in Read("History.txt").Split('\n'))
+        foreach (var raw in (Read("HistoryBeta2.txt") + "\n" + Read("History.txt")).Split('\n'))
         {
             var line = raw.Trim();
             if (line.StartsWith('v')) version = line.Split('（')[0];

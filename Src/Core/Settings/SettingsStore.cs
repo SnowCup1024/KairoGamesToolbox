@@ -10,7 +10,6 @@ public sealed class SettingsStore
     private static readonly JsonSerializerOptions Format = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
         WriteIndented = true
     };
 

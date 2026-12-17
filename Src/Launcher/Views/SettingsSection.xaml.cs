@@ -41,6 +41,8 @@ public sealed partial class SettingsSection : UserControl
         open = !open;
         if (open) Opening?.Invoke();
         AutomationProperties.SetItemStatus(HeaderButton, open ? "已展开" : "已收起");
+        // 标题和内容相接时只保留上圆角，完全收起后再恢复下圆角。
+        HeaderButton.CornerRadius = new CornerRadius(11, 11, 0, 0);
         Viewport.Visibility = Visibility.Visible;
         Viewport.IsHitTestVisible = open;
         Panel.Measure(new Size(ActualWidth - 2, double.PositiveInfinity));
@@ -50,6 +52,7 @@ public sealed partial class SettingsSection : UserControl
         {
             motion?.Stop();
             motion = null;
+            if (!open) HeaderButton.CornerRadius = new CornerRadius(11);
             Viewport.Height = open ? double.NaN : 0;
             Viewport.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             Viewport.Opacity = open ? 1 : 0;

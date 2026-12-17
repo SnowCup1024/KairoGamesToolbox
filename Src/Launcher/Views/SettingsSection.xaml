@@ -5,7 +5,7 @@
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
         <Button x:Name="HeaderButton" Click="Toggle" Style="{StaticResource SubtleButtonStyle}"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                MinHeight="48" Padding="15,8" CornerRadius="11">
+                MinHeight="48" Padding="16,8" BorderThickness="0" CornerRadius="11">
             <Grid ColumnDefinitions="24,Auto,*,16" ColumnSpacing="14">
                 <FontIcon x:Name="Icon" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                 <TextBlock Grid.Column="1" x:Name="Label" VerticalAlignment="Center"/>

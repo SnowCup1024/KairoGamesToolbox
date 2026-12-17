@@ -1,3 +1,4 @@
+using Microsoft.UI.Composition.SystemBackdrops;
 using KairosoftGameToolbox.Core.Settings;
 using KairosoftGameToolbox.Core;
 using Microsoft.UI.Windowing;
@@ -22,11 +23,11 @@ public sealed partial class MainWindow : Window
         SetTitleBar(TitleBar);
         Root.Loaded += (_, _) => UpdateCaptionColors();
         Root.ActualThemeChanged += (_, _) => UpdateCaptionColors();
-        if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
+        ApplyBackdrop();
+        Model.PropertyChanged += (_, args) =>
         {
-            SystemBackdrop = new MicaBackdrop();
-            Root.Background = null;
-        }
+            if (args.PropertyName == nameof(Model.Backdrop)) ApplyBackdrop();
+        };
 
         RestoreWindow();
         AppWindow.Changed += (_, args) =>
@@ -74,6 +75,17 @@ public sealed partial class MainWindow : Window
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
             SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         };
+    }
+
+    private void ApplyBackdrop()
+    {
+        SystemBackdrop = Model.Backdrop switch
+        {
+            "Acrylic" when DesktopAcrylicController.IsSupported() => new DesktopAcrylicBackdrop(),
+            "Acrylic" or "Mica" when MicaController.IsSupported() => new MicaBackdrop(),
+            _ => null
+        };
+        SolidSurface.Visibility = SystemBackdrop == null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateCaptionColors()

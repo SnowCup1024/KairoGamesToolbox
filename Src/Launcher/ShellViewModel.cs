@@ -8,6 +8,7 @@ public sealed class ShellViewModel : ObservableObject
 {
     private readonly SettingsStore store;
     private ElementTheme theme;
+    private string backdrop;
     private bool rememberWindow;
     private bool saveFailed;
 
@@ -16,6 +17,7 @@ public sealed class ShellViewModel : ObservableObject
         this.store = store;
         var saved = store.Load();
         theme = saved.Theme switch { "Light" => ElementTheme.Light, "Dark" => ElementTheme.Dark, _ => ElementTheme.Default };
+        backdrop = saved.Backdrop;
         rememberWindow = saved.RememberWindow;
         Bounds = rememberWindow ? saved.Bounds : null;
     }
@@ -24,6 +26,12 @@ public sealed class ShellViewModel : ObservableObject
     {
         get => theme;
         set { if (SetProperty(ref theme, value)) Save(); }
+    }
+
+    public string Backdrop
+    {
+        get => backdrop;
+        set { if (SetProperty(ref backdrop, value)) Save(); }
     }
 
     public bool RememberWindow
@@ -43,9 +51,10 @@ public sealed class ShellViewModel : ObservableObject
     {
         Bounds = null;
         SetProperty(ref theme, ElementTheme.Default, nameof(Theme));
+        SetProperty(ref backdrop, "Acrylic", nameof(Backdrop));
         SetProperty(ref rememberWindow, true, nameof(RememberWindow));
         Save();
     }
 
-    public void Save() => SaveFailed = !store.Save(new(Theme.ToString(), RememberWindow, RememberWindow ? Bounds : null));
+    public void Save() => SaveFailed = !store.Save(new(Theme.ToString(), RememberWindow, RememberWindow ? Bounds : null, Backdrop));
 }

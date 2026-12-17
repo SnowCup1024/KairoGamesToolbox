@@ -1,0 +1,86 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
+using Windows.Foundation;
+
+namespace KairosoftGameToolbox.Views;
+
+public sealed partial class SettingsSection : UserControl
+{
+    private bool open;
+    private Storyboard? motion;
+    public event Action? Opening;
+
+    public SettingsSection()
+    {
+        InitializeComponent();
+    }
+
+    public UIElement Body { get => Panel.Child; set => Panel.Child = value; }
+
+    public void Configure(string title, string glyph, bool pending)
+    {
+        Label.Text = title;
+        Icon.Glyph = glyph;
+        Pending.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetName(HeaderButton, title);
+        AutomationProperties.SetItemStatus(HeaderButton, "已收起");
+    }
+
+    private void ClipBody(object sender, SizeChangedEventArgs args) =>
+        Mask.Rect = new Rect(0, 0, args.NewSize.Width, args.NewSize.Height);
+
+    private void Toggle(object sender, RoutedEventArgs args)
+    {
+        // 反向操作从画面当前的高度和角度接续，避免跳回上一个端点。
+        var height = Viewport.ActualHeight;
+        var opacity = Viewport.Opacity;
+        var angle = Arrow.Angle;
+        motion?.Stop();
+        open = !open;
+        if (open) Opening?.Invoke();
+        AutomationProperties.SetItemStatus(HeaderButton, open ? "已展开" : "已收起");
+        Viewport.Visibility = Visibility.Visible;
+        Viewport.IsHitTestVisible = open;
+        Panel.Measure(new Size(ActualWidth - 2, double.PositiveInfinity));
+        var target = open ? Panel.DesiredSize.Height : 0;
+
+        void Finish()
+        {
+            motion?.Stop();
+            motion = null;
+            Viewport.Height = open ? double.NaN : 0;
+            Viewport.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            Viewport.Opacity = open ? 1 : 0;
+            Arrow.Angle = open ? 180 : 0;
+        }
+
+        if (!new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+        {
+            Finish();
+            return;
+        }
+
+        var sequence = new Storyboard();
+        void Animate(DependencyObject element, string property, double from, double to, int ms)
+        {
+            var animation = new DoubleAnimation
+            {
+                From = from, To = to, Duration = TimeSpan.FromMilliseconds(ms),
+                EnableDependentAnimation = true,
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            Storyboard.SetTarget(animation, element);
+            Storyboard.SetTargetProperty(animation, property);
+            sequence.Children.Add(animation);
+        }
+        var duration = open ? 260 : 200;
+        Animate(Viewport, "Height", height, target, duration);
+        Animate(Viewport, "Opacity", height == 0 ? 0 : opacity, open ? 1 : 0, duration);
+        Animate(Arrow, "Angle", angle, open ? 180 : 0, duration);
+        sequence.Completed += (_, _) => { if (motion == sequence) Finish(); };
+        motion = sequence;
+        sequence.Begin();
+    }
+}

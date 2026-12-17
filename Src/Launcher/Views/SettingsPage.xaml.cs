@@ -11,7 +11,7 @@ namespace KairosoftGameToolbox.Views;
 
 public sealed record ThemeOption(string Name, ElementTheme Theme, Brush Wallpaper, Brush Frame, Brush Surface, Brush Ink);
 public sealed record SettingChange(string Name, string Before, string After);
-public sealed record SettingsGroup(string Name, string Glyph);
+public sealed record MaterialOption(string Name, string Value, Brush Glass);
 
 public sealed partial class SettingsPage : UserControl
 {
@@ -44,18 +44,54 @@ public sealed partial class SettingsPage : UserControl
             if (Themes.SelectedItem is ThemeOption selected) Model.Theme = selected.Theme;
             else Themes.SelectedItem = options.Single(option => option.Theme == Model.Theme);
         };
-        ThemeRow.SizeChanged += (_, args) =>
+        var materials = new MaterialOption[]
         {
-            var narrow = args.NewSize.Width < 700;
-            Grid.SetRow(Themes, narrow ? 1 : 0);
-            Grid.SetColumn(Themes, narrow ? 0 : 1);
-            Themes.Margin = new Thickness(0, narrow ? 12 : 0, 0, 0);
+            new("纯色", "Solid", new SolidColorBrush(Colors.WhiteSmoke)),
+            new("云母", "Mica", Gradient(0xDBE9FB, 0xC9C5ED)),
+            new("毛玻璃", "Acrylic", new SolidColorBrush(Color.FromArgb(135, 248, 250, 255)))
         };
+        Materials.ItemsSource = materials;
+        Materials.SelectedItem = materials.Single(item => item.Value == Model.Backdrop);
+        Materials.SelectionChanged += (_, _) =>
+        {
+            if (Materials.SelectedItem is MaterialOption selected) Model.Backdrop = selected.Value;
+            else Materials.SelectedItem = materials.Single(item => item.Value == Model.Backdrop);
+            UpdateMaterialHint();
+        };
+        UpdateMaterialHint();
+        ArrangePreview(ThemeRow, Themes);
+        ArrangePreview(MaterialRow, Materials);
+        Storage.Configure("存储与缓存", "\uEDA2", false);
+        Storage.Opening += StorageExpanding;
 
         AddGroup("游戏库", "\uE7FC", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
         AddGroup("Steam", "\uE839", "Steam 安装路径", "Steam 账号识别", "Steam Web API Key", "重新扫描游戏库");
         AddGroup("更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
 
+    }
+
+    private void UpdateMaterialHint()
+    {
+        MaterialHint.Text = Model.Backdrop switch
+        {
+            "Acrylic" when !Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported()
+                => "系统不支持毛玻璃，已自动降级。",
+            "Mica" when !Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported()
+                => "系统不支持云母，已使用纯色。",
+            _ => ""
+        };
+        MaterialHint.Visibility = MaterialHint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void ArrangePreview(Grid row, GridView choices)
+    {
+        row.SizeChanged += (_, args) =>
+        {
+            var narrow = args.NewSize.Width < 700;
+            Grid.SetRow(choices, narrow ? 1 : 0);
+            Grid.SetColumn(choices, narrow ? 0 : 1);
+            choices.Margin = new Thickness(0, narrow ? 12 : 0, 0, 0);
+        };
     }
 
     private void Notify(string message, bool error = false)
@@ -80,7 +116,7 @@ public sealed partial class SettingsPage : UserControl
         Notify("无法打开应用数据目录，请检查访问权限。", true);
     }
 
-    private void StorageExpanding(Expander sender, ExpanderExpandingEventArgs args)
+    private void StorageExpanding()
     {
         StorageMessage.IsOpen = false;
         UpdateUsage();
@@ -129,6 +165,8 @@ public sealed partial class SettingsPage : UserControl
         var changes = new List<SettingChange>();
         if (Model.Theme != ElementTheme.Default)
             changes.Add(new("应用主题", Model.Theme == ElementTheme.Light ? "浅色" : "深色", "跟随系统"));
+        if (Model.Backdrop != "Acrylic")
+            changes.Add(new("窗口材质", Model.Backdrop == "Mica" ? "云母" : "纯色", "毛玻璃"));
         if (!Model.RememberWindow)
             changes.Add(new("记忆窗口", "关", "开"));
         else if (Model.Bounds is { } current)
@@ -171,6 +209,7 @@ public sealed partial class SettingsPage : UserControl
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         Model.ResetAppearance();
         Themes.SelectedIndex = 0;
+        Materials.SelectedIndex = 2;
         if (!Model.SaveFailed) Notify("已恢复默认设置。");
     }
 
@@ -178,14 +217,10 @@ public sealed partial class SettingsPage : UserControl
     {
         var list = new StackPanel { Spacing = 12, Margin = new Thickness(38, 0, 0, 0) };
         foreach (var item in items) list.Children.Add(new TextBlock { Text = item, Opacity = .72 });
-        Groups.Children.Add(new Expander
-        {
-            Header = new SettingsGroup(name, glyph),
-            HeaderTemplate = (DataTemplate)Resources["GroupHeader"],
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Content = list
-        });
+        var section = new SettingsSection { Body = list };
+        list.Padding = new Thickness(0, 12, 0, 12);
+        section.Configure(name, glyph, true);
+        Groups.Children.Add(section);
     }
 
     private static LinearGradientBrush Gradient(int from, int to)

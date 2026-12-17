@@ -1,8 +1,8 @@
 # 开罗游戏工具箱开发指南
 
-本文记录 v2.0 的技术方案和工程约定。Beta 1 已建立 Core、Launcher 和打包脚本，当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.2_UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
+本文记录 v2.0 的技术方案和工程约定。当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.2_UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
 
-产品使用说明见根目录 `README.md`。Agent 的工作边界、检查原则、升版时机和交付权限见 [AGENTS.md](AGENTS.md)。
+Agent 的工作边界、检查原则、升版时机和交付权限见 [AGENTS.md](AGENTS.md)。
 
 ## 开发环境与技术选型
 
@@ -27,21 +27,16 @@ Core 目标框架为 `net10.0`，Launcher 为 `net10.0-windows10.0.26100.0`。�
 ```text
 Src/
   Core/
-    Models/          游戏、安装记录等数据模型
-    Games/           游戏目录、识别、搜索与排序
-    Steam/           Steam 库解析、账号和网络数据
+    Games/           在线目录、游戏数据与名称搜索
     Settings/        设置模型与持久化
-    Services/        跨模块业务服务
   Launcher/
     App.xaml         启动入口与应用资源
     MainWindow.xaml  主窗口与导航
     Views/           页面
     ViewModels/      页面状态与命令
-    Controls/        可复用控件
-    Converters/      界面绑定转换
-    Services/        窗口、导航和其他界面服务
-    Assets/          图标和静态素材
-    Resources/       样式、主题与图片资源
+    Services/        数据目录初始化、封面加载与缓存
+    Resources/       应用图片资源
+Catalog/             Steam 目录采集、人工修正与在线数据
 Scripts/             构建和打包工具
 Docs/                需要独立维护的专题资料
 global.json          SDK 选择
@@ -109,11 +104,11 @@ Beta 标题栏在应用名称后显示含轮次的版本，正式版标题栏只
 3. **生成压缩包。** 从发布目录取出 `KairosoftGameToolbox.exe`，直接放在 ZIP 根目录。EXE 名称固定，版本和平台写入 ZIP 文件名。同版本重新打包时覆盖对应产物。
 4. **发布到 GitHub 时**，标签使用表中的连字符格式，发行标题使用界面展示版本，正文使用本次更新说明。Beta 标记为预发行，Release 标记为正式发行。
 
-以 v2.0 Beta 1 为例，产物路径如下。
+以 v2.0 Beta 3 为例，产物路径如下。
 
 ```text
-.Build/Publish/v2.0-Beta-1/KairosoftGameToolbox.exe
-.Build/Package/KairosoftGameToolbox-v2.0-Beta-1-win-x64.zip
+.Build/Publish/v2.0-Beta-3/KairosoftGameToolbox.exe
+.Build/Package/KairosoftGameToolbox-v2.0-Beta-3-win-x64.zip
 ```
 
 构建配置中的 `Release` 只决定编译方式，Beta 交付也使用该配置。产品是否为正式版由 `ToolboxIsBeta` 决定。

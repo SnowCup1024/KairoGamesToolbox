@@ -26,8 +26,6 @@ public sealed partial class AppearancePicker : UserControl
         AutomaticLabel.Text = material ? "推荐搭配" : "跟随系统";
         AutomationProperties.SetName(Automatic, AutomaticLabel.Text);
         isMaterial = material;
-        var hint = material ? "主窗口使用云母，弹出菜单使用亚克力。不支持云母时使用纯色。" : "随 Windows 应用主题切换";
-        ToolTipService.SetToolTip(Automatic, hint);
 
         names = material ? ["纯色", "云母", "亚克力"] : ["浅色", "深色"];
         AutoScene.Content = material ? MaterialScene(0) : ThemeScene(0);
@@ -109,9 +107,7 @@ public sealed partial class AppearancePicker : UserControl
         selected = index;
         ManualScene.Content = isMaterial ? MaterialScene(Manual) : ThemeScene(Manual);
         CurrentLabel.Text = names[Manual - 1];
-        var next = $"切换到{names[Next - 1]}";
-        ToolTipService.SetToolTip(Cycle, next);
-        AutomationProperties.SetName(Cycle, $"{CurrentLabel.Text}，{next}");
+        AutomationProperties.SetName(Cycle, CurrentLabel.Text);
         Highlight(Automatic, index == 0);
         Highlight(Cycle, index > 0);
     }

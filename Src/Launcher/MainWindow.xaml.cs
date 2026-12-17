@@ -38,7 +38,7 @@ public sealed partial class MainWindow : Window
         };
         AppWindow.Closing += (_, _) => Model.Save();
 
-        LibraryItem.Content = Heading.Text = ShellText.Library;
+        LibraryItem.Content = ShellText.Library;
         var libraryPage = new Views.LibraryPage(library, covers);
         Library.Content = libraryPage;
         SettingsItem.Content = ShellText.Settings;
@@ -68,7 +68,7 @@ public sealed partial class MainWindow : Window
             if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model, covers, DefaultBounds);
             PageBody.MaxWidth = showSettings ? 1080 : showAbout ? 1286 : double.PositiveInfinity;
             PageBody.BorderThickness = showAbout || showSettings ? new Thickness(1, 0, 1, 0) : new Thickness(0);
-            Heading.Text = showAbout ? ShellText.About : showSettings ? ShellText.Settings : ShellText.Library;
+            if (showAbout || showSettings) Heading.Text = showAbout ? ShellText.About : ShellText.Settings;
             Heading.Visibility = showSettings || showAbout ? Visibility.Visible : Visibility.Collapsed;
             Library.Visibility = showSettings || showAbout ? Visibility.Collapsed : Visibility.Visible;
             if (!showSettings && !showAbout) libraryPage.Render();

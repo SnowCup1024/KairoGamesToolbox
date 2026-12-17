@@ -38,13 +38,16 @@
                     </Grid>
                     <Border BorderBrush="#52FFFFFF" BorderThickness="1" CornerRadius="6"/>
                 </Grid>
-                <StackPanel Visibility="{Binding Menu}" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                            RequestedTheme="Dark" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                            Margin="0,0,9,7" BorderBrush="#50FFFFFF" BorderThickness="1" CornerRadius="5" Padding="6" Spacing="4">
-                    <Border Background="White" Height="3" Width="30" CornerRadius="1"/>
-                    <Border Background="#CEDAFF" Height="2" Width="22" HorizontalAlignment="Left" CornerRadius="1"/>
-                    <Border Background="#CEDAFF" Height="2" Width="28" CornerRadius="1"/>
-                </StackPanel>
+                <Grid Visibility="{Binding Menu}" RequestedTheme="Dark"
+                      Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" CornerRadius="6"
+                      HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,6"
+                      BorderBrush="#60FFFFFF" BorderThickness="1" Padding="4" RowDefinitions="14,12">
+                    <Grid Background="#385FA9FF" CornerRadius="3" ColumnDefinitions="14,34">
+                        <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="#B1DEFF"/>
+                        <Border Grid.Column="1" Background="White" Height="3" CornerRadius="2" Margin="1,0,5,0"/>
+                    </Grid>
+                    <Border Grid.Row="1" Background="#CEDAFF" Height="2" Margin="15,0,12,0" CornerRadius="1"/>
+                </Grid>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>

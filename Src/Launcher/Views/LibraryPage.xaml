@@ -32,7 +32,7 @@
         </DataTemplate>
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,20,*">
-        <Grid x:Name="Header" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" SizeChanged="ResizeHeader">
+        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" SizeChanged="ResizeHeader">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <TextBlock Text="游戏库" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="Bold"/>
                 <Border x:Name="Warning" Visibility="Collapsed" CornerRadius="10" Width="20" Height="20">

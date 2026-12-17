@@ -48,13 +48,13 @@
                 </Grid>
                 <Grid x:Name="MaterialRow" Padding="16,10" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                       BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" VerticalAlignment="Center">
-                        <FontIcon Glyph="&#xE91B;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                        <StackPanel Grid.Column="1" Spacing="3">
-                            <TextBlock Text="窗口材质"/>
-                            <TextBlock x:Name="MaterialHint" Style="{StaticResource StorageHint}"/>
-                        </StackPanel>
-                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                        <Path Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center"
+                              Data="M1,5 L9,1 L17,5 L9,9 Z M1,9 L9,13 L17,9 M1,13 L9,17 L17,13"
+                              Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.3"
+                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <TextBlock Text="窗口材质" VerticalAlignment="Center"/>
+                    </StackPanel>
                     <views:AppearancePicker x:Name="Materials" Grid.Column="1" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid ColumnDefinitions="24,*,Auto" Padding="16,10" ColumnSpacing="14" BorderThickness="0,1,0,0"

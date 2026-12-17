@@ -73,6 +73,7 @@ Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客�
 ### 数据与界面
 
 - 以 Steam AppID 识别游戏。名称、别名和拼音用于展示与搜索，不参与身份判断。发售日期使用 `YYYY-MM-DD`，只有模糊档期时留空。
+- 自定义图标直接在使用处绘制。导航栏使用 16 × 16 逻辑像素的图标区域，轮廓留在边界内，线宽与相邻系统图标协调。
 - 当前界面固定使用简体中文，不维护其他语言的界面文案和日志副本，不提供语言或启动状态选择。主题支持跟随系统、浅色和深色。手动卡片只在本次运行中记住最近的选择，切回自动模式后重新启动，手动预览恢复深色和亚克力。
 - 临时反馈通过 `ShellViewModel.Notify` 发送到窗口底部，按信息、成功、警告、错误区分。最多同时显示三条，各自显示六秒，超出的排队等待。持续异常保留在对应页面。
 - 设置按功能分组使用卡片。外观与窗口设置保存到应用数据目录的 `Settings/appearance.json`。文件采用 UTF-8、两空格缩进和区分大小写的 camelCase 字段名。`theme` 取 Default、Light 或 Dark，`backdrop` 取 Recommended（默认）、Solid、Mica 或 Acrylic。推荐搭配按 [Windows 材质指南](https://learn.microsoft.com/windows/apps/design/signature-experiences/materials) 将主窗口设为云母，菜单沿用 WinUI 的亚克力。手动选择亚克力但系统不支持时尝试云母，云母不可用时使用纯色。`rememberWindow` 默认开启。`bounds` 为普通窗口的像素坐标和尺寸（x、y、width、height），关闭记忆或重置后为 null，下次居中启动。游戏库和更新设置暂为分组预览。恢复默认设置需确认，仅重置主题、窗口材质、窗口记忆和位置。

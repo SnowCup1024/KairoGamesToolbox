@@ -9,17 +9,28 @@ public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playt
 {
     public string Title => Game.Title;
     public bool ShowPlaytime => Section is "已安装" or "未安装";
-    public Microsoft.UI.Xaml.Visibility LastPlayedVisibility => ShowPlaytime
-        ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
-    public string Subtitle => ShowPlaytime ? $"游戏时间 {Total}（近两周 {Recent}）" : Game.DateLabel;
+    public double CaptionHeight => ShowPlaytime ? 79 : 45;
+    public string Subtitle
+    {
+        get
+        {
+            if (!ShowPlaytime) return Game.DateLabel;
+            if (Playtime is not { Minutes: > 0 } and not { Fortnight: > 0 } and not { LastPlayed: not null })
+                return "未读取到时间数据";
+
+            var lines = new List<string>(3);
+            if (Playtime.Minutes != null) lines.Add($"游戏时间 {Total}");
+            lines.Add(Playtime.Fortnight > 0 ? $"（近两周 {Recent}）" : "（近两周没有启动游戏）");
+            if (Playtime.LastPlayed is { } last) lines.Add($"最近运行时间 {last.ToLocalTime():yyyy年M月d日}");
+            return string.Join('\n', lines);
+        }
+    }
     public CoverTone Tone => Section switch
     {
         "已安装" => CoverTone.Original,
         "未安装" => CoverTone.Muted,
         _ => CoverTone.Gray
     };
-    public string LastPlayedLabel => Playtime?.LastPlayed is { } last
-        ? $"最近运行时间 {last.ToLocalTime():yyyy年M月d日}" : "最近运行时间 —";
     public string Total => Duration(Playtime?.Minutes);
     public string Recent => Duration(Playtime?.Fortnight);
     public string Last => Playtime?.LastPlayed?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—";

@@ -100,12 +100,15 @@ public sealed partial class LibraryPage : UserControl
         // 大窗口同时增加列数和封面尺寸，小窗口保留约五列。
         var target = Math.Clamp(145 * Math.Sqrt(width / 760), 126, 280);
         var columns = Math.Max(1, (int)Math.Round((width + gap) / (target + gap)));
+        // 为最长的中文运行日期保留一行，避免各卡片分别缩小字号。
+        if (!ReferenceEquals(sender, Games))
+            columns = Math.Min(columns, Math.Max(1, (int)((width + gap) / (176 + gap))));
         // 用网格实宽决定列数。给 WinUI 的布局取整留余量，再让 Fill 均分剩余宽度。
         var tile = (width + gap) / columns - gap;
         tiles.MaximumRowsOrColumns = columns;
         tiles.MinItemWidth = Math.Max(1, Math.Floor(width / columns) - gap - 1);
-        // 标题和日期占 60，拥有游戏的两个分区再留一行最近游玩时间。
-        tiles.MinItemHeight = Math.Round(tile * 1.5) + (ReferenceEquals(sender, Games) ? 60 : 79);
+        // 拥有游戏的分区多留两行，缺少记录时仍保持封面等高。
+        tiles.MinItemHeight = Math.Round(tile * 1.5) + (ReferenceEquals(sender, Games) ? 63 : 97);
     }
 
     private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args) =>

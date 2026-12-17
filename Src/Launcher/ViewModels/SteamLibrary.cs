@@ -3,6 +3,8 @@ using KairosoftGameToolbox.Core.Games;
 using KairosoftGameToolbox.Services;
 using System.Text.Json;
 
+using KairosoftGameToolbox.Core;
+
 namespace KairosoftGameToolbox.ViewModels;
 
 public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime)
@@ -128,6 +130,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException
             or OperationCanceledException or JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
+            if (pending == request) BetaLog.Write("同步 Steam 失败", e);
             if (pending == request) status = result == null ? "Steam 查询失败，请重新扫描" : "未能读取游玩记录";
         }
         finally

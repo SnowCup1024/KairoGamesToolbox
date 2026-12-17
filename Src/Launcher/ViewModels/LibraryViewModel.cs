@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using KairosoftGameToolbox.Core.Games;
 using System.Text.Json;
 
+using KairosoftGameToolbox.Core;
+
 namespace KairosoftGameToolbox.ViewModels;
 
 public sealed class LibraryViewModel : ObservableObject
@@ -80,6 +82,7 @@ public sealed class LibraryViewModel : ObservableObject
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException
             or InvalidDataException or JsonException or UnauthorizedAccessException)
         {
+            BetaLog.Write("刷新游戏目录失败", e);
             warning = catalog == null ? "无法载入游戏目录。" : "在线目录更新失败，正在使用本地数据。";
         }
         finally

@@ -27,7 +27,7 @@
                         <Ellipse Fill="{Binding Ink}" Width="4" Height="4" Opacity=".55"/>
                         <Ellipse Fill="{Binding Ink}" Width="4" Height="4" Opacity=".3"/>
                     </StackPanel>
-                    <FontIcon Glyph="&#xE7FC;" FontSize="12" Foreground="{Binding Ink}"
+                    <Path Width="12" Height="9" Stretch="Uniform" Stroke="{Binding Ink}" StrokeThickness="1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M6,2 L16,2 Q19,2 19.5,5 L21,14 Q21,18 18,16 L15,13 L7,13 L4,16 Q1,18 1,14 L2.5,5 Q3,2 6,2 Z M5,7.5 L9,7.5 M7,5.5 L7,9.5 M13.5,8.5 L14,8.5 M16,6 L16.5,6"
                               HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6,21,0,0"/>
                     <Grid Margin="24,16,0,0" Background="{Binding Surface}" CornerRadius="5,0,0,0">
                         <StackPanel Margin="9,10" Spacing="5">

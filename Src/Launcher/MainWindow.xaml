@@ -21,7 +21,10 @@
             </NavigationView.Resources>
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="LibraryItem">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;"/></NavigationViewItem.Icon>
+                    <NavigationViewItem.Icon>
+                        <PathIcon Width="19" Height="15"
+                                  Data="M5,1 L15,1 Q18,1 18.5,4 L20,13 Q20,17 16.5,15 L14,12.5 L6,12.5 L3.5,15 Q0,17 0,13 L1.5,4 Q2,1 5,1 Z M5,2.5 Q3.4,2.5 3,4.4 L1.5,13 Q1.5,15 3,13.5 L5.4,11 L14.6,11 L17,13.5 Q18.5,15 18.5,13 L17,4.4 Q16.6,2.5 15,2.5 Z M5.3,4 L6.7,4 6.7,6 8.7,6 8.7,7.4 6.7,7.4 6.7,9.4 5.3,9.4 5.3,7.4 3.3,7.4 3.3,6 5.3,6 Z M11.7,7 L13.5,7 13.5,8.8 11.7,8.8 Z M14,4.6 L15.8,4.6 15.8,6.4 14,6.4 Z"/>
+                    </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>

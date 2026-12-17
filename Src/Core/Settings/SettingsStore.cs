@@ -30,6 +30,7 @@ public sealed class SettingsStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
+            if (ex is not FileNotFoundException) BetaLog.Write("读取外观设置失败", ex);
             return new();
         }
     }
@@ -46,6 +47,7 @@ public sealed class SettingsStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            BetaLog.Write("保存外观设置失败", ex);
             return false;
         }
     }

@@ -71,13 +71,19 @@
             </StackPanel>
             <TextBlock Text="功能设置" Margin="0,12,0,0" FontSize="18" FontWeight="Bold"/>
             <StackPanel Spacing="6">
-                <views:SettingsSection x:Name="LibrarySection"/>
+                <views:SettingsSection x:Name="LibrarySection">
+                    <views:SettingsSection.HeaderIcon>
+                        <Path Width="20" Height="16" Stretch="Uniform" Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M6,2 L16,2 Q19,2 19.5,5 L21,14 Q21,18 18,16 L15,13 L7,13 L4,16 Q1,18 1,14 L2.5,5 Q3,2 6,2 Z M5,7.5 L9,7.5 M7,5.5 L7,9.5 M13.5,8.5 L14,8.5 M16,6 L16.5,6"/>
+                    </views:SettingsSection.HeaderIcon>
+                </views:SettingsSection>
                 <views:SettingsSection x:Name="SteamSection">
                     <views:SettingsSection.HeaderIcon>
-                        <Path Width="20" Height="18" Stretch="Uniform" StrokeThickness="1.5"
-                              Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeLineJoin="Round"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                              Data="M1,11 L7,14 M4,12.5 C2,17 9,19.5 10,14 L16,10 C22,10 22,1 16,1 C13,1 11.5,3 11.5,5.5 L7,11 Q5,10.8 4,12.5 M14,5.5 C14,2.8 18,2.8 18,5.5 C18,8.2 14,8.2 14,5.5 Z"/>
+                        <Grid Width="20" Height="20">
+                            <Ellipse Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.25"/>
+                            <Path Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.35"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round"
+                                  Data="M1,9 L7,12 M2,12 L6,14 M4.5,13.5 C5,17 10,17 10,13 L14,10 C18,9 17,3 13,3.5 C11,3.5 10,5 10,7 L7,10.5 Q6,10.5 5,11 M12,6.8 C12,5 14.8,5 14.8,6.8 C14.8,8.6 12,8.6 12,6.8 Z"/>
+                        </Grid>
                     </views:SettingsSection.HeaderIcon>
                     <views:SettingsSection.Body>
                         <Grid>

@@ -6,7 +6,7 @@
             <StackPanel Spacing="18">
                 <Grid ColumnDefinitions="112,*" ColumnSpacing="20">
                     <Grid CornerRadius="6" Height="168" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                        <FontIcon Glyph="&#xE7FC;" FontSize="32"/>
+                        <Path Width="32" Height="24" Stretch="Uniform" Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M6,2 L16,2 Q19,2 19.5,5 L21,14 Q21,18 18,16 L15,13 L7,13 L4,16 Q1,18 1,14 L2.5,5 Q3,2 6,2 Z M5,7.5 L9,7.5 M7,5.5 L7,9.5 M13.5,8.5 L14,8.5 M16,6 L16.5,6"/>
                         <Image Stretch="UniformToFill" Loaded="CoverLoaded"/>
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
@@ -52,7 +52,7 @@
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     AutomationProperties.Name="{Binding Title}">
                 <Grid CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                    <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    <Path Width="34" Height="26" Stretch="Uniform" Stroke="{ThemeResource TextFillColorTertiaryBrush}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M6,2 L16,2 Q19,2 19.5,5 L21,14 Q21,18 18,16 L15,13 L7,13 L4,16 Q1,18 1,14 L2.5,5 Q3,2 6,2 Z M5,7.5 L9,7.5 M7,5.5 L7,9.5 M13.5,8.5 L14,8.5 M16,6 L16.5,6"/>
                     <Image Stretch="UniformToFill" Loaded="CoverLoaded" DataContextChanged="CoverChanged"/>
                     <StackPanel VerticalAlignment="Bottom" Padding="9,52,9,10" Spacing="3">
                         <StackPanel.Background>

@@ -78,6 +78,7 @@ public sealed partial class MainWindow : Window
                 }
                 catch (Exception error)
                 {
+                    BetaLog.Write("设置页加载失败", error);
                     Nav.SelectedItem = AboutHost.Visibility == Visibility.Visible ? AboutItem : LibraryItem;
                     Model.Notify($"设置页加载失败（0x{error.HResult:X8}）：{error.Message}", InfoBarSeverity.Error);
                     return;

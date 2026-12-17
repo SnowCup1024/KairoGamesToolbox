@@ -1,3 +1,4 @@
+using KairosoftGameToolbox.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using KairosoftGameToolbox.Core.Settings;
@@ -14,8 +15,21 @@ public partial class App : Application
         if (Environment.GetCommandLineArgs() is [_, Services.SteamClient.Worker])
             Environment.Exit(Services.SteamClient.RunWorker());
 
+        if (ProductVersion.IsBeta)
+        {
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+                BetaLog.Write("未处理的运行时异常", e.ExceptionObject as Exception);
+            UnhandledException += (_, e) => BetaLog.Write("未处理的 WinUI 异常", e.Exception);
+            TaskScheduler.UnobservedTaskException += (_, e) => BetaLog.Write("未观察的异步异常", e.Exception);
+        }
         CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("zh-CN");
-        InitializeComponent();
+        BetaLog.Write("初始化应用资源");
+        try { InitializeComponent(); }
+        catch (Exception error)
+        {
+            BetaLog.Write("应用资源初始化失败", error);
+            throw;
+        }
         services = new ServiceCollection()
             .AddSingleton<SettingsStore>()
             .AddSingleton<ShellViewModel>()
@@ -32,6 +46,7 @@ public partial class App : Application
         try { Services.StorageSetup.Initialize(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
+            BetaLog.Write("数据目录初始化失败", error);
             var errorWindow = new Window
             {
                 Title = "开罗游戏工具箱",
@@ -44,8 +59,18 @@ public partial class App : Application
             errorWindow.Activate();
             return;
         }
-        var window = services.GetRequiredService<MainWindow>();
-        window.Closed += (_, _) => services.Dispose();
-        window.Activate();
+        try
+        {
+            BetaLog.Write("创建主窗口");
+            var window = services.GetRequiredService<MainWindow>();
+            window.Closed += (_, _) => services.Dispose();
+            window.Activate();
+            BetaLog.Write("主窗口已激活");
+        }
+        catch (Exception error)
+        {
+            BetaLog.Write("主窗口启动失败", error);
+            throw;
+        }
     }
 }

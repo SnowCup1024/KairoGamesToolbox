@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
+using KairosoftGameToolbox.Core;
+
 namespace KairosoftGameToolbox.Services;
 
 internal sealed record SteamSession(string? Root = null, int Pid = 0, uint Account = 0)
@@ -91,7 +93,7 @@ internal static class SteamClient
             output.WriteByte(10);
             return 0;
         }
-        catch (Exception) { return 1; }
+        catch (Exception error) { BetaLog.Write("Steam 查询子进程异常", error); return 1; }
     }
 
     // 固定接口版本和虚表序号，不尝试其他版本。Windows x64 的 CSteamID 由调用方提供返回缓冲区。

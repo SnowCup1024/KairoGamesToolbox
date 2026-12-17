@@ -77,6 +77,7 @@ Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客�
 - 临时反馈通过 `ShellViewModel.Notify` 发送到窗口底部，按信息、成功、警告、错误区分。最多同时显示三条，各自显示六秒，超出的排队等待。持续异常保留在对应页面。
 - 设置按功能分组使用卡片。外观与窗口设置保存到应用数据目录的 `Settings/appearance.json`。文件采用 UTF-8、两空格缩进和区分大小写的 camelCase 字段名。`theme` 取 Default、Light 或 Dark，`backdrop` 取 Recommended（默认）、Solid、Mica 或 Acrylic。推荐搭配按 [Windows 材质指南](https://learn.microsoft.com/windows/apps/design/signature-experiences/materials) 将主窗口设为云母，菜单沿用 WinUI 的亚克力。手动选择亚克力但系统不支持时尝试云母，云母不可用时使用纯色。`rememberWindow` 默认开启。`bounds` 为普通窗口的像素坐标和尺寸（x、y、width、height），关闭记忆或重置后为 null，下次居中启动。游戏库和更新设置暂为分组预览。恢复默认设置需确认，仅重置主题、窗口材质、窗口记忆和位置。
 - Beta 2.4 首次初始化在读取设置前清空应用数据根目录内的所有旧内容，不跟随目录链接。成功后写入当前用户注册表 `HKCU\Software\KairoGamesToolbox` 的 `StorageInitialized`。此标记跨版本保留，禁止随日常升版、偏好重置或缓存清理删除。
+- Beta 在应用数据目录的 `Logs/Beta.log` 记录启动阶段、异常类型、错误码、调用栈及 XAML 解析消息。达到 1 MiB 后轮换，保留上一份 `Beta.previous.log`。只存本机，禁止写入账号、凭据和接口响应。原生进程直接终止时结合 Windows 应用程序事件排查。
 - `Cache/Catalog/games.json` 用于离线目录。`Cache/Covers` 按 AppID 和 URL 摘要保存封面。新图解码并写入成功后才删除同一游戏的旧图。手动清理只影响封面内存和磁盘缓存。
 - 设置、手动添加的游戏记录和封面缓存存放在 `%LocalAppData%\KairoGamesToolbox`。Steam API Key 使用 Windows 当前用户凭据保护机制加密，不写入日志。
 - 整个工具箱只使用当前代码和数据格式。首次初始化仅清空应用数据目录，不读取或迁移旧数据。禁止引入旧版路径探测、字段别名、格式转换或兼容分支。

@@ -13,6 +13,10 @@
                         CompactModeThresholdWidth="0" IsSettingsVisible="False">
             <NavigationView.Resources>
                 <x:Double x:Key="NavigationViewItemOnLeftMinHeight">40</x:Double>
+                <!-- 紧凑导航会自动生成提示，保留读屏名称。 -->
+                <Style TargetType="ToolTip">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </Style>
             </NavigationView.Resources>
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="LibraryItem">

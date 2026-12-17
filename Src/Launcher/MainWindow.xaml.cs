@@ -50,7 +50,7 @@ public sealed partial class MainWindow : Window
         {
             PaneChevron.Glyph = Nav.IsPaneOpen ? "\uE76B" : "\uE76C";
             PaneToggle.Content = Nav.IsPaneOpen ? "收起导航栏" : "展开导航栏";
-            ToolTipService.SetToolTip(PaneToggle, PaneToggle.Content);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PaneToggle, (string)PaneToggle.Content);
         }
         Nav.ItemInvoked += (_, args) =>
         {

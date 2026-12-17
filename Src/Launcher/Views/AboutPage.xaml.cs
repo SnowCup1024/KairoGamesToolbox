@@ -27,7 +27,7 @@ public sealed partial class AboutPage : UserControl
         AppIcon.Source = image;
         NameLabel.Text = ShellText.Title;
         VersionButton.Content = ProductVersion.Display;
-        ToolTipService.SetToolTip(VersionButton, "切换版本显示");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(VersionButton, "切换版本显示");
         Project.Content = new AboutAction("\uE80F", "项目主页");
         Releases.Content = new AboutAction("\uE896", "发行版");
         Issues.Content = new AboutAction("\uE939", "问题反馈");

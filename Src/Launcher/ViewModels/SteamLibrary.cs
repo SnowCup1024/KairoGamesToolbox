@@ -8,15 +8,26 @@ namespace KairosoftGameToolbox.ViewModels;
 public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime)
 {
     public string Title => Game.Title;
-    public string Subtitle => Playtime?.Minutes is int minutes ? $"已玩 {Duration(minutes)}" : Game.DateLabel;
+    public bool ShowPlaytime => Section is "已安装" or "未安装";
+    public Microsoft.UI.Xaml.Visibility LastPlayedVisibility => ShowPlaytime
+        ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+    public string Subtitle => ShowPlaytime ? $"游戏时间 {Total}（近两周 {Recent}）" : Game.DateLabel;
+    public CoverTone Tone => Section switch
+    {
+        "已安装" => CoverTone.Original,
+        "未安装" => CoverTone.Muted,
+        _ => CoverTone.Gray
+    };
+    public string LastPlayedLabel => Playtime?.LastPlayed is { } last
+        ? $"最近运行时间 {last.ToLocalTime():yyyy年M月d日}" : "最近运行时间 —";
     public string Total => Duration(Playtime?.Minutes);
     public string Recent => Duration(Playtime?.Fortnight);
     public string Last => Playtime?.LastPlayed?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—";
     private static string Duration(int? minutes) => minutes switch
     {
         null => "—",
-        < 60 => $"{minutes} 分钟",
-        _ => $"{minutes / 60d:0.#} 小时"
+        < 60 => $"{minutes}分钟",
+        _ => $"{minutes / 60d:0.#}小时"
     };
 }
 

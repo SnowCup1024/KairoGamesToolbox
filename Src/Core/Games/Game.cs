@@ -16,7 +16,7 @@ public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseI
     public string SortName => Normalize(string.Concat(Syllables));
     public string Initials => Normalize(string.Concat(Syllables.Select(s => s[0])));
     public string DateLabel => Release.Timestamp is long seconds
-        ? (Release.ComingSoon ? "预计 " : "") + DateTimeOffset.FromUnixTimeSeconds(seconds).ToLocalTime().ToString("yyyy-MM-dd")
+        ? (Release.ComingSoon ? "预计发行时间 " : "发行时间 ") + DateTimeOffset.FromUnixTimeSeconds(seconds).ToLocalTime().ToString("yyyy-MM-dd")
         : Release.Message ?? "发行时间待定";
 
     public static string Normalize(string value) => new(value.Normalize(NormalizationForm.FormKC)

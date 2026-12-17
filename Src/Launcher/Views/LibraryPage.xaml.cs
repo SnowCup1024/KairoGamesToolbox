@@ -71,7 +71,7 @@ public sealed partial class LibraryPage : UserControl
         EmptyText.Text = string.IsNullOrWhiteSpace(model.Query) ? model.Status : "没有找到匹配的游戏";
         Warning.Visibility = model.Status.Length > 0 && !model.Busy ? Visibility.Visible : Visibility.Collapsed;
         Warning.Background = new SolidColorBrush(model.Failed ? Microsoft.UI.Colors.Crimson : Microsoft.UI.Colors.DarkGoldenrod);
-        ToolTipService.SetToolTip(Warning, model.Status);
+        WarningMessage.Text = model.Status;
     }
 
     private void SortClicked(object sender, RoutedEventArgs args)
@@ -104,7 +104,8 @@ public sealed partial class LibraryPage : UserControl
         var tile = (width + gap) / columns - gap;
         tiles.MaximumRowsOrColumns = columns;
         tiles.MinItemWidth = Math.Max(1, Math.Floor(width / columns) - gap - 1);
-        tiles.MinItemHeight = Math.Round(tile * 1.5) + 60;
+        // 标题和日期占 60，拥有游戏的两个分区再留一行最近游玩时间。
+        tiles.MinItemHeight = Math.Round(tile * 1.5) + (ReferenceEquals(sender, Games) ? 60 : 79);
     }
 
     private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args) =>
@@ -123,11 +124,13 @@ public sealed partial class LibraryPage : UserControl
         var source = image.DataContext;
         var game = (source as LibraryTile)?.Game ?? source as Game;
         if (game == null) return;
-        var request = covers.GetAsync(game);
-        if (!request.IsCompleted && !Equals(image.Tag, game.CoverUrl)) image.Source = null;
+        var tone = source is LibraryTile tile ? tile.Tone : CoverTone.Original;
+        var key = (game.CoverUrl, tone);
+        var request = covers.GetAsync(game, tone);
+        if (!request.IsCompleted && !Equals(image.Tag, key)) image.Source = null;
         var cover = await request;
         if (!ReferenceEquals(image.DataContext, source)) return;
-        image.Tag = game.CoverUrl;
+        image.Tag = key;
         if (!ReferenceEquals(image.Source, cover)) image.Source = cover;
     }
 
@@ -137,7 +140,7 @@ public sealed partial class LibraryPage : UserControl
         var game = tile.Game;
         var content = (FrameworkElement)((DataTemplate)Resources["GameDetails"]).LoadContent();
         content.DataContext = game;
-        if (tile.Section is "已安装" or "未安装")
+        if (tile.ShowPlaytime)
         {
             var stats = (Grid)content.FindName("Stats");
             stats.DataContext = tile;

@@ -48,7 +48,7 @@ public sealed partial class SettingsPage : UserControl
         {
             new("纯色", "Solid", new SolidColorBrush(Colors.WhiteSmoke)),
             new("云母", "Mica", Gradient(0xDBE9FB, 0xC9C5ED)),
-            new("毛玻璃", "Acrylic", new SolidColorBrush(Color.FromArgb(135, 248, 250, 255)))
+            new("亚克力", "Acrylic", new SolidColorBrush(Color.FromArgb(135, 248, 250, 255)))
         };
         Materials.ItemsSource = materials;
         Materials.SelectedItem = materials.Single(item => item.Value == Model.Backdrop);
@@ -75,7 +75,7 @@ public sealed partial class SettingsPage : UserControl
         MaterialHint.Text = Model.Backdrop switch
         {
             "Acrylic" when !Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported()
-                => "系统不支持毛玻璃，已自动降级。",
+                => "系统不支持亚克力，已自动降级。",
             "Mica" when !Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported()
                 => "系统不支持云母，已使用纯色。",
             _ => ""
@@ -166,7 +166,7 @@ public sealed partial class SettingsPage : UserControl
         if (Model.Theme != ElementTheme.Default)
             changes.Add(new("应用主题", Model.Theme == ElementTheme.Light ? "浅色" : "深色", "跟随系统"));
         if (Model.Backdrop != "Acrylic")
-            changes.Add(new("窗口材质", Model.Backdrop == "Mica" ? "云母" : "纯色", "毛玻璃"));
+            changes.Add(new("窗口材质", Model.Backdrop == "Mica" ? "云母" : "纯色", "亚克力"));
         if (!Model.RememberWindow)
             changes.Add(new("记忆窗口", "关", "开"));
         else if (Model.Bounds is { } current)

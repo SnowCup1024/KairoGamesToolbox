@@ -15,7 +15,7 @@ public sealed partial class AppearancePicker : UserControl
     private string[] names = [];
     private bool isMaterial;
     private int selected;
-    private int Manual => selected == 0 ? names.Length : selected;
+    private int Manual { get; set; }
     private Action<int>? choose;
 
     public AppearancePicker() => InitializeComponent();
@@ -28,6 +28,7 @@ public sealed partial class AppearancePicker : UserControl
         isMaterial = material;
 
         names = material ? ["纯色", "云母", "亚克力"] : ["浅色", "深色"];
+        Manual = names.Length;
         AutoScene.Content = material ? MaterialScene(0) : ThemeScene(0);
         if (material) ActualThemeChanged += (_, _) =>
         {
@@ -105,6 +106,7 @@ public sealed partial class AppearancePicker : UserControl
     public void Select(int index)
     {
         selected = index;
+        if (index > 0) Manual = index;
         ManualScene.Content = isMaterial ? MaterialScene(Manual) : ThemeScene(Manual);
         CurrentLabel.Text = names[Manual - 1];
         AutomationProperties.SetName(Cycle, CurrentLabel.Text);

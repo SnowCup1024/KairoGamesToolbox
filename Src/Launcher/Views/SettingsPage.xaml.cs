@@ -36,7 +36,7 @@ public sealed partial class SettingsPage : UserControl
         ArrangePreview(ThemeRow, Themes);
         ArrangePreview(MaterialRow, Materials);
         Storage.Configure("存储与缓存", "\uEDA2", false);
-        Storage.Opening += StorageExpanding;
+        Storage.Opening += UpdateUsage;
 
         AddGroup(Groups, "游戏库", "\uE7FC", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
         SteamSection.Configure("Steam", "\uE839", false);
@@ -75,17 +75,6 @@ public sealed partial class SettingsPage : UserControl
         };
     }
 
-    private void Notify(string message, bool error = false)
-    {
-        StorageMessage.Severity = error ? InfoBarSeverity.Error : InfoBarSeverity.Success;
-        StorageMessage.Message = message;
-        StorageMessage.Visibility = Visibility.Visible;
-        StorageMessage.IsOpen = true;
-    }
-
-    private void StorageMessageClosed(InfoBar sender, InfoBarClosedEventArgs args) =>
-        sender.Visibility = Visibility.Collapsed;
-
     private async void OpenFolder(object sender, RoutedEventArgs e)
     {
         try
@@ -94,13 +83,7 @@ public sealed partial class SettingsPage : UserControl
             if (await Windows.System.Launcher.LaunchFolderPathAsync(AppPaths.Root)) return;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { }
-        Notify("无法打开应用数据目录，请检查访问权限。", true);
-    }
-
-    private void StorageExpanding()
-    {
-        StorageMessage.IsOpen = false;
-        UpdateUsage();
+        Model.Notify("无法打开应用数据目录，请检查访问权限。", InfoBarSeverity.Error);
     }
 
     private void UpdateUsage()
@@ -132,11 +115,11 @@ public sealed partial class SettingsPage : UserControl
         try
         {
             await covers.ClearAsync();
-            Notify("已清理游戏封面，离线游戏目录已保留。");
+            Model.Notify("已清理游戏封面，离线游戏目录已保留。");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify("部分封面无法清理，请检查文件占用或目录权限。", true);
+            Model.Notify("部分封面无法清理，请检查文件占用或目录权限。", InfoBarSeverity.Warning);
         }
         finally { UpdateUsage(); }
     }
@@ -160,7 +143,7 @@ public sealed partial class SettingsPage : UserControl
         }
         if (changes.Count == 0)
         {
-            Notify("当前已是默认设置。");
+            Model.Notify("当前已是默认设置。", InfoBarSeverity.Informational);
             return;
         }
 
@@ -190,7 +173,7 @@ public sealed partial class SettingsPage : UserControl
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         Model.ResetAppearance();
         ShowAppearance();
-        if (!Model.SaveFailed) Notify("已恢复默认设置。");
+        if (!Model.SaveFailed) Model.Notify("已恢复默认设置。");
     }
 
     private static void AddGroup(StackPanel target, string name, string glyph, params string[] items)

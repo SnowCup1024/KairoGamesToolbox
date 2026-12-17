@@ -1,11 +1,16 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using KairosoftGameToolbox.Core.Settings;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace KairosoftGameToolbox;
 
 public sealed class ShellViewModel : ObservableObject
 {
+    public event Action<string, InfoBarSeverity>? Notification;
+    public void Notify(string message, InfoBarSeverity severity = InfoBarSeverity.Success) =>
+        Notification?.Invoke(message, severity);
+
     private readonly SettingsStore store;
     private ElementTheme theme;
     private string backdrop;

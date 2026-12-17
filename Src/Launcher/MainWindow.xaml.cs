@@ -23,6 +23,7 @@ public sealed partial class MainWindow : Window
         SetTitleBar(TitleBar);
         Root.Loaded += (_, _) => UpdateCaptionColors();
         Root.ActualThemeChanged += (_, _) => UpdateCaptionColors();
+        Model.Notification += Notices.Show;
         ApplyBackdrop();
         Model.PropertyChanged += (_, args) =>
         {
@@ -89,6 +90,10 @@ public sealed partial class MainWindow : Window
             "Recommended" or "Acrylic" or "Mica" when MicaController.IsSupported() => new MicaBackdrop(),
             _ => null
         };
+        if (Model.Backdrop == "Acrylic" && SystemBackdrop is MicaBackdrop)
+            Model.Notify("当前系统不支持亚克力，已改用云母。", InfoBarSeverity.Warning);
+        else if (Model.Backdrop != "Solid" && SystemBackdrop == null)
+            Model.Notify("当前系统不支持所选窗口材质，已改用纯色。", InfoBarSeverity.Warning);
         SolidSurface.Visibility = SystemBackdrop == null ? Visibility.Visible : Visibility.Collapsed;
     }
 

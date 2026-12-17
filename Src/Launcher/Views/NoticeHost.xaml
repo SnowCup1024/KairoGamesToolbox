@@ -1,0 +1,23 @@
+<UserControl x:Class="KairosoftGameToolbox.Views.NoticeHost"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <DataTemplate x:Key="Bubble">
+            <Grid Padding="0,0,0,10">
+                <Grid CornerRadius="12" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="16,13,18,15"
+                          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                        <FontIcon x:Name="Icon" FontSize="18"/>
+                        <TextBlock x:Name="Message" Grid.Column="1" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                    </Grid>
+                    <Border x:Name="Track" Height="3" VerticalAlignment="Bottom" Margin="8,0">
+                        <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+                    </Border>
+                </Grid>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel x:Name="Stack" Width="416" Margin="12,0,12,10" Loaded="OnLoaded"/>
+</UserControl>

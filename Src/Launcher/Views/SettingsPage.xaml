@@ -132,7 +132,6 @@
                                 </StackPanel>
                                 <Button Grid.Column="2" Content="恢复默认" Style="{StaticResource StorageButton}" Click="ResetSettings"/>
                             </Grid>
-                            <InfoBar x:Name="StorageMessage" Visibility="Collapsed" Margin="0,0,0,12" Closed="StorageMessageClosed"/>
                         </StackPanel>
                     </views:SettingsSection.Body>
                 </views:SettingsSection>

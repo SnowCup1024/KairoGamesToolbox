@@ -37,7 +37,8 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += (_, _) => Model.Save();
 
         LibraryItem.Content = Heading.Text = ShellText.Library;
-        Library.Content = new Views.LibraryPage(library, covers);
+        var libraryPage = new Views.LibraryPage(library, covers);
+        Library.Content = libraryPage;
         SettingsItem.Content = ShellText.Settings;
         void UpdatePaneToggle()
         {
@@ -62,12 +63,13 @@ public sealed partial class MainWindow : Window
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
             var showAbout = ReferenceEquals(args.SelectedItem, AboutItem);
             if (showAbout) AboutHost.Content ??= new Views.AboutPage();
-            if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model);
+            if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model, covers);
             PageBody.MaxWidth = showSettings ? 1080 : showAbout ? 1286 : double.PositiveInfinity;
             PageBody.BorderThickness = showAbout || showSettings ? new Thickness(1, 0, 1, 0) : new Thickness(0);
             Heading.Text = showAbout ? ShellText.About : showSettings ? ShellText.Settings : ShellText.Library;
             Heading.Visibility = showSettings || showAbout ? Visibility.Visible : Visibility.Collapsed;
             Library.Visibility = showSettings || showAbout ? Visibility.Collapsed : Visibility.Visible;
+            if (!showSettings && !showAbout) libraryPage.Render();
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
             SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         };

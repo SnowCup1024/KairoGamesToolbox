@@ -13,8 +13,7 @@ public sealed class CatalogService
         Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 4 * 1024 * 1024
     };
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
-    private static readonly string Cache = Path.Combine(Environment.GetFolderPath(
-        Environment.SpecialFolder.LocalApplicationData), "KairoGamesToolbox", "Catalog", "games.json");
+    private static readonly string Cache = AppPaths.Catalog;
 
     private static Catalog Parse(Stream stream)
     {

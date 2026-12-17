@@ -7,8 +7,7 @@ public record Preferences(string Theme = "Default", bool RememberWindow = true, 
 
 public sealed class SettingsStore
 {
-    private readonly string path = Path.Combine(Environment.GetFolderPath(
-        Environment.SpecialFolder.LocalApplicationData), "KairoGamesToolbox", "appearance.json");
+    private readonly string path = AppPaths.Settings;
 
     public Preferences Load()
     {

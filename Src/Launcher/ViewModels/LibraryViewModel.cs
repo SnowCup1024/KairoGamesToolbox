@@ -6,6 +6,7 @@ namespace KairosoftGameToolbox.ViewModels;
 
 public sealed class LibraryViewModel(CatalogService service) : ObservableObject
 {
+    public event Action<Game[]>? CatalogLoaded;
     private Catalog? catalog;
     private Game[] visible = [];
     private string query = "";
@@ -47,11 +48,13 @@ public sealed class LibraryViewModel(CatalogService service) : ObservableObject
             if (catalog is null)
             {
                 catalog = await Task.Run(service.Local, token);
+                CatalogLoaded?.Invoke(catalog.Games);
                 Filter();
             }
             var (remote, cached) = await service.DownloadAsync(catalog, token);
             var changed = remote.UpdatedAt != catalog.UpdatedAt;
             catalog = remote;
+            CatalogLoaded?.Invoke(remote.Games);
             if (changed) Filter();
             if (!cached) warning = "无法保存目录缓存，当前使用在线数据。";
         }

@@ -39,5 +39,13 @@ public sealed class ShellViewModel : ObservableObject
         private set => SetProperty(ref saveFailed, value);
     }
 
+    public void ResetAppearance()
+    {
+        Bounds = null;
+        SetProperty(ref theme, ElementTheme.Default, nameof(Theme));
+        SetProperty(ref rememberWindow, true, nameof(RememberWindow));
+        Save();
+    }
+
     public void Save() => SaveFailed = !store.Save(new(Theme.ToString(), RememberWindow, RememberWindow ? Bounds : null));
 }

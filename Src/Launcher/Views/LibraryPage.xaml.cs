@@ -20,6 +20,8 @@ public sealed partial class LibraryPage : UserControl
         Search.TextChanged += (_, _) => model.Query = Search.Text;
         Refresh.Click += async (_, _) => await model.RefreshAsync(default);
         model.PropertyChanged += (_, _) => Render();
+        model.CatalogLoaded += covers.UpdateCatalog;
+        covers.Cleared += () => Games.ItemsSource = null;
         Loaded += FirstLoad;
     }
 
@@ -29,7 +31,7 @@ public sealed partial class LibraryPage : UserControl
         await model.RefreshAsync(default);
     }
 
-    private void Render()
+    public void Render()
     {
         if (!ReferenceEquals(Games.ItemsSource, model.Visible))
         {

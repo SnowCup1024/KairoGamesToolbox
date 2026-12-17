@@ -6,7 +6,7 @@
             <StackPanel Spacing="18">
                 <Grid ColumnDefinitions="112,*" ColumnSpacing="20">
                     <Grid CornerRadius="6" Height="168" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                        <FontIcon Glyph="&#xE7FC;" FontSize="32"/>
+                        <IconSourceElement IconSource="{StaticResource GamepadIcon}" Width="32" Height="24"/>
                         <Image Stretch="UniformToFill" Loaded="CoverLoaded"/>
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
@@ -52,7 +52,7 @@
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     AutomationProperties.Name="{Binding Title}">
                 <Grid CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                    <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    <IconSourceElement IconSource="{StaticResource GamepadIcon}" Width="34" Height="26" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                     <Image Stretch="UniformToFill" Loaded="CoverLoaded" DataContextChanged="CoverChanged"/>
                     <StackPanel VerticalAlignment="Bottom" Padding="9,52,9,10" Spacing="3">
                         <StackPanel.Background>
@@ -128,7 +128,7 @@
             <StackPanel Margin="0,0,16,0" Spacing="24">
                 <StackPanel x:Name="InstalledGroup" Spacing="12" Visibility="Collapsed">
                     <Grid x:Name="InstalledHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                        <TextBlock Text="已安装" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Bold"/>
+                        <TextBlock Text="已安装" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Normal"/>
                         <Border Grid.Column="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
                     </Grid>
                     <ItemsRepeater x:Name="Installed" SizeChanged="ResizeGrid" ItemTemplate="{StaticResource Tile}">
@@ -140,7 +140,7 @@
                 </StackPanel>
                 <StackPanel x:Name="OwnedGroup" Spacing="12" Visibility="Collapsed">
                     <Grid x:Name="OwnedHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                        <TextBlock Text="未安装" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Bold"/>
+                        <TextBlock Text="未安装" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Normal"/>
                         <Border Grid.Column="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
                     </Grid>
                     <ItemsRepeater x:Name="Owned" SizeChanged="ResizeGrid" ItemTemplate="{StaticResource Tile}">
@@ -152,7 +152,7 @@
                 </StackPanel>
                 <StackPanel x:Name="GamesGroup" Spacing="12" Visibility="Collapsed">
                     <Grid x:Name="GamesHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                        <TextBlock Text="未拥有" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Bold"/>
+                        <TextBlock Text="未拥有" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Normal"/>
                         <Border Grid.Column="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
                     </Grid>
                     <ItemsRepeater x:Name="Games" SizeChanged="ResizeGrid" ItemTemplate="{StaticResource Tile}">

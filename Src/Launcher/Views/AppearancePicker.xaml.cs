@@ -75,12 +75,8 @@ public sealed partial class AppearancePicker : UserControl
         Brush frame = mode switch
         {
             1 => solid,
-            3 => new AcrylicBrush
-            {
-                TintColor = dark ? Rgb(0x15192B) : Rgb(0xFFFFFF),
-                TintOpacity = .22,
-                FallbackColor = solid.Color
-            },
+            // 缩略图只需透出底图，避免为小预览创建实时模糊效果。
+            3 => Brush(dark ? 0x15192Bu : 0xFFFFFFu, 105),
             _ => new LinearGradientBrush
             {
                 EndPoint = new Point(1, 1),
@@ -106,8 +102,11 @@ public sealed partial class AppearancePicker : UserControl
     public void Select(int index)
     {
         selected = index;
-        if (index > 0) Manual = index;
-        ManualScene.Content = isMaterial ? MaterialScene(Manual) : ThemeScene(Manual);
+        if (ManualScene.Content == null || (index > 0 && Manual != index))
+        {
+            if (index > 0) Manual = index;
+            ManualScene.Content = isMaterial ? MaterialScene(Manual) : ThemeScene(Manual);
+        }
         CurrentLabel.Text = names[Manual - 1];
         AutomationProperties.SetName(Cycle, CurrentLabel.Text);
         Highlight(Automatic, index == 0);

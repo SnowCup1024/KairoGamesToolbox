@@ -59,7 +59,7 @@
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,0,0,24">
                     <Image x:Name="AppIcon" Width="84" Height="84"/>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                        <TextBlock x:Name="NameLabel" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="NameLabel" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Bold" TextWrapping="Wrap"/>
                         <HyperlinkButton x:Name="VersionButton" Click="ToggleVersion" Padding="0,4"/>
                     </StackPanel>
                 </Grid>
@@ -75,7 +75,7 @@
             <Grid x:Name="HistoryPanel" Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="22">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <FontIcon Glyph="&#xE81C;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                    <TextBlock x:Name="HistoryTitle" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                    <TextBlock x:Name="HistoryTitle" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Bold"/>
                 </StackPanel>
                 <ScrollViewer x:Name="NotesScroll" Grid.Row="1" HorizontalScrollMode="Disabled"
                               VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled"

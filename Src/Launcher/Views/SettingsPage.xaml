@@ -71,74 +71,85 @@
             </StackPanel>
             <TextBlock Text="功能设置" Margin="0,12,0,0" FontSize="18" FontWeight="Bold"/>
             <StackPanel Spacing="6">
-                <StackPanel x:Name="Groups" Spacing="6"/>
+                <views:SettingsSection x:Name="LibrarySection">
+                    <views:SettingsSection.HeaderIcon>
+                        <IconSourceElement IconSource="{StaticResource GamepadIcon}" Width="19" Height="15"
+                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                    </views:SettingsSection.HeaderIcon>
+                </views:SettingsSection>
                 <views:SettingsSection x:Name="SteamSection">
                     <views:SettingsSection.HeaderIcon>
-                        <Path Width="19" Height="19" Stretch="Uniform" Fill="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                              Data="M0,10.5 C0.8,4.5 5.8,0 12,0 C18.6,0 24,5.4 24,12 C24,18.6 18.6,24 12,24 C6.3,24 1.4,20 0.3,14.7 L5.2,16.75 C5.6,21.1 12,21 12.25,16.45 L16.55,13.35 C22.6,12.8 22.1,3.85 16,3.85 C13.3,3.85 11.3,6 11.3,8.95 L8.4,12.95 Q7.3,13 6.35,13.75 Z M12.5,8.6 C12.5,3.95 19.5,3.95 19.5,8.6 C19.5,13.25 12.5,13.25 12.5,8.6 Z M13.5,8.6 C13.5,5.26 18.5,5.26 18.5,8.6 C18.5,11.94 13.5,11.94 13.5,8.6 Z M6.25,17.2 C7.5,21.2 11.9,19.1 11.3,16 C11,14.2 8.9,13.4 7.4,14.2 L9.5,15.05 C11.6,16 10.3,19 8.15,18.18 Z"/>
+                        <Path Width="20" Height="18" Stretch="Uniform" StrokeThickness="1.5"
+                              Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeLineJoin="Round"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M1,11 L7,14 M4,12.5 C2,17 9,19.5 10,14 L16,10 C22,10 22,1 16,1 C13,1 11.5,3 11.5,5.5 L7,11 Q5,10.8 4,12.5 M14,5.5 C14,2.8 18,2.8 18,5.5 C18,8.2 14,8.2 14,5.5 Z"/>
                     </views:SettingsSection.HeaderIcon>
                     <views:SettingsSection.Body>
-                        <StackPanel>
-                            <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
-                                <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                <StackPanel Grid.Column="1" Spacing="3">
-                                    <TextBlock Text="Steam 安装路径"/>
-                                    <TextBlock x:Name="SteamPath" IsTextSelectionEnabled="True" Style="{StaticResource StorageHint}"/>
-                                </StackPanel>
-                                <Button x:Name="Scan" Grid.Column="2" Content="重新扫描" Style="{StaticResource StorageButton}"/>
-                            </Grid>
-                            <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1"
-                                  BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                                <FontIcon Glyph="&#xE77B;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                <StackPanel Grid.Column="1" Spacing="3">
-                                    <TextBlock Text="当前账号"/>
-                                    <TextBlock x:Name="SteamAccount" IsTextSelectionEnabled="True" Style="{StaticResource StorageHint}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" x:Name="SteamSync" MinWidth="104" TextAlignment="Center"
-                                           VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                            </Grid>
-                            <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14">
-                                <FontIcon Glyph="&#xE8D7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                <TextBlock Grid.Column="1" Text="Steam Web API Key"/>
-                                <TextBlock Grid.Column="2" Text="待接入" VerticalAlignment="Center" Style="{StaticResource StorageHint}"/>
-                            </Grid>
-                        </StackPanel>
+                        <Grid>
+                            <StackPanel x:Name="SteamSectionDetails" x:Load="False">
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
+                                    <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="Steam 安装路径"/>
+                                        <TextBlock x:Name="SteamPath" IsTextSelectionEnabled="True" Style="{StaticResource StorageHint}"/>
+                                    </StackPanel>
+                                    <Button x:Name="Scan" Grid.Column="2" Content="重新扫描" Style="{StaticResource StorageButton}"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1"
+                                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                    <FontIcon Glyph="&#xE77B;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="当前账号"/>
+                                        <TextBlock x:Name="SteamAccount" IsTextSelectionEnabled="True" Style="{StaticResource StorageHint}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" x:Name="SteamSync" MinWidth="104" TextAlignment="Center"
+                                               VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14">
+                                    <FontIcon Glyph="&#xE8D7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <TextBlock Grid.Column="1" Text="Steam Web API Key"/>
+                                    <TextBlock Grid.Column="2" Text="待接入" VerticalAlignment="Center" Style="{StaticResource StorageHint}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
                     </views:SettingsSection.Body>
                 </views:SettingsSection>
-                <StackPanel x:Name="Updates" Spacing="6"/>
+                <views:SettingsSection x:Name="Updates"/>
                 <views:SettingsSection x:Name="Storage">
                     <views:SettingsSection.Body>
-                        <StackPanel>
-                            <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
-                                <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                    <TextBlock Text="应用数据目录"/>
-                                    <TextBlock Text="查看工具箱的配置文件和本地数据。" Style="{StaticResource StorageHint}"/>
-                                </StackPanel>
-                                <Button Grid.Column="2" Content="打开目录" Style="{StaticResource StorageButton}" Click="OpenFolder"/>
-                            </Grid>
-                            <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1"
-                                  BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                                <FontIcon Glyph="&#xEB9F;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                        <TextBlock Text="游戏封面缓存"/>
-                                        <TextBlock x:Name="CacheSize" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                        <Grid>
+                            <StackPanel x:Name="StorageDetails" x:Load="False">
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
+                                    <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="应用数据目录"/>
+                                        <TextBlock Text="查看工具箱的配置文件和本地数据。" Style="{StaticResource StorageHint}"/>
                                     </StackPanel>
-                                    <TextBlock x:Name="CacheHint" Style="{StaticResource StorageHint}"/>
-                                </StackPanel>
-                                <Button x:Name="ClearButton" Grid.Column="2" Content="清理缓存" Style="{StaticResource StorageButton}" Click="ClearCache"/>
-                            </Grid>
-                            <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
-                                <FontIcon Glyph="&#xE777;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                    <TextBlock Text="恢复默认设置"/>
-                                    <TextBlock Text="重置主题、窗口材质和窗口偏好，保留游戏数据和缓存。" Style="{StaticResource StorageHint}"/>
-                                </StackPanel>
-                                <Button Grid.Column="2" Content="恢复默认" Style="{StaticResource StorageButton}" Click="ResetSettings"/>
-                            </Grid>
-                        </StackPanel>
+                                    <Button Grid.Column="2" Content="打开目录" Style="{StaticResource StorageButton}" Click="OpenFolder"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1"
+                                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                    <FontIcon Glyph="&#xEB9F;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Text="游戏封面缓存"/>
+                                            <TextBlock x:Name="CacheSize" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="CacheHint" Style="{StaticResource StorageHint}"/>
+                                    </StackPanel>
+                                    <Button x:Name="ClearButton" Grid.Column="2" Content="清理缓存" Style="{StaticResource StorageButton}" Click="ClearCache"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
+                                    <FontIcon Glyph="&#xE777;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="恢复默认设置"/>
+                                        <TextBlock Text="重置主题、窗口材质和窗口偏好，保留游戏数据和缓存。" Style="{StaticResource StorageHint}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="恢复默认" Style="{StaticResource StorageButton}" Click="ResetSettings"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
                     </views:SettingsSection.Body>
                 </views:SettingsSection>
             </StackPanel>

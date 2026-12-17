@@ -36,9 +36,13 @@ public sealed partial class SettingsPage : UserControl
         ArrangePreview(ThemeRow, Themes);
         ArrangePreview(MaterialRow, Materials);
         Storage.Configure("存储与缓存", "\uEDA2", false);
-        Storage.Opening += UpdateUsage;
+        Storage.Opening += () =>
+        {
+            FindName(nameof(StorageDetails));
+            UpdateUsage();
+        };
 
-        AddGroup(Groups, "游戏库", "\uE7FC", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
+        ConfigurePending(LibrarySection, "游戏库", null, "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
         SteamSection.Configure("Steam", null, false);
         void RefreshSteam()
         {
@@ -48,10 +52,16 @@ public sealed partial class SettingsPage : UserControl
             SteamSync.Text = steam.Connected ? steam.Status : "";
             Scan.IsEnabled = !steam.Scanning;
         }
-        RefreshSteam();
-        library.Steam.PropertyChanged += (_, _) => RefreshSteam();
-        Scan.Click += async (_, _) => await library.ScanAsync();
-        AddGroup(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
+        void InitializeSteam()
+        {
+            FindName(nameof(SteamSectionDetails));
+            SteamSection.Opening -= InitializeSteam;
+            Scan.Click += async (_, _) => await library.ScanAsync();
+            library.Steam.PropertyChanged += (_, _) => RefreshSteam();
+            RefreshSteam();
+        }
+        SteamSection.Opening += InitializeSteam;
+        ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
 
     }
 
@@ -176,14 +186,15 @@ public sealed partial class SettingsPage : UserControl
         if (!Model.SaveFailed) Model.Notify("已恢复默认设置。");
     }
 
-    private static void AddGroup(StackPanel target, string name, string glyph, params string[] items)
+    private static void ConfigurePending(SettingsSection section, string name, string? glyph, params string[] items)
     {
-        var list = new StackPanel { Spacing = 12, Margin = new Thickness(38, 0, 0, 0) };
-        foreach (var item in items) list.Children.Add(new TextBlock { Text = item, Opacity = .72 });
-        var section = new SettingsSection { Body = list };
-        list.Padding = new Thickness(0, 12, 0, 12);
         section.Configure(name, glyph, true);
-        target.Children.Add(section);
+        section.Opening += () =>
+        {
+            if (section.Body != null) return;
+            var list = new StackPanel { Spacing = 12, Margin = new Thickness(38, 0, 0, 0), Padding = new Thickness(0, 12, 0, 12) };
+            foreach (var item in items) list.Children.Add(new TextBlock { Text = item, Opacity = .72 });
+            section.Body = list;
+        };
     }
-
 }

@@ -7,13 +7,25 @@ public record Preferences(string Theme = "Default", bool RememberWindow = true, 
 
 public sealed class SettingsStore
 {
+    private static readonly JsonSerializerOptions Format = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true
+    };
+
     private readonly string path = AppPaths.Settings;
 
     public Preferences Load()
     {
         try
         {
-            return JsonSerializer.Deserialize<Preferences>(File.ReadAllText(path)) ?? new();
+            var saved = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(path), Format) ?? new();
+            return saved with
+            {
+                Theme = saved.Theme is "Dark" or "Light" ? saved.Theme : "Default",
+                Bounds = saved.RememberWindow && saved.Bounds is { Width: > 0, Height: > 0 } ? saved.Bounds : null
+            };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -27,7 +39,7 @@ public sealed class SettingsStore
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var temp = path + "." + Environment.ProcessId + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(value));
+            File.WriteAllText(temp, JsonSerializer.Serialize(value, Format) + Environment.NewLine);
             File.Move(temp, path, true);
             return true;
         }

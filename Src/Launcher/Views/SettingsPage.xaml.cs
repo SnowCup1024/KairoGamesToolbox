@@ -1,3 +1,4 @@
+using KairosoftGameToolbox.Core.Settings;
 using KairosoftGameToolbox.Core;
 using KairosoftGameToolbox.Services;
 using Microsoft.UI;
@@ -9,6 +10,7 @@ using Windows.UI;
 namespace KairosoftGameToolbox.Views;
 
 public sealed record ThemeOption(string Name, ElementTheme Theme, Brush Wallpaper, Brush Frame, Brush Surface, Brush Ink);
+public sealed record SettingChange(string Name, string Before, string After);
 public sealed record SettingsGroup(string Name, string Glyph);
 
 public sealed partial class SettingsPage : UserControl
@@ -17,10 +19,13 @@ public sealed partial class SettingsPage : UserControl
 
     private readonly CoverService covers;
 
-    public SettingsPage(ShellViewModel model, CoverService covers)
+    private readonly Func<WindowBounds> defaultBounds;
+
+    public SettingsPage(ShellViewModel model, CoverService covers, Func<WindowBounds> defaultBounds)
     {
         Model = model;
         this.covers = covers;
+        this.defaultBounds = defaultBounds;
         InitializeComponent();
         var white = new SolidColorBrush(Colors.White);
         var light = new SolidColorBrush(Color.FromArgb(255, 223, 231, 245));
@@ -57,8 +62,12 @@ public sealed partial class SettingsPage : UserControl
     {
         StorageMessage.Severity = error ? InfoBarSeverity.Error : InfoBarSeverity.Success;
         StorageMessage.Message = message;
+        StorageMessage.Visibility = Visibility.Visible;
         StorageMessage.IsOpen = true;
     }
+
+    private void StorageMessageClosed(InfoBar sender, InfoBarClosedEventArgs args) =>
+        sender.Visibility = Visibility.Collapsed;
 
     private async void OpenFolder(object sender, RoutedEventArgs e)
     {
@@ -117,11 +126,45 @@ public sealed partial class SettingsPage : UserControl
 
     private async void ResetSettings(object sender, RoutedEventArgs e)
     {
+        var changes = new List<SettingChange>();
+        if (Model.Theme != ElementTheme.Default)
+            changes.Add(new("应用主题", Model.Theme == ElementTheme.Light ? "浅色" : "深色", "跟随系统"));
+        if (!Model.RememberWindow)
+            changes.Add(new("记忆窗口", "关", "开"));
+        else if (Model.Bounds is { } current)
+        {
+            var target = defaultBounds();
+            if (current.Width != target.Width || current.Height != target.Height)
+                changes.Add(new("窗口大小", $"{current.Width} × {current.Height}", $"{target.Width} × {target.Height}"));
+            if (current.X != target.X || current.Y != target.Y)
+                changes.Add(new("窗口位置", $"({current.X}, {current.Y})", $"居中 ({target.X}, {target.Y})"));
+        }
+        if (changes.Count == 0)
+        {
+            Notify("当前已是默认设置。");
+            return;
+        }
+
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot, RequestedTheme = ActualTheme,
             Title = "恢复默认设置？",
-            Content = "主题将跟随系统，重新开启窗口记忆并清除已保存的大小和位置。游戏数据和缓存将保留。",
+            Content = new StackPanel
+            {
+                Spacing = 8,
+                Children =
+                {
+                    (FrameworkElement)((DataTemplate)Resources["ChangeHeader"]).LoadContent(),
+                    new ItemsControl { ItemsSource = changes, ItemTemplate = (DataTemplate)Resources["ChangeRow"] },
+                    new TextBlock
+                    {
+                        Text = changes.Any(change => change.Name is "窗口大小" or "窗口位置")
+                            ? "窗口大小与位置在下次启动时生效。游戏数据和缓存将保留。"
+                            : "游戏数据和缓存将保留。",
+                        TextWrapping = TextWrapping.Wrap, Opacity = .72, FontSize = 12
+                    }
+                }
+            },
             PrimaryButtonText = "恢复默认", CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close
         };

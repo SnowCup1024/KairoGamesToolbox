@@ -8,7 +8,7 @@
                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </Grid>
         <NavigationView x:Name="Nav" Grid.Row="1" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False"
-                        PaneDisplayMode="Auto" OpenPaneLength="216" ExpandedModeThresholdWidth="960"
+                        PaneDisplayMode="Auto" OpenPaneLength="152" ExpandedModeThresholdWidth="960"
                         CompactModeThresholdWidth="0" IsSettingsVisible="False">
             <NavigationView.Resources>
                 <x:Double x:Key="NavigationViewItemOnLeftMinHeight">40</x:Double>
@@ -29,7 +29,7 @@
             </NavigationView.FooterMenuItems>
             <Grid x:Name="PageBody" Padding="32,24" RowDefinitions="Auto,*" RowSpacing="24"
                   BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                <TextBlock x:Name="Heading" Visibility="Collapsed" Style="{ThemeResource TitleTextBlockStyle}"/>
+                <TextBlock x:Name="Heading" Visibility="Collapsed" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="Bold"/>
                 <ContentControl x:Name="Library" Grid.RowSpan="2"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 <ContentControl x:Name="SettingsHost" Grid.Row="1" Visibility="Collapsed"

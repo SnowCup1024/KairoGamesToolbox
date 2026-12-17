@@ -77,7 +77,7 @@ Version.props        产品数字版本和发布通道
 
 - 以 Steam AppID 识别游戏。名称、别名和拼音用于展示与搜索，不参与身份判断。发售日期使用 `YYYY-MM-DD`，只有模糊档期时留空。
 - 当前界面固定使用简体中文，不维护其他语言的界面文案和日志副本，不提供语言或启动状态选择。主题支持跟随系统、浅色和深色。跨页面复用的文案集中管理，布局适应不同窗口宽度。
-- 设置按功能分组使用卡片。外观与窗口设置保存到应用数据目录的 `Settings/appearance.json`。默认记忆普通窗口尺寸和位置，关闭后下次居中启动。游戏库、Steam、更新暂为分组预览。恢复默认设置需确认，仅重置主题、窗口记忆和位置。
+- 设置按功能分组使用卡片。外观与窗口设置保存到应用数据目录的 `Settings/appearance.json`。文件采用 UTF-8、两空格缩进和 camelCase 字段名。`theme` 取 Default、Light 或 Dark，`rememberWindow` 默认开启。`bounds` 为普通窗口的像素坐标和尺寸（x、y、width、height），关闭记忆或重置后为 null，下次居中启动。游戏库、Steam、更新暂为分组预览。恢复默认设置需确认，仅重置主题、窗口记忆和位置。
 - Beta 2.4 首次初始化在读取设置前清空应用数据根目录内的所有旧内容，不跟随目录链接。成功后写入当前用户注册表 `HKCU\Software\KairoGamesToolbox` 的 `StorageInitialized`。此标记跨版本保留，禁止随日常升版、偏好重置或缓存清理删除。
 - `Cache/Catalog/games.json` 用于离线目录。`Cache/Covers` 按 AppID 和 URL 摘要保存封面。新图解码并写入成功后才删除同一游戏的旧图。手动清理只影响封面内存和磁盘缓存。
 - 设置、手动添加的游戏记录和封面缓存存放在 `%LocalAppData%\KairoGamesToolbox`。Steam API Key 使用 Windows 当前用户凭据保护机制加密，不写入日志。

@@ -34,7 +34,7 @@
     <Grid RowDefinitions="Auto,20,*">
         <Grid x:Name="Header" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" SizeChanged="ResizeHeader">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <TextBlock Text="游戏库" Style="{ThemeResource TitleTextBlockStyle}"/>
+                <TextBlock Text="游戏库" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="Bold"/>
                 <Border x:Name="Warning" Visibility="Collapsed" CornerRadius="10" Width="20" Height="20">
                     <TextBlock Text="!" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
@@ -70,11 +70,11 @@
         </Grid>
         <ProgressBar x:Name="Progress" Grid.Row="1" Height="2" VerticalAlignment="Center"/>
         <ScrollViewer x:Name="Scroller" Grid.Row="2" HorizontalContentAlignment="Stretch"
-                      HorizontalScrollMode="Disabled" SizeChanged="ResizeGrid">
-            <ItemsRepeater x:Name="Games" Margin="0,0,16,0">
+                      HorizontalScrollMode="Disabled" Margin="0,0,-16,0">
+            <ItemsRepeater x:Name="Games" SizeChanged="ResizeGrid" Margin="0,0,16,0">
                 <ItemsRepeater.Layout>
                     <UniformGridLayout x:Name="Tiles" MinItemWidth="130" MinItemHeight="249"
-                        MinColumnSpacing="16" MinRowSpacing="20" ItemsJustification="Start"/>
+                        MinColumnSpacing="16" MinRowSpacing="20" ItemsStretch="Fill" ItemsJustification="Start"/>
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>

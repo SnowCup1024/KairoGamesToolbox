@@ -67,16 +67,17 @@ public sealed partial class LibraryPage : UserControl
 
     private void ResizeGrid(object sender, SizeChangedEventArgs args)
     {
-        var width = args.NewSize.Width - Games.Margin.Right;
-        if (width <= 0) return;
+        var width = args.NewSize.Width;
+        if (width <= 0 || width == args.PreviousSize.Width) return;
         var gap = Tiles.MinColumnSpacing;
         // 大窗口同时增加列数和封面尺寸，小窗口保留约五列。
         var target = Math.Clamp(145 * Math.Sqrt(width / 760), 126, 280);
         var columns = Math.Max(1, (int)Math.Round((width + gap) / (target + gap)));
-        var tile = Math.Floor((width - gap * (columns - 1)) / columns);
+        // 用网格实宽决定列数。给 WinUI 的布局取整留余量，再让 Fill 均分剩余宽度。
+        var tile = (width + gap) / columns - gap;
         Tiles.MaximumRowsOrColumns = columns;
-        Tiles.MinItemWidth = tile;
-        Tiles.MinItemHeight = tile * 1.5 + 60;
+        Tiles.MinItemWidth = Math.Max(1, Math.Floor(width / columns) - gap - 1);
+        Tiles.MinItemHeight = Math.Round(tile * 1.5) + 60;
     }
 
     private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args) =>

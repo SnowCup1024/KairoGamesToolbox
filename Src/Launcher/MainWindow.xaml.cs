@@ -1,3 +1,4 @@
+using KairosoftGameToolbox.Core.Settings;
 using KairosoftGameToolbox.Core;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -63,7 +64,7 @@ public sealed partial class MainWindow : Window
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
             var showAbout = ReferenceEquals(args.SelectedItem, AboutItem);
             if (showAbout) AboutHost.Content ??= new Views.AboutPage();
-            if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model, covers);
+            if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model, covers, DefaultBounds);
             PageBody.MaxWidth = showSettings ? 1080 : showAbout ? 1286 : double.PositiveInfinity;
             PageBody.BorderThickness = showAbout || showSettings ? new Thickness(1, 0, 1, 0) : new Thickness(0);
             Heading.Text = showAbout ? ShellText.About : showSettings ? ShellText.Settings : ShellText.Library;
@@ -92,11 +93,18 @@ public sealed partial class MainWindow : Window
         bar.ButtonPressedBackgroundColor = foreground with { A = 40 };
     }
 
+    private WindowBounds DefaultBounds()
+    {
+        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        var width = Math.Min(area.Width, 1280);
+        var height = Math.Min(area.Height, 860);
+        return new(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
+    }
+
     private void RestoreWindow()
     {
-        var saved = Model.Bounds is { Width: > 0, Height: > 0 } bounds ? bounds : null;
-        var display = saved == null ? DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary)
-            : DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.Nearest);
+        var saved = Model.Bounds ?? DefaultBounds();
+        var display = DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.Nearest);
         var area = display.WorkArea;
         var minWidth = Math.Min(area.Width, 1280);
         var minHeight = Math.Min(area.Height, 720);
@@ -105,10 +113,10 @@ public sealed partial class MainWindow : Window
             presenter.PreferredMinimumWidth = minWidth;
             presenter.PreferredMinimumHeight = minHeight;
         }
-        var width = Math.Clamp(saved?.Width ?? 1280, minWidth, area.Width);
-        var height = Math.Clamp(saved?.Height ?? 860, minHeight, area.Height);
-        var x = Math.Clamp(saved?.X ?? area.X + (area.Width - width) / 2, area.X, area.X + area.Width - width);
-        var y = Math.Clamp(saved?.Y ?? area.Y + (area.Height - height) / 2, area.Y, area.Y + area.Height - height);
+        var width = Math.Clamp(saved.Width, minWidth, area.Width);
+        var height = Math.Clamp(saved.Height, minHeight, area.Height);
+        var x = Math.Clamp(saved.X, area.X, area.X + area.Width - width);
+        var y = Math.Clamp(saved.Y, area.Y, area.Y + area.Height - height);
         AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
         RememberBounds();
     }

@@ -35,7 +35,6 @@ public sealed partial class LibraryPage : UserControl
         {
             Games.ItemsSource = model.Visible;
             Scroller.ChangeView(null, 0, null, true);
-            CountLabel.Text = $"{model.Visible.Length} 款";
         }
         Progress.IsIndeterminate = model.Busy;
         Progress.Visibility = model.Busy ? Visibility.Visible : Visibility.Collapsed;
@@ -56,11 +55,11 @@ public sealed partial class LibraryPage : UserControl
 
     private void ResizeHeader(object sender, SizeChangedEventArgs args)
     {
-        var narrow = args.NewSize.Width < 560;
+        var narrow = args.NewSize.Width < 460;
         Grid.SetRow(Tools, narrow ? 1 : 0);
         Grid.SetColumn(Tools, narrow ? 0 : 1);
         Grid.SetColumnSpan(Tools, narrow ? 2 : 1);
-        Tools.Width = Math.Clamp(args.NewSize.Width - (narrow ? 0 : 190), 0, 464);
+        Tools.Width = Math.Clamp(args.NewSize.Width - (narrow ? 0 : 140), 0, Tools.MaxWidth);
         Tools.Margin = new Thickness(0, narrow ? 12 : 0, 0, 0);
     }
 
@@ -69,11 +68,13 @@ public sealed partial class LibraryPage : UserControl
         var width = args.NewSize.Width - Games.Margin.Right;
         if (width <= 0) return;
         var gap = Tiles.MinColumnSpacing;
-        int columns = Math.Max(1, (int)Math.Ceiling((width + gap) / (146 + gap)));
+        // 大窗口同时增加列数和封面尺寸，小窗口保留约五列。
+        var target = Math.Clamp(145 * Math.Sqrt(width / 760), 126, 280);
+        var columns = Math.Max(1, (int)Math.Round((width + gap) / (target + gap)));
         var tile = Math.Floor((width - gap * (columns - 1)) / columns);
         Tiles.MaximumRowsOrColumns = columns;
         Tiles.MinItemWidth = tile;
-        Tiles.MinItemHeight = tile * 1.5 + 54;
+        Tiles.MinItemHeight = tile * 1.5 + 60;
     }
 
     private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args) =>
@@ -84,15 +85,18 @@ public sealed partial class LibraryPage : UserControl
     private void CoverChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
         var image = (Image)sender;
-        image.Source = null;
         if (image.IsLoaded) LoadCover(image);
     }
 
     private async void LoadCover(Image image)
     {
         if (image.DataContext is not Game game) return;
-        var cover = await covers.GetAsync(game);
-        if (ReferenceEquals(image.DataContext, game)) image.Source = cover;
+        var request = covers.GetAsync(game);
+        if (!request.IsCompleted && !Equals(image.Tag, game.CoverUrl)) image.Source = null;
+        var cover = await request;
+        if (!ReferenceEquals(image.DataContext, game)) return;
+        image.Tag = game.CoverUrl;
+        if (!ReferenceEquals(image.Source, cover)) image.Source = cover;
     }
 
     private async void ShowDetails(object sender, RoutedEventArgs args)

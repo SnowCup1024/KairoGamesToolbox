@@ -14,19 +14,25 @@ public sealed class CoverService
     private static readonly string Folder = Path.Combine(Environment.GetFolderPath(
         Environment.SpecialFolder.LocalApplicationData), "KairoGamesToolbox", "Covers");
     private readonly SemaphoreSlim slots = new(4);
-    private readonly Dictionary<string, Task<BitmapImage?>> pending = [];
+    private readonly Dictionary<string, Task<BitmapImage?>> images = [];
 
-    // 仅在 UI 线程请求，共享网格和详情中同时进行的加载。
+    // UI 线程共享加载任务和解码结果，避免滚动回收卡片时反复读盘。
     public async Task<BitmapImage?> GetAsync(Game game)
     {
         if (!Uri.TryCreate(game.CoverUrl, UriKind.Absolute, out var uri)
             || uri.Scheme != "https" || !uri.IsDefaultPort || uri.Host != "shared.akamai.steamstatic.com"
             || !uri.AbsolutePath.StartsWith($"/store_item_assets/steam/apps/{game.Appid}/", StringComparison.Ordinal))
             return null;
-        if (pending.TryGetValue(game.CoverUrl, out var task)) return await task;
-        pending[game.CoverUrl] = LoadAsync(uri);
-        try { return await pending[game.CoverUrl]; }
-        finally { pending.Remove(game.CoverUrl); }
+        if (images.TryGetValue(game.CoverUrl, out var task)) return await task;
+        if (images.Count >= 72)
+        {
+            var oldest = images.FirstOrDefault(pair => pair.Value.IsCompleted).Key;
+            if (oldest != null) images.Remove(oldest);
+        }
+        task = images[game.CoverUrl] = LoadAsync(uri);
+        var result = await task;
+        if (result == null) images.Remove(game.CoverUrl);
+        return result;
     }
 
     private async Task<BitmapImage?> LoadAsync(Uri uri)

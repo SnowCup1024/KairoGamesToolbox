@@ -23,15 +23,16 @@ public sealed class LibraryViewModel(CatalogService service) : ObservableObject
     {
         if (catalog is null) return;
         var key = Game.Normalize(Query);
-        var items = catalog.Games.Where(game => game.Matches(key));
+        var items = catalog.Games.Where(game => game.Matches(key))
+            .OrderBy(game => game.Release.ComingSoon);
         var ordered = Sort switch
         {
-            1 => items.OrderBy(g => g.Release.Timestamp ?? long.MaxValue),
-            2 => items.OrderBy(g => g.Initials).ThenBy(g => g.SortName),
-            3 => items.OrderByDescending(g => g.Initials).ThenByDescending(g => g.SortName),
-            4 => items.OrderBy(g => g.English, StringComparer.OrdinalIgnoreCase),
-            5 => items.OrderByDescending(g => g.English, StringComparer.OrdinalIgnoreCase),
-            _ => items.OrderByDescending(g => g.Release.Timestamp)
+            1 => items.ThenBy(g => g.Release.Timestamp ?? long.MaxValue),
+            2 => items.ThenBy(g => g.Initials).ThenBy(g => g.SortName),
+            3 => items.ThenByDescending(g => g.Initials).ThenByDescending(g => g.SortName),
+            4 => items.ThenBy(g => g.English, StringComparer.OrdinalIgnoreCase),
+            5 => items.ThenByDescending(g => g.English, StringComparer.OrdinalIgnoreCase),
+            _ => items.ThenByDescending(g => g.Release.Timestamp)
         };
         Visible = ordered.ThenBy(g => g.Appid).ToArray();
     }

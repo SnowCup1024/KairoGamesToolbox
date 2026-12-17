@@ -38,32 +38,31 @@
                 <Border x:Name="Warning" Visibility="Collapsed" CornerRadius="10" Width="20" Height="20">
                     <TextBlock Text="!" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
-                <TextBlock x:Name="CountLabel" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
-            <Grid x:Name="Tools" MaxWidth="464" HorizontalAlignment="Right" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+            <Grid x:Name="Tools" MaxWidth="392" HorizontalAlignment="Right" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
                 <Grid HorizontalAlignment="Stretch">
-                    <TextBox x:Name="Search" Height="36" Padding="34,6,8,6" PlaceholderText="搜索游戏"/>
+                    <TextBox x:Name="Search" CornerRadius="9" Height="36" Padding="34,6,8,6" PlaceholderText="搜索游戏"/>
                     <FontIcon Glyph="&#xE721;" FontSize="15" Margin="11,0,0,0" HorizontalAlignment="Left"
                               IsHitTestVisible="False" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </Grid>
-                <DropDownButton Grid.Column="1" Height="36" Width="152" ToolTipService.ToolTip="切换排序方式">
+                <Button Grid.Column="1" Height="36" Width="104" Padding="8,0" CornerRadius="9" ToolTipService.ToolTip="切换排序方式">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE8CB;" FontSize="15"/>
-                        <TextBlock x:Name="SortLabel" Text="发售时间 ↓"/>
+                        <TextBlock x:Name="SortLabel" Text="最新发售"/>
                     </StackPanel>
-                    <DropDownButton.Flyout>
+                    <Button.Flyout>
                         <MenuFlyout>
-                            <RadioMenuFlyoutItem Text="发售时间 ↓" Tag="0" IsChecked="True" Click="SortClicked"/>
-                            <RadioMenuFlyoutItem Text="发售时间 ↑" Tag="1" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="最新发售" Tag="0" IsChecked="True" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="最早发售" Tag="1" Click="SortClicked"/>
                             <MenuFlyoutSeparator/>
                             <RadioMenuFlyoutItem Text="拼音 A–Z" Tag="2" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="拼音 Z–A" Tag="3" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="英文 A–Z" Tag="4" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="英文 Z–A" Tag="5" Click="SortClicked"/>
                         </MenuFlyout>
-                    </DropDownButton.Flyout>
-                </DropDownButton>
-                <Button x:Name="Refresh" Grid.Column="2" Width="36" Height="36" Padding="0"
+                    </Button.Flyout>
+                </Button>
+                <Button x:Name="Refresh" CornerRadius="9" Grid.Column="2" Width="36" Height="36" Padding="0"
                         ToolTipService.ToolTip="刷新游戏目录" AutomationProperties.Name="刷新游戏目录">
                     <FontIcon Glyph="&#xE72C;" FontSize="16"/>
                 </Button>
@@ -75,16 +74,16 @@
             <ItemsRepeater x:Name="Games" Margin="0,0,16,0">
                 <ItemsRepeater.Layout>
                     <UniformGridLayout x:Name="Tiles" MinItemWidth="130" MinItemHeight="249"
-                        MinColumnSpacing="12" MinRowSpacing="14" ItemsJustification="SpaceBetween"/>
+                        MinColumnSpacing="16" MinRowSpacing="20" ItemsJustification="Start"/>
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <Button Click="ShowDetails" Padding="0" CornerRadius="8" BorderThickness="0"
+                        <Button Click="ShowDetails" Padding="0" CornerRadius="10" BorderThickness="0"
                                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 ToolTipService.ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
-                            <Grid RowDefinitions="*,54" CornerRadius="8">
+                            <Grid RowDefinitions="*,60" CornerRadius="10">
                                 <Grid Background="{ThemeResource ControlFillColorSecondaryBrush}">
                                     <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                                     <Image Stretch="UniformToFill" Loaded="CoverLoaded" DataContextChanged="CoverChanged"/>
@@ -94,8 +93,8 @@
                                         <TextBlock Text="即将推出" FontSize="12" Foreground="White"/>
                                     </Border>
                                 </Grid>
-                                <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="9,0" Spacing="2">
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="12,0" Spacing="3">
+                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{Binding DateLabel}" Style="{ThemeResource CaptionTextBlockStyle}"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>

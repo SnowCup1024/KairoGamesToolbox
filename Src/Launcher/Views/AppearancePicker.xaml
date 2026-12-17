@@ -13,61 +13,51 @@
             <Setter Property="CornerRadius" Value="11"/>
             <Setter Property="FontSize" Value="13"/>
         </Style>
+        <DataTemplate x:Key="Scene">
+            <Grid Width="144" Height="88" CornerRadius="8" Background="{Binding Wallpaper}">
+                <Canvas Visibility="{Binding Landscape}">
+                    <Ellipse Canvas.Left="-24" Canvas.Top="20" Width="94" Height="94" Fill="#FF9FB3"/>
+                    <Ellipse Canvas.Left="83" Canvas.Top="-17" Width="80" Height="80" Fill="#77ECD8"/>
+                    <Ellipse Canvas.Left="66" Canvas.Top="60" Width="62" Height="62" Fill="#6252BB"/>
+                </Canvas>
+                <Border Margin="17,15,17,11" Background="#22212A59" CornerRadius="6"/>
+                <Grid Margin="17,13" CornerRadius="6" Background="{Binding Frame}">
+                    <StackPanel Orientation="Horizontal" Spacing="3" Margin="7,6" VerticalAlignment="Top">
+                        <Ellipse Fill="{Binding Ink}" Width="4" Height="4"/>
+                        <Ellipse Fill="{Binding Ink}" Width="4" Height="4" Opacity=".55"/>
+                        <Ellipse Fill="{Binding Ink}" Width="4" Height="4" Opacity=".3"/>
+                    </StackPanel>
+                    <FontIcon Glyph="&#xE7FC;" FontSize="12" Foreground="{Binding Ink}"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6,21,0,0"/>
+                    <Grid Margin="24,16,0,0" Background="{Binding Surface}" CornerRadius="5,0,0,0">
+                        <StackPanel Margin="9,10" Spacing="5">
+                            <Border Height="4" Width="43" Background="{Binding Title}" HorizontalAlignment="Left" CornerRadius="2"/>
+                            <Border Height="3" Background="{Binding Line}" Opacity=".44" CornerRadius="2"/>
+                            <Border Height="6" Width="22" Background="{Binding Accent}" HorizontalAlignment="Left" CornerRadius="3"/>
+                        </StackPanel>
+                    </Grid>
+                    <Border BorderBrush="#52FFFFFF" BorderThickness="1" CornerRadius="6"/>
+                </Grid>
+                <StackPanel Visibility="{Binding Menu}" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                            RequestedTheme="Dark" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Margin="0,0,9,7" BorderBrush="#50FFFFFF" BorderThickness="1" CornerRadius="5" Padding="6" Spacing="4">
+                    <Border Background="White" Height="3" Width="30" CornerRadius="1"/>
+                    <Border Background="#CEDAFF" Height="2" Width="22" HorizontalAlignment="Left" CornerRadius="1"/>
+                    <Border Background="#CEDAFF" Height="2" Width="28" CornerRadius="1"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
     </UserControl.Resources>
-    <StackPanel Orientation="Horizontal" Spacing="4">
+    <StackPanel Orientation="Horizontal" Spacing="6">
         <Button x:Name="Automatic" Style="{StaticResource Preview}" Click="ChooseAutomatic">
             <StackPanel Spacing="4">
-                <Grid Width="120" Height="64" CornerRadius="8" Background="{StaticResource Sky}">
-                    <Ellipse Fill="#FFB1C3" Width="72" Height="72" Margin="-18,20,0,0" HorizontalAlignment="Left"/>
-                    <Grid Margin="14,9" CornerRadius="5" Background="#E1E6F8" RowDefinitions="13,*">
-                        <Grid x:Name="SystemTint" Grid.RowSpan="2" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"/>
-                        <StackPanel Orientation="Horizontal" Spacing="3" Margin="6,0">
-                            <Ellipse Fill="#838CA8" Width="3" Height="3"/>
-                            <Ellipse Fill="#9BA4C2" Width="3" Height="3"/>
-                            <Ellipse Fill="#B3BCD4" Width="3" Height="3"/>
-                        </StackPanel>
-                        <Grid Grid.Row="1" ColumnDefinitions="20,*">
-                            <FontIcon Glyph="&#xE7FC;" FontSize="11" Foreground="#838CA8" VerticalAlignment="Top" Margin="0,4,0,0"/>
-                            <StackPanel Grid.Column="1" Padding="7" Spacing="4" Background="#D9FFFFFF" CornerRadius="4,0,0,0">
-                                <Border Height="3" Background="#434872" CornerRadius="2" Width="27" HorizontalAlignment="Left"/>
-                                <Border Height="2" Background="#BEC5DF" CornerRadius="1"/>
-                                <Border Height="5" Background="#6879D9" CornerRadius="2" Width="18" HorizontalAlignment="Left"/>
-                            </StackPanel>
-                        </Grid>
-                    </Grid>
-                    <StackPanel x:Name="MenuSample" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                Margin="0,0,8,7" Background="#CE38426A" CornerRadius="4" Padding="6" Spacing="4">
-                        <Border Background="White" Height="2" Width="25" CornerRadius="1"/>
-                        <Border Background="#BECFFF" Height="2" Width="18" HorizontalAlignment="Left" CornerRadius="1"/>
-                        <Border Background="#BECFFF" Height="2" Width="23" CornerRadius="1"/>
-                    </StackPanel>
-                </Grid>
+                <ContentPresenter x:Name="AutoScene" ContentTemplate="{StaticResource Scene}"/>
                 <TextBlock x:Name="AutomaticLabel" HorizontalAlignment="Center" FontSize="13"/>
             </StackPanel>
         </Button>
         <Button x:Name="Cycle" Style="{StaticResource Preview}" Click="CycleOption">
             <StackPanel Spacing="4">
-                <Grid Width="216" Height="64" CornerRadius="8" Background="{StaticResource Sky}">
-                    <Ellipse Fill="#FFAABF" Width="100" Height="100" HorizontalAlignment="Left" Margin="49,23,0,0"/>
-                    <Ellipse Fill="#86F5E7" Width="76" Height="76" HorizontalAlignment="Right" Margin="0,-22,0,0"/>
-                    <Canvas x:Name="Slices" Width="216" Height="64"/>
-                    <Grid Margin="17,9" CornerRadius="6" Background="#35FFFFFF" BorderThickness="1" BorderBrush="#A0FFFFFF">
-                        <StackPanel Orientation="Horizontal" Spacing="3" Margin="7,5" VerticalAlignment="Top">
-                            <Ellipse Fill="#505B81" Width="3" Height="3"/>
-                            <Ellipse Fill="#9BA4C2" Width="3" Height="3"/>
-                            <Ellipse Fill="#B3BCD4" Width="3" Height="3"/>
-                        </StackPanel>
-                        <FontIcon Glyph="&#xE7FC;" FontSize="13" Foreground="#46476E" HorizontalAlignment="Left" Margin="7,8,0,0"/>
-                        <Grid Margin="27,13,0,0" CornerRadius="4,0,0,0" Background="#4BFFFFFF">
-                            <StackPanel Margin="9,6" Spacing="4">
-                                <Border Height="3" Width="43" Background="#444B74" CornerRadius="2" HorizontalAlignment="Left"/>
-                                <Border Height="2" Background="#697497" CornerRadius="1"/>
-                                <Border Height="5" Width="25" Background="#6676CE" CornerRadius="2" HorizontalAlignment="Left"/>
-                            </StackPanel>
-                            <Border x:Name="ThemeInk" Background="#DDE6FF" Height="2" CornerRadius="1" Margin="62,0,9,0"/>
-                        </Grid>
-                    </Grid>
-                </Grid>
+                <ContentPresenter x:Name="ManualScene" ContentTemplate="{StaticResource Scene}"/>
                 <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                     <TextBlock x:Name="CurrentLabel" FontSize="13"/>
                     <FontIcon Glyph="&#xE8AB;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>

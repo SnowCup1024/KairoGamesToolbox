@@ -3,7 +3,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $props = ([xml](Get-Content "$root/Version.props" -Raw)).Project.PropertyGroup
 $v = [version]$props.ToolboxVersion
-$channel = if ([bool]::Parse($props.ToolboxIsBeta)) { "Beta-$($v.Build)" } else { "Release" }
+if ($v.Revision -lt 0 -or $v.Build -lt 1) { throw "版本号应为主版本.次版本.阶段.轮次，阶段从 1 开始" }
+$channel = if ($v.Revision -gt 0) { "Beta-$($v.Build)" } else { "Release" }
 $tag = "v$($v.Major).$($v.Minor)-$channel"
 $out = "$root/.Build/Publish/$tag"
 $packages = "$root/.Build/Package"

@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 OUTPUT = Path(__file__).with_name("games.json")
 OVERRIDES = OUTPUT.with_name("overrides.json")
 DEVELOPER = "Kairosoft Co.,Ltd"
-LANGUAGES = ("english", "schinese", "tchinese", "japanese")
+LANGUAGES = ("english", "schinese", "japanese")
 SEARCH = "https://store.steampowered.com/search/results/"
 DETAILS = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
 COVER_ROOT = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/"
@@ -115,8 +115,7 @@ def game(appid, localized, previous_cover):
     names = {lang: localized[lang][appid]["name"].strip() for lang in LANGUAGES}
     if not all(names.values()):
         raise ValueError(f"Missing title for {appid}")
-    for lang in ("schinese", "tchinese"):
-        names[lang] = display_name(names[lang], names["english"])
+    names["schinese"] = display_name(names["schinese"], names["english"])
     item = localized["schinese"][appid]
     info = item["basic_info"]
     if not any(dev["name"] == DEVELOPER for dev in info["developers"]):
@@ -157,11 +156,16 @@ def apply_overrides(games, overrides):
     unmatched = set(overrides)
     for game in games:
         item = game.copy()
-        source = game["names"] | item.pop("steam_names", {})
+        originals = game["names"] | item.pop("steam_names", {})
+        source = {lang: originals[lang] for lang in LANGUAGES}
         manual = overrides.get(str(game["appid"]), {})
         if manual:
             unmatched.discard(str(game["appid"]))
-            item["steam_names"] = {lang: source[lang] for lang in manual}
+            # 该作的简中字段实际是其他语种，不能作为简中搜索别名重新发布。
+            aliases = {lang: source[lang] for lang in manual
+                       if (game["appid"], lang) != (2934180, "schinese")}
+            if aliases:
+                item["steam_names"] = aliases
         item["names"] = source | manual
         result.append(item)
     for appid in sorted(unmatched):

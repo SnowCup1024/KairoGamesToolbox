@@ -47,15 +47,18 @@ public sealed partial class AboutPage : UserControl
     {
         var entries = new List<UpdateEntry>();
         string version = "";
-        foreach (var raw in (Read("HistoryBeta4.txt") + "\n" + Read("HistoryBeta3.txt") + "\n" + Read("HistoryBeta2.txt") + "\n" + Read("History.txt")).Split('\n'))
+        var histories = typeof(AboutPage).Assembly.GetManifestResourceNames()
+            .Where(name => name.EndsWith("-UpdateHistory.txt", StringComparison.Ordinal))
+            .Select(Read);
+        foreach (var raw in histories.SelectMany(text => text.Split('\n')))
         {
             var line = raw.Trim();
             if (line.StartsWith('v')) version = line.Split('（')[0];
             var match = Regex.Match(line, @"^第 (\d+) 轮（(.+)）$");
             if (match.Success)
             {
-                var round = $"第 {match.Groups[1].Value} 轮";
-                entries.Add(new UpdateEntry($"{version}  ·  {round}", match.Groups[2].Value, new()));
+                var round = match.Groups[1].Value;
+                entries.Add(new UpdateEntry($"{version}.{round}", match.Groups[2].Value, new()));
             }
             else if (line.StartsWith("- ") && entries.Count > 0)
             {
@@ -63,6 +66,7 @@ public sealed partial class AboutPage : UserControl
                 entries[^1].Lines.Add(source);
             }
         }
+        entries = entries.OrderByDescending(entry => entry.Date, StringComparer.Ordinal).ToList();
         if (entries.Count > 0) entries[^1].Connector = Visibility.Collapsed;
         Notes.ItemsSource = entries;
     }

@@ -8,6 +8,7 @@ namespace KairosoftGameToolbox.ViewModels;
 public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime)
 {
     public string Title => Game.Title;
+    public double SubtitleHeight => ShowPlaytime ? 54 : 18;
     public bool ShowPlaytime => Section is "已安装" or "未安装";
     public string Subtitle
     {
@@ -49,7 +50,29 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     private Dictionary<uint, SteamPlaytime> times = [];
     private string status = "正在识别…";
     public string Status => status;
-    public string PathLabel => session?.Root ?? "未检测到 Steam";
+    public string PathLabel { get; private set; } = "未检测到 Steam";
+
+    // 注册表路径可能全为小写。仅修正展示，保留会话校验和文件访问用的原路径。
+    private static string DisplayPath(string? path)
+    {
+        if (path == null) return "未检测到 Steam";
+        var root = Path.GetPathRoot(path)!;
+        var display = root.ToUpperInvariant();
+        try
+        {
+            foreach (var part in path[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var entry = new DirectoryInfo(display).EnumerateDirectories(part)
+                    .FirstOrDefault(dir => dir.Name.Equals(part, StringComparison.OrdinalIgnoreCase));
+                display = Path.Combine(display, entry?.Name ?? part);
+            }
+            return display;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return root.ToUpperInvariant() + path[root.Length..];
+        }
+    }
     public string AccountLabel => snapshot == null ? status : $"{snapshot.Nickname}  ·  {snapshot.SteamId}";
     public bool Connected => snapshot != null;
     public bool Scanning => pending != null;
@@ -66,6 +89,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     {
         var current = SteamSession.Current();
         if (!force && current == session) return;
+        PathLabel = DisplayPath(current.Root);
         pending?.Cancel();
         using var request = new CancellationTokenSource();
         pending = request;
@@ -116,6 +140,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 {
                     result = null;
                     session = null;
+                    PathLabel = DisplayPath(null);
                     status = "Steam 会话已变化";
                 }
                 snapshot = result;

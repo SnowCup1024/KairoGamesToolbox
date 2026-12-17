@@ -54,18 +54,19 @@
                 <Grid CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
                     <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                     <Image Stretch="UniformToFill" Loaded="CoverLoaded" DataContextChanged="CoverChanged"/>
-                    <StackPanel VerticalAlignment="Bottom" Padding="9,40,9,10" Spacing="3">
+                    <StackPanel VerticalAlignment="Bottom" Padding="9,52,9,10" Spacing="3">
                         <StackPanel.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                 <GradientStop Offset="0" Color="#00101520"/>
-                                <GradientStop Offset="0.30" Color="#B8101520"/>
-                                <GradientStop Offset="0.65" Color="#E0101520"/>
-                                <GradientStop Offset="1" Color="#F5101520"/>
+                                <GradientStop Offset="0.12" Color="#24101520"/>
+                                <GradientStop Offset="0.36" Color="#B8101520"/>
+                                <GradientStop Offset="0.62" Color="#E6101520"/>
+                                <GradientStop Offset="1" Color="#F2101520"/>
                             </LinearGradientBrush>
                         </StackPanel.Background>
                         <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="White"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Subtitle}" FontSize="12" LineHeight="18" Foreground="#F2FFFFFF"
+                        <TextBlock Text="{Binding Subtitle}" MinHeight="{Binding SubtitleHeight}" FontSize="12" LineHeight="18" Foreground="#F2FFFFFF"
                                    TextWrapping="Wrap" SizeChanged="FitCaption"/>
                     </StackPanel>
                     <Border VerticalAlignment="Top" HorizontalAlignment="Left" CornerRadius="5"

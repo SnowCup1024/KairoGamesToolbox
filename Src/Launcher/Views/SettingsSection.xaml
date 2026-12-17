@@ -7,8 +7,9 @@
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                 MinHeight="48" Padding="16,8" BorderThickness="0" CornerRadius="11">
             <Grid ColumnDefinitions="24,Auto,*,16" ColumnSpacing="14">
-                <FontIcon x:Name="Icon" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                <TextBlock Grid.Column="1" x:Name="Label" VerticalAlignment="Center"/>
+                <ContentControl x:Name="Icon" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <TextBlock Grid.Column="1" x:Name="Label" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
                 <TextBlock Grid.Column="2" x:Name="Pending" Text="待接入" VerticalAlignment="Center"
                            Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 <FontIcon Grid.Column="3" Glyph="&#xE70D;" FontSize="12" RenderTransformOrigin="0.5,0.5">

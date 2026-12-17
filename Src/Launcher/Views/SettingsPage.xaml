@@ -21,12 +21,25 @@
                            VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
             </Grid>
         </DataTemplate>
+        <Style x:Key="SectionHeading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
         <Style x:Key="StorageButton" TargetType="Button">
             <Setter Property="Width" Value="104"/>
             <Setter Property="Height" Value="34"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <PathIcon x:Key="SteamMark" Width="19" Height="19"
+                  Data="F0 M0.1,10.5 A12,12 0 1 1 0.3,14.7 L5.2,16.75
+                        A3.55,3.55 0 0 0 12.25,16.45 L16.55,13.35
+                        A4.75,4.75 0 1 0 11.3,8.6 L11.3,8.95 L8.4,12.95
+                        Q7.3,13 6.35,13.75 Z
+                        M12.55,8.6 A3.5,3.5 0 1 0 19.55,8.6 A3.5,3.5 0 1 0 12.55,8.6 Z
+                        M13.45,8.6 A2.6,2.6 0 1 0 18.65,8.6 A2.6,2.6 0 1 0 13.45,8.6 Z
+                        M6.25,17.2 A2.65,2.65 0 1 0 7.4,14.2 L9.5,15.05
+                        A1.7,1.7 0 0 1 8.15,18.18 Z"/>
         <Style x:Key="StorageHint" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
@@ -36,7 +49,7 @@
         <StackPanel Padding="0,0,16,24" Spacing="12">
             <InfoBar IsOpen="{x:Bind Model.SaveFailed, Mode=OneWay}" Severity="Warning" IsClosable="False"
                      Message="无法保存设置，请检查本地应用数据目录的写入权限。"/>
-            <TextBlock Text="外观与窗口" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+            <TextBlock Text="外观与窗口" Style="{StaticResource SectionHeading}"/>
             <StackPanel Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12">
                 <Grid x:Name="ThemeRow" Padding="16,10" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
@@ -69,7 +82,7 @@
                                   AutomationProperties.Name="记忆窗口大小与位置" VerticalAlignment="Center"/>
                 </Grid>
             </StackPanel>
-            <TextBlock Text="功能设置" Margin="0,12,0,0" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+            <TextBlock Text="功能设置" Margin="0,12,0,0" Style="{StaticResource SectionHeading}"/>
             <StackPanel Spacing="6">
                 <StackPanel x:Name="Groups" Spacing="6"/>
                 <views:SettingsSection x:Name="SteamSection">
@@ -90,7 +103,9 @@
                                     <TextBlock Text="当前账号"/>
                                     <TextBlock x:Name="SteamAccount" IsTextSelectionEnabled="True" Style="{StaticResource StorageHint}"/>
                                 </StackPanel>
-                                <TextBlock Grid.Column="2" x:Name="SteamSync" VerticalAlignment="Center" Style="{StaticResource StorageHint}"/>
+                                <TextBlock Grid.Column="2" x:Name="SteamSync" MinWidth="104" TextAlignment="Center"
+                                           VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                             </Grid>
                             <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14">
                                 <FontIcon Glyph="&#xE8D7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>

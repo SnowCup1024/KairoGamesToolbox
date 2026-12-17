@@ -9,7 +9,6 @@ public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playt
 {
     public string Title => Game.Title;
     public bool ShowPlaytime => Section is "已安装" or "未安装";
-    public double CaptionHeight => ShowPlaytime ? 79 : 45;
     public string Subtitle
     {
         get
@@ -19,8 +18,8 @@ public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playt
                 return "未读取到时间数据";
 
             var lines = new List<string>(3);
-            if (Playtime.Minutes != null) lines.Add($"游戏时间 {Total}");
-            lines.Add(Playtime.Fortnight > 0 ? $"（近两周 {Recent}）" : "（近两周没有启动游戏）");
+            if (Playtime.Minutes != null) lines.Add($"游戏时间：{Total}");
+            lines.Add(Playtime.Fortnight > 0 ? $"（近两周：{Recent}）" : "（近两周没有启动游戏）");
             if (Playtime.LastPlayed is { } last) lines.Add($"最近运行时间 {last.ToLocalTime():yyyy年M月d日}");
             return string.Join('\n', lines);
         }

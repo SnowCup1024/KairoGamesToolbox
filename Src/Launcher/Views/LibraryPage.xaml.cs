@@ -107,8 +107,14 @@ public sealed partial class LibraryPage : UserControl
         var tile = (width + gap) / columns - gap;
         tiles.MaximumRowsOrColumns = columns;
         tiles.MinItemWidth = Math.Max(1, Math.Floor(width / columns) - gap - 1);
-        // 拥有游戏的分区多留两行，缺少记录时仍保持封面等高。
-        tiles.MinItemHeight = Math.Round(tile * 1.5) + (ReferenceEquals(sender, Games) ? 63 : 97);
+        tiles.MinItemHeight = Math.Round(tile * 1.5);
+    }
+
+    private void FitCaption(object sender, SizeChangedEventArgs args)
+    {
+        // 用整列的可用宽度选择字号，短句和长句保持一致。
+        if (args.NewSize.Width == args.PreviousSize.Width) return;
+        ((TextBlock)sender).FontSize = Math.Clamp(args.NewSize.Width / 14, 11, 12.5);
     }
 
     private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args) =>

@@ -1,6 +1,6 @@
 # 开罗游戏工具箱开发指南
 
-本文记录 v2.0 的技术方案和工程约定。当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.3_UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
+本文记录 v2.0 的技术方案和工程约定。当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.0_Beta4_UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
 
 Agent 的工作边界、检查原则、升版时机和交付权限见 [AGENTS.md](AGENTS.md)。
 
@@ -101,7 +101,7 @@ Beta 标题栏在应用名称后显示含轮次的版本，正式版标题栏只
 
 在仓库根目录运行 `pwsh -NoProfile -File Scripts/BuildRelease.ps1` 生成当前版本的 EXE 和 ZIP。已有适用的 Release 还原结果时可传入 `-NoRestore`。脚本只负责本地打包。
 
-1. **确定版本与说明。** 从 `Version.props` 读取数字版本和通道，统一生成展示文字与文件名中的版本。[Beta 1](Docs/UpdateHistory/v2.0_UpdateHistory.txt)、[Beta 2](Docs/UpdateHistory/v2.1_UpdateHistory.txt)、[Beta 3](Docs/UpdateHistory/v2.2_UpdateHistory.txt) 和 [Beta 4](Docs/UpdateHistory/v2.3_UpdateHistory.txt) 分文件记录，文件和关于页均按时间倒序排列。新轮次插在对应版本标题下方，新版本放在文件顶部。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)，当前应用内显示简体中文原文。
+1. **确定版本与说明。** 从 `Version.props` 读取数字版本和通道，统一生成展示文字与文件名中的版本。[Beta 1](Docs/UpdateHistory/v2.0_Beta1_UpdateHistory.txt)、[Beta 2](Docs/UpdateHistory/v2.0_Beta2_UpdateHistory.txt)、[Beta 3](Docs/UpdateHistory/v2.0_Beta3_UpdateHistory.txt) 和 [Beta 4](Docs/UpdateHistory/v2.0_Beta4_UpdateHistory.txt) 分文件记录，文件和关于页均按时间倒序排列。新轮次插在对应版本标题下方，新版本放在文件顶部。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)，当前应用内显示简体中文原文。
    关于页按文件顺序显示。时间统一使用北京时间（UTC+8），取该轮首次打包前写入更新记录的时刻，重打包不变。第 1 至 5 轮按对应 Git 提交时间补录。轮次标题写作 `第 3 轮（2026-12-16 22:24:58）`，每条变化以 `- ` 开头。
 2. **生成程序。** 以 Launcher 为发布入口，使用 `Release` 配置和 `win-x64` 运行时。采用非 MSIX 部署，.NET 与 Windows App SDK 均自包含。启用单文件压缩和原生依赖自解压。编译与发布阶段使用一致的单文件属性，避免复用配置不匹配的中间产物。
 3. **生成压缩包。** 从发布目录取出 `KairosoftGameToolbox.exe`，直接放在 ZIP 根目录。EXE 名称固定，版本和平台写入 ZIP 文件名。同版本重新打包时覆盖对应产物。

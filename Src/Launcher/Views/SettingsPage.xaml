@@ -71,12 +71,7 @@
             </StackPanel>
             <TextBlock Text="功能设置" Margin="0,12,0,0" FontSize="18" FontWeight="Bold"/>
             <StackPanel Spacing="6">
-                <views:SettingsSection x:Name="LibrarySection">
-                    <views:SettingsSection.HeaderIcon>
-                        <IconSourceElement IconSource="{StaticResource GamepadIcon}" Width="19" Height="15"
-                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                    </views:SettingsSection.HeaderIcon>
-                </views:SettingsSection>
+                <views:SettingsSection x:Name="LibrarySection"/>
                 <views:SettingsSection x:Name="SteamSection">
                     <views:SettingsSection.HeaderIcon>
                         <Path Width="20" Height="18" Stretch="Uniform" StrokeThickness="1.5"

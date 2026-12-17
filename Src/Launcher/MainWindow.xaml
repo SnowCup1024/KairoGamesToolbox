@@ -21,7 +21,7 @@
             </NavigationView.Resources>
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="LibraryItem">
-                    <NavigationViewItem.Icon><IconSourceElement IconSource="{StaticResource GamepadIcon}" Width="18" Height="14"/></NavigationViewItem.Icon>
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>

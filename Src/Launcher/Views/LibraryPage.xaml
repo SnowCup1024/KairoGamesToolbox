@@ -6,7 +6,7 @@
             <StackPanel Spacing="18">
                 <Grid ColumnDefinitions="112,*" ColumnSpacing="20">
                     <Grid CornerRadius="6" Height="168" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                        <IconSourceElement IconSource="{StaticResource GamepadIcon}" Width="32" Height="24"/>
+                        <FontIcon Glyph="&#xE7FC;" FontSize="32"/>
                         <Image Stretch="UniformToFill" Loaded="CoverLoaded"/>
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
@@ -52,7 +52,7 @@
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     AutomationProperties.Name="{Binding Title}">
                 <Grid CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                    <IconSourceElement IconSource="{StaticResource GamepadIcon}" Width="34" Height="26" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                    <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                     <Image Stretch="UniformToFill" Loaded="CoverLoaded" DataContextChanged="CoverChanged"/>
                     <StackPanel VerticalAlignment="Bottom" Padding="9,52,9,10" Spacing="3">
                         <StackPanel.Background>

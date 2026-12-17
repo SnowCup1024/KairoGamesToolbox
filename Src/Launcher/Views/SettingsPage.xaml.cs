@@ -42,7 +42,7 @@ public sealed partial class SettingsPage : UserControl
             UpdateUsage();
         };
 
-        ConfigurePending(LibrarySection, "游戏库", null, "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
+        ConfigurePending(LibrarySection, "游戏库", "\uE7FC", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
         SteamSection.Configure("Steam", null, false);
         void RefreshSteam()
         {
@@ -186,7 +186,7 @@ public sealed partial class SettingsPage : UserControl
         if (!Model.SaveFailed) Model.Notify("已恢复默认设置。");
     }
 
-    private static void ConfigurePending(SettingsSection section, string name, string? glyph, params string[] items)
+    private static void ConfigurePending(SettingsSection section, string name, string glyph, params string[] items)
     {
         section.Configure(name, glyph, true);
         section.Opening += () =>

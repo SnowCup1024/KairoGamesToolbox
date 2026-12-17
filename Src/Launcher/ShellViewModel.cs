@@ -10,6 +10,7 @@ public sealed class ShellViewModel : ObservableObject
     private ElementTheme theme;
     private string backdrop;
     private bool rememberWindow;
+    private bool resetBoundsPending;
     private bool saveFailed;
 
     public ShellViewModel(SettingsStore store)
@@ -37,10 +38,19 @@ public sealed class ShellViewModel : ObservableObject
     public bool RememberWindow
     {
         get => rememberWindow;
-        set { if (SetProperty(ref rememberWindow, value)) Save(); }
+        set
+        {
+            if (!SetProperty(ref rememberWindow, value)) return;
+            resetBoundsPending = false;
+            Save();
+        }
     }
 
-    public WindowBounds? Bounds { get; set; }
+    public WindowBounds? Bounds
+    {
+        get => resetBoundsPending ? null : field;
+        set;
+    }
     public bool SaveFailed
     {
         get => saveFailed;
@@ -49,6 +59,8 @@ public sealed class ShellViewModel : ObservableObject
 
     public void ResetAppearance()
     {
+        // 重置后仍会收到窗口移动事件，关闭时不能把新位置写回下次启动配置。
+        resetBoundsPending = true;
         Bounds = null;
         SetProperty(ref theme, ElementTheme.Default, nameof(Theme));
         SetProperty(ref backdrop, "Recommended", nameof(Backdrop));

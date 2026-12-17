@@ -154,14 +154,18 @@ def refresh(previous):
 def apply_overrides(games, overrides):
     # Restore the latest Steam values before projecting the current manual rules.
     result = []
+    unmatched = set(overrides)
     for game in games:
         item = game.copy()
         source = game["names"] | item.pop("steam_names", {})
         manual = overrides.get(str(game["appid"]), {})
         if manual:
+            unmatched.discard(str(game["appid"]))
             item["steam_names"] = {lang: source[lang] for lang in manual}
         item["names"] = source | manual
         result.append(item)
+    for appid in sorted(unmatched):
+        print(f"::warning file=Catalog/overrides.json::AppID {appid} 不在当前游戏目录中，未应用名称修正。")
     return result
 
 

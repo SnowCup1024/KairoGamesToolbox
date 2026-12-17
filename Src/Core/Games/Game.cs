@@ -8,6 +8,9 @@ public sealed record ReleaseInfo(bool ComingSoon, long? Timestamp, string? Messa
 public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseInfo Release,
     string? CoverUrl, [property: JsonPropertyName("description_zh_cn")] string? Description)
 {
+    [JsonPropertyName("steam_names")]
+    public Dictionary<string, string>? SteamNames { get; init; }
+
     private string[]? syllables;
     private string[] Syllables => syllables ??= PinyinHelper.GetPinyin(Title, " ")
         .Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -24,5 +27,6 @@ public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseI
 
     public bool Matches(string query) => query.Length == 0 || Appid.ToString() == query
         || Names.Values.Any(name => Normalize(name).Contains(query))
+        || SteamNames?.Values.Any(name => !string.IsNullOrWhiteSpace(name) && Normalize(name).Contains(query)) == true
         || SortName.Contains(query) || Initials.Contains(query);
 }

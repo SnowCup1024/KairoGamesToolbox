@@ -76,6 +76,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     }
     public string AccountLabel => snapshot == null ? status : $"{snapshot.Nickname}  ·  {snapshot.SteamId}";
     public bool Connected => snapshot != null;
+    public ulong? SteamId => snapshot?.SteamId;
     public bool Scanning => pending != null;
     public event Action? Updated;
 

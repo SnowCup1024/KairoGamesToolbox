@@ -51,11 +51,19 @@ public sealed partial class SettingsPage : UserControl
             SteamAccount.Text = steam.AccountLabel;
             SteamSync.Text = steam.Connected ? steam.Status : "";
             Scan.IsEnabled = !steam.Scanning;
+            if (keyAccount != steam.SteamId)
+            {
+                keyAccount = steam.SteamId;
+                ApiKey.Password = "";
+                KeyResult.Visibility = Visibility.Collapsed;
+            }
+            UpdateKeyControls();
         }
         void InitializeSteam()
         {
             FindName(nameof(SteamSectionDetails));
             SteamSection.Opening -= InitializeSteam;
+            ApiKey.PasswordChanged += (_, _) => UpdateKeyControls();
             Scan.Click += async (_, _) => await library.ScanAsync();
             library.Steam.PropertyChanged += (_, _) => RefreshSteam();
             RefreshSteam();
@@ -63,6 +71,94 @@ public sealed partial class SettingsPage : UserControl
         SteamSection.Opening += InitializeSteam;
         ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
 
+    }
+
+    private ulong? keyAccount;
+    private bool checking;
+
+    private void UpdateKeyControls()
+    {
+        var saved = keyAccount is ulong id && SteamWebApi.HasKey(id);
+        var entered = ApiKey.Password.Length > 0;
+        ApiKey.PlaceholderText = keyAccount == null ? "请先登录 Steam 并重新扫描" :
+            saved ? "已加密保存，输入新密钥可替换" : "输入密钥";
+        ApiKey.IsEnabled = keyAccount != null && !checking;
+        CheckKey.IsEnabled = ApiKey.IsEnabled && (saved || entered);
+        CheckKey.Content = checking ? "验证中…" : saved && !entered ? "验证" : "确认";
+        RemoveKey.Visibility = saved ? Visibility.Visible : Visibility.Collapsed;
+        RemoveKey.IsEnabled = !checking;
+    }
+
+    private async void OpenKeyPage(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (await Windows.System.Launcher.LaunchUriAsync(new Uri("https://steamcommunity.com/dev/apikey"))) return;
+        }
+        catch (System.Runtime.InteropServices.COMException) { }
+        Model.Notify("无法打开 Steam 密钥申请页面。", InfoBarSeverity.Error);
+    }
+
+    private async void VerifyKey(object sender, RoutedEventArgs e)
+    {
+        if (checking || keyAccount is not ulong id) return;
+        if (SteamSession.Current().SteamId != id)
+        {
+            Model.Notify("Steam 账号已变化，请重新扫描。", InfoBarSeverity.Warning);
+            return;
+        }
+        var input = ApiKey.Password.Trim();
+        if (ApiKey.Password.Length > 0 && (input.Length != 32 || !input.All(char.IsAsciiHexDigit)))
+        {
+            Model.Notify("请输入 32 位十六进制密钥。", InfoBarSeverity.Warning);
+            return;
+        }
+        checking = true;
+        KeyResult.Visibility = Visibility.Collapsed;
+        UpdateKeyControls();
+        try
+        {
+            var summary = await SteamWebApi.CheckAsync(id, input);
+            if (keyAccount != id || SteamSession.Current().SteamId != id) return;
+            ApiKey.Password = "";
+            KeyResult.Text = summary;
+            KeyResult.Visibility = Visibility.Visible;
+            Model.Notify(input.Length == 0 ? "Steam 密钥验证通过。" : "Steam 密钥已验证并加密保存。");
+        }
+        catch (Exception ex)
+        {
+            // 仅显示固定提示，不把密钥、请求或响应写进诊断日志。
+            Model.Notify(ex switch
+            {
+                HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized }
+                    => "Steam 拒绝了请求，请检查密钥是否有效。",
+                HttpRequestException or OperationCanceledException => "验证中断，请检查网络和当前 Steam 账号。",
+                System.Text.Json.JsonException => "Steam 返回的账号数据无法识别。",
+                _ => "无法读取或保存密钥，请检查 Windows 用户和存储权限。"
+            }, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            checking = false;
+            UpdateKeyControls();
+        }
+    }
+
+    private void ForgetKey(object sender, RoutedEventArgs e)
+    {
+        if (checking || keyAccount is not ulong id) return;
+        try
+        {
+            SteamWebApi.Remove(id);
+            ApiKey.Password = "";
+            KeyResult.Visibility = Visibility.Collapsed;
+            UpdateKeyControls();
+            Model.Notify("已移除此账号的本地密钥，Steam 上的密钥仍然有效。");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Model.Notify("无法移除密钥，请检查存储权限。", InfoBarSeverity.Error);
+        }
     }
 
     private static readonly ElementTheme[] ThemeValues = [ElementTheme.Default, ElementTheme.Light, ElementTheme.Dark];

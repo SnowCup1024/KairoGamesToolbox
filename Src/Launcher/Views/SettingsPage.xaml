@@ -112,8 +112,19 @@
                                 </Grid>
                                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14">
                                     <FontIcon Glyph="&#xE8D7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                    <TextBlock Grid.Column="1" Text="Steam Web API Key"/>
-                                    <TextBlock Grid.Column="2" Text="待接入" VerticalAlignment="Center" Style="{StaticResource StorageHint}"/>
+                                    <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Spacing="8">
+                                        <TextBlock Text="Steam Web API Key"/>
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                            <PasswordBox x:Name="ApiKey" PasswordRevealMode="Hidden" Height="34" CornerRadius="8"
+                                                         AutomationProperties.Name="Steam Web API Key"/>
+                                            <Button x:Name="CheckKey" Grid.Column="1" Height="34" MinWidth="64" CornerRadius="8"
+                                                    Style="{StaticResource AccentButtonStyle}" Click="VerifyKey"/>
+                                            <Button x:Name="RemoveKey" Grid.Column="2" Content="移除" Height="34" CornerRadius="8"
+                                                    Click="ForgetKey"/>
+                                            <Button Grid.Column="3" Content="前往获取" Style="{StaticResource StorageButton}" Click="OpenKeyPage"/>
+                                        </Grid>
+                                        <TextBlock x:Name="KeyResult" Visibility="Collapsed" Style="{StaticResource StorageHint}"/>
+                                    </StackPanel>
                                 </Grid>
                             </StackPanel>
                         </Grid>

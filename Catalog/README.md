@@ -8,9 +8,17 @@
 
 按开发商 Kairosoft Co.,Ltd 分页读取 Steam 美国区公开游戏搜索结果，再向 IStoreBrowseService/GetItems 分批请求四种语言。用详情中的开发商交叉核对，允许第三方发行的合作作品。公开商店接口可能变动，数据范围不保证涵盖地区限定、下架或尚未公开的条目。
 
+## 游戏名称人工修正
+
+只在核实 Steam 译名有误后修改 [overrides.json](overrides.json)。以十进制 AppID 字符串为键，值为需要修正的语言和非空名称。每款游戏和每种语言各写一次。例如 `"2934180": {"schinese": "哆啦A梦的铜锣烧店物语"}` 只修正简体中文。不得直接编辑生成的 `games.json`，也不对整个目录做繁简转换。
+
+- 每次采集仍读取所有语言。命中规则的字段将去除英文后缀后的 Steam 名称保存在该游戏的 `steam_names`，将人工值写入 `names`。其他字段沿用 Steam 数据。展示和搜索统一读取 `names`。
+- 撤销时删除对应语言，最后一项移除后删掉该 AppID，空规则文件保留 `{}`。生成器先恢复最新的 Steam 名称再应用剩余规则。
+- 向 main 推送规则文件会触发重新生成，无需访问 Steam。本地可运行 `python Catalog/update.py --apply-overrides`。仅当目录变化时更新 `updated_at`，保留原有采集状态和确认时间。自动任务只写回目录，不修改人工规则。
+
 ## JSON 格式 1
 
-`games` 按数字 AppID 排序。名称和简介来自 Steam 商店。游戏数据的语言与工具箱界面语言无关。
+`games` 按数字 AppID 排序。名称默认来自 Steam 商店，按上述规则修正。游戏数据的语言与工具箱界面语言无关。
 
 - `appid` 是游戏标识。四语名称在 `names` 下，键为 `schinese`、`tchinese`、`english`、`japanese`。中文名仅移除与英文原名相同的括号后缀。Steam 可能对未翻译名称回退到原名。
 - `description_zh_cn` 为简中请求返回的短简介，缺失时为 null。游戏支持的语言按 Steam 的 `elanguage` 和 `eadditionallanguage` 两套编号分别保存在 `supported_languages`、`additional_languages`。不混用两类编号，不保存 -1 占位值。

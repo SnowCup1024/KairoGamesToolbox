@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 OUTPUT = Path(__file__).with_name("games.json")
+OVERRIDES = OUTPUT.with_name("overrides.json")
 DEVELOPER = "Kairosoft Co.,Ltd"
 LANGUAGES = ("english", "schinese", "tchinese", "japanese")
 SEARCH = "https://store.steampowered.com/search/results/"
@@ -150,6 +151,20 @@ def refresh(previous):
     return [game(appid, localized, covers.get(appid)) for appid in ids]
 
 
+def apply_overrides(games, overrides):
+    # Restore the latest Steam values before projecting the current manual rules.
+    result = []
+    for game in games:
+        item = game.copy()
+        source = game["names"] | item.pop("steam_names", {})
+        manual = overrides.get(str(game["appid"]), {})
+        if manual:
+            item["steam_names"] = {lang: source[lang] for lang in manual}
+        item["names"] = source | manual
+        result.append(item)
+    return result
+
+
 def save(payload):
     temp = OUTPUT.with_suffix(".json.tmp")
     temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -157,9 +172,22 @@ def save(payload):
 
 
 def main():
+    overrides = json.loads(OVERRIDES.read_text(encoding="utf-8"))
+    if not isinstance(overrides, dict):
+        raise ValueError("Expected an AppID to title mapping")
+    for appid, titles in overrides.items():
+        if (not re.fullmatch(r"[1-9][0-9]*", appid) or not isinstance(titles, dict) or not titles
+                or any(lang not in LANGUAGES or not isinstance(title, str) or not title.strip()
+                       for lang, title in titles.items())):
+            raise ValueError(f"Invalid title override for {appid}")
     old = json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.exists() else None
     now = datetime.now(timezone.utc).replace(microsecond=0)
     stamp = now.isoformat()
+    if sys.argv[1:] == ["--apply-overrides"]:
+        games = apply_overrides(old["games"], overrides)
+        if games != old["games"]:
+            save({**old, "games": games, "updated_at": stamp})
+        return 0
     try:
         games = refresh(old["games"] if old else [])
     except Exception as error:
@@ -168,6 +196,7 @@ def main():
             old["sync"].update(status="failed", failed_since=stamp)
             save(old)
         return 1
+    games = apply_overrides(games, overrides)
     changed = not old or old["games"] != games
     if changed or old["sync"]["status"] != "ok" or now - datetime.fromisoformat(old["sync"]["confirmed_at"]) >= HEARTBEAT:
         save({"schema_version": 1, "sync": {"status": "ok", "confirmed_at": stamp, "failed_since": None},

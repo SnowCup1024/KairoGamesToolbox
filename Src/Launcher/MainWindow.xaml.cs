@@ -82,7 +82,7 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = Model.Backdrop switch
         {
             "Acrylic" when DesktopAcrylicController.IsSupported() => new DesktopAcrylicBackdrop(),
-            "Acrylic" or "Mica" when MicaController.IsSupported() => new MicaBackdrop(),
+            "Recommended" or "Acrylic" or "Mica" when MicaController.IsSupported() => new MicaBackdrop(),
             _ => null
         };
         SolidSurface.Visibility = SystemBackdrop == null ? Visibility.Visible : Visibility.Collapsed;

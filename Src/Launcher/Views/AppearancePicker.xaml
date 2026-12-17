@@ -1,0 +1,78 @@
+<UserControl x:Class="KairosoftGameToolbox.Views.AppearancePicker"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <LinearGradientBrush x:Key="Sky" EndPoint="1,1">
+            <GradientStop Color="#82CBFF"/>
+            <GradientStop Color="#8983E9" Offset=".55"/>
+            <GradientStop Color="#45488F" Offset="1"/>
+        </LinearGradientBrush>
+        <Style x:Key="Preview" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+            <Setter Property="Padding" Value="5,5,5,4"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="11"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button x:Name="Automatic" Style="{StaticResource Preview}" Click="ChooseAutomatic">
+            <StackPanel Spacing="4">
+                <Grid Width="120" Height="64" CornerRadius="8" Background="{StaticResource Sky}">
+                    <Ellipse Fill="#FFB1C3" Width="72" Height="72" Margin="-18,20,0,0" HorizontalAlignment="Left"/>
+                    <Grid Margin="14,9" CornerRadius="5" Background="#E1E6F8" RowDefinitions="13,*">
+                        <Grid x:Name="SystemTint" Grid.RowSpan="2" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="3" Margin="6,0">
+                            <Ellipse Fill="#838CA8" Width="3" Height="3"/>
+                            <Ellipse Fill="#9BA4C2" Width="3" Height="3"/>
+                            <Ellipse Fill="#B3BCD4" Width="3" Height="3"/>
+                        </StackPanel>
+                        <Grid Grid.Row="1" ColumnDefinitions="20,*">
+                            <FontIcon Glyph="&#xE7FC;" FontSize="11" Foreground="#838CA8" VerticalAlignment="Top" Margin="0,4,0,0"/>
+                            <StackPanel Grid.Column="1" Padding="7" Spacing="4" Background="#D9FFFFFF" CornerRadius="4,0,0,0">
+                                <Border Height="3" Background="#434872" CornerRadius="2" Width="27" HorizontalAlignment="Left"/>
+                                <Border Height="2" Background="#BEC5DF" CornerRadius="1"/>
+                                <Border Height="5" Background="#6879D9" CornerRadius="2" Width="18" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                    <StackPanel x:Name="MenuSample" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                Margin="0,0,8,7" Background="#CE38426A" CornerRadius="4" Padding="6" Spacing="4">
+                        <Border Background="White" Height="2" Width="25" CornerRadius="1"/>
+                        <Border Background="#BECFFF" Height="2" Width="18" HorizontalAlignment="Left" CornerRadius="1"/>
+                        <Border Background="#BECFFF" Height="2" Width="23" CornerRadius="1"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock x:Name="AutomaticLabel" HorizontalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+        </Button>
+        <Button x:Name="Cycle" Style="{StaticResource Preview}" Click="CycleOption">
+            <StackPanel Spacing="4">
+                <Grid Width="216" Height="64" CornerRadius="8" Background="{StaticResource Sky}">
+                    <Ellipse Fill="#FFAABF" Width="100" Height="100" HorizontalAlignment="Left" Margin="49,23,0,0"/>
+                    <Ellipse Fill="#86F5E7" Width="76" Height="76" HorizontalAlignment="Right" Margin="0,-22,0,0"/>
+                    <Canvas x:Name="Slices" Width="216" Height="64"/>
+                    <Grid Margin="17,9" CornerRadius="6" Background="#35FFFFFF" BorderThickness="1" BorderBrush="#A0FFFFFF">
+                        <StackPanel Orientation="Horizontal" Spacing="3" Margin="7,5" VerticalAlignment="Top">
+                            <Ellipse Fill="#505B81" Width="3" Height="3"/>
+                            <Ellipse Fill="#9BA4C2" Width="3" Height="3"/>
+                            <Ellipse Fill="#B3BCD4" Width="3" Height="3"/>
+                        </StackPanel>
+                        <FontIcon Glyph="&#xE7FC;" FontSize="13" Foreground="#46476E" HorizontalAlignment="Left" Margin="7,8,0,0"/>
+                        <Grid Margin="27,13,0,0" CornerRadius="4,0,0,0" Background="#4BFFFFFF">
+                            <StackPanel Margin="9,6" Spacing="4">
+                                <Border Height="3" Width="43" Background="#444B74" CornerRadius="2" HorizontalAlignment="Left"/>
+                                <Border Height="2" Background="#697497" CornerRadius="1"/>
+                                <Border Height="5" Width="25" Background="#6676CE" CornerRadius="2" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                            <Border x:Name="ThemeInk" Background="#DDE6FF" Height="2" CornerRadius="1" Margin="62,0,9,0"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                    <TextBlock x:Name="CurrentLabel" FontSize="13"/>
+                    <FontIcon Glyph="&#xE8AB;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </StackPanel>
+            </StackPanel>
+        </Button>
+    </StackPanel>
+</UserControl>

@@ -31,101 +31,6 @@
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
-        <DataTemplate x:Key="ThemePreview">
-            <StackPanel Spacing="4">
-                <Border CornerRadius="8" Background="{Binding Wallpaper}" Height="88" Width="144"
-                        BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
-                    <Grid Margin="17,13" Background="{Binding Frame}" CornerRadius="5" RowDefinitions="15,*">
-                        <StackPanel Orientation="Horizontal" Spacing="3" Margin="6,0">
-                            <Ellipse Width="4" Height="4" Fill="{Binding Ink}"/>
-                            <Ellipse Width="4" Height="4" Fill="{Binding Ink}" Opacity=".55"/>
-                            <Ellipse Width="4" Height="4" Fill="{Binding Ink}" Opacity=".3"/>
-                        </StackPanel>
-                        <Grid Grid.Row="1" ColumnDefinitions="24,*">
-                            <FontIcon FontSize="12" Glyph="&#xE7FC;" Foreground="{Binding Ink}" VerticalAlignment="Top" Margin="0,4,0,0"/>
-                            <StackPanel Grid.Column="1" CornerRadius="4,0,0,0" Background="{Binding Surface}" Padding="9" Spacing="5">
-                                <Border Background="{Binding Ink}" Height="4" Width="32" HorizontalAlignment="Left" CornerRadius="2"/>
-                                <Border Background="{Binding Ink}" Height="3" Opacity=".32" CornerRadius="2"/>
-                                <Border Background="{ThemeResource AccentFillColorDefaultBrush}" Height="6" Width="21" CornerRadius="2" HorizontalAlignment="Left"/>
-                            </StackPanel>
-                        </Grid>
-                    </Grid>
-                </Border>
-                <TextBlock Text="{Binding Name}" HorizontalAlignment="Center"/>
-            </StackPanel>
-        </DataTemplate>
-        <Style x:Key="PreviewItem" TargetType="GridViewItem">
-            <Setter Property="Margin" Value="3,0"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GridViewItem">
-                        <Border x:Name="Frame" CornerRadius="11"
-                                Padding="5" Background="Transparent">
-                            <VisualStateManager.VisualStateGroups>
-                                <VisualStateGroup x:Name="CommonStates">
-                                    <VisualState x:Name="Normal"/>
-                                    <VisualState x:Name="PointerOver">
-                                        <VisualState.Setters>
-                                            <Setter Target="Frame.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                    <VisualState x:Name="Pressed"/>
-                                    <VisualState x:Name="Selected">
-                                        <VisualState.Setters>
-                                            <Setter Target="Frame.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                    <VisualState x:Name="PointerOverSelected">
-                                        <VisualState.Setters>
-                                            <Setter Target="Frame.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                    <VisualState x:Name="PressedSelected">
-                                        <VisualState.Setters>
-                                            <Setter Target="Frame.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}"/>
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                </VisualStateGroup>
-                            </VisualStateManager.VisualStateGroups>
-                            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <DataTemplate x:Key="MaterialPreview">
-            <StackPanel Spacing="4">
-                <Grid Width="144" Height="88" CornerRadius="8" BorderThickness="1"
-                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
-                    <Grid.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#83C9F9" Offset="0"/>
-                            <GradientStop Color="#7772D8" Offset=".6"/>
-                            <GradientStop Color="#363A85" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Grid.Background>
-                    <Ellipse Fill="#FFAFB9" Width="82" Height="82" HorizontalAlignment="Left" Margin="-12,31,0,0"/>
-                    <Ellipse Fill="#91F1E3" Width="62" Height="62" HorizontalAlignment="Right" Margin="0,-26,-4,0"/>
-                    <Grid Margin="16,12" Background="{Binding Glass}" CornerRadius="6" BorderThickness="1"
-                          BorderBrush="#BBFFFFFF" RowDefinitions="17,*">
-                        <StackPanel Orientation="Horizontal" Spacing="3" Margin="7,0">
-                            <Ellipse Width="4" Height="4" Fill="#533F70"/>
-                            <Ellipse Width="4" Height="4" Fill="#80533F70"/>
-                            <Ellipse Width="4" Height="4" Fill="#45533F70"/>
-                        </StackPanel>
-                        <Grid Grid.Row="1" ColumnDefinitions="24,*">
-                            <FontIcon Glyph="&#xE7FC;" FontSize="12" Foreground="#46476E" VerticalAlignment="Top" Margin="0,5,0,0"/>
-                            <StackPanel Grid.Column="1" Background="#9FFFFFFF" CornerRadius="5,0,0,0" Padding="9" Spacing="5">
-                                <Border Background="#454569" Height="4" Width="34" HorizontalAlignment="Left" CornerRadius="2"/>
-                                <Border Background="#70454569" Height="3" CornerRadius="2"/>
-                                <Border Background="#6472BB" Height="6" Width="22" HorizontalAlignment="Left" CornerRadius="3"/>
-                            </StackPanel>
-                        </Grid>
-                    </Grid>
-                </Grid>
-                <TextBlock Text="{Binding Name}" HorizontalAlignment="Center"/>
-            </StackPanel>
-        </DataTemplate>
     </UserControl.Resources>
     <ScrollViewer HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch">
         <StackPanel Padding="0,0,16,24" Spacing="12">
@@ -134,17 +39,14 @@
             <TextBlock Text="外观与窗口" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
             <StackPanel Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12">
-                <Grid x:Name="ThemeRow" Padding="16,8,8,8" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <Grid x:Name="ThemeRow" Padding="16,10" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                     <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                         <FontIcon Glyph="&#xE790;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                         <TextBlock Text="应用主题" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <GridView x:Name="Themes" ItemContainerStyle="{StaticResource PreviewItem}" Grid.Column="1" SelectionMode="Single" IsMultiSelectCheckBoxEnabled="False"
-                              ItemTemplate="{StaticResource ThemePreview}" AutomationProperties.Name="应用主题"
-                              ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                    </GridView>
+                    <views:AppearancePicker x:Name="Themes" Grid.Column="1" HorizontalAlignment="Right"/>
                 </Grid>
-                <Grid x:Name="MaterialRow" Padding="16,8,8,8" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                <Grid x:Name="MaterialRow" Padding="16,10" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                       BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                     <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                         <FontIcon Glyph="&#xE91B;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
@@ -153,10 +55,7 @@
                             <TextBlock x:Name="MaterialHint" Visibility="Collapsed" Style="{StaticResource StorageHint}"/>
                         </StackPanel>
                     </StackPanel>
-                    <GridView x:Name="Materials" Grid.Column="1" ItemContainerStyle="{StaticResource PreviewItem}"
-                              SelectionMode="Single" IsMultiSelectCheckBoxEnabled="False"
-                              ItemTemplate="{StaticResource MaterialPreview}" AutomationProperties.Name="窗口材质"
-                              ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"/>
+                    <views:AppearancePicker x:Name="Materials" Grid.Column="1" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid ColumnDefinitions="24,*,Auto" Padding="16,10" ColumnSpacing="14" BorderThickness="0,1,0,0"
                       BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">

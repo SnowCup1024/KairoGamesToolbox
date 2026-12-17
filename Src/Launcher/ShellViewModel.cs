@@ -51,7 +51,7 @@ public sealed class ShellViewModel : ObservableObject
     {
         Bounds = null;
         SetProperty(ref theme, ElementTheme.Default, nameof(Theme));
-        SetProperty(ref backdrop, "Acrylic", nameof(Backdrop));
+        SetProperty(ref backdrop, "Recommended", nameof(Backdrop));
         SetProperty(ref rememberWindow, true, nameof(RememberWindow));
         Save();
     }

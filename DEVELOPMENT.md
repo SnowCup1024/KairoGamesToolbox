@@ -1,6 +1,6 @@
 # 开罗游戏工具箱开发指南
 
-本文记录 v2.0 的技术方案和工程约定。Beta 1 已建立 Core、Launcher 和打包脚本，当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.1_UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
+本文记录 v2.0 的技术方案和工程约定。Beta 1 已建立 Core、Launcher 和打包脚本，当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.2_UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
 
 产品使用说明见根目录 `README.md`。Agent 的工作边界、检查原则、升版时机和交付权限见 [AGENTS.md](AGENTS.md)。
 
@@ -77,7 +77,7 @@ Version.props        产品数字版本和发布通道
 
 - 以 Steam AppID 识别游戏。名称、别名和拼音用于展示与搜索，不参与身份判断。发售日期使用 `YYYY-MM-DD`，只有模糊档期时留空。
 - 当前界面固定使用简体中文，不维护其他语言的界面文案和日志副本，不提供语言或启动状态选择。主题支持跟随系统、浅色和深色。跨页面复用的文案集中管理，布局适应不同窗口宽度。
-- 设置按功能分组使用卡片。外观与窗口设置保存到应用数据目录的 `Settings/appearance.json`。文件采用 UTF-8、两空格缩进和区分大小写的 camelCase 字段名。`theme` 取 Default、Light 或 Dark，`backdrop` 取 Acrylic（默认毛玻璃）、Mica 或 Solid。毛玻璃不可用时尝试云母，云母不可用时使用纯色。`rememberWindow` 默认开启。`bounds` 为普通窗口的像素坐标和尺寸（x、y、width、height），关闭记忆或重置后为 null，下次居中启动。游戏库、Steam、更新暂为分组预览。恢复默认设置需确认，仅重置主题、窗口材质、窗口记忆和位置。
+- 设置按功能分组使用卡片。外观与窗口设置保存到应用数据目录的 `Settings/appearance.json`。文件采用 UTF-8、两空格缩进和区分大小写的 camelCase 字段名。`theme` 取 Default、Light 或 Dark，`backdrop` 取 Recommended（默认）、Solid、Mica 或 Acrylic。推荐搭配按 [Windows 材质指南](https://learn.microsoft.com/windows/apps/design/signature-experiences/materials) 将主窗口设为云母，菜单沿用 WinUI 的亚克力。手动选择亚克力但系统不支持时尝试云母，云母不可用时使用纯色。`rememberWindow` 默认开启。`bounds` 为普通窗口的像素坐标和尺寸（x、y、width、height），关闭记忆或重置后为 null，下次居中启动。游戏库、Steam、更新暂为分组预览。恢复默认设置需确认，仅重置主题、窗口材质、窗口记忆和位置。
 - Beta 2.4 首次初始化在读取设置前清空应用数据根目录内的所有旧内容，不跟随目录链接。成功后写入当前用户注册表 `HKCU\Software\KairoGamesToolbox` 的 `StorageInitialized`。此标记跨版本保留，禁止随日常升版、偏好重置或缓存清理删除。
 - `Cache/Catalog/games.json` 用于离线目录。`Cache/Covers` 按 AppID 和 URL 摘要保存封面。新图解码并写入成功后才删除同一游戏的旧图。手动清理只影响封面内存和磁盘缓存。
 - 设置、手动添加的游戏记录和封面缓存存放在 `%LocalAppData%\KairoGamesToolbox`。Steam API Key 使用 Windows 当前用户凭据保护机制加密，不写入日志。
@@ -92,17 +92,18 @@ Version.props        产品数字版本和发布通道
 | --- | --- | --- | --- |
 | 2.0.1 | true | v2.0 Beta 1.3（第 3 轮） | v2.0-Beta-1 |
 | 2.0.2 | true | v2.0 Beta 2.1（第 1 轮） | v2.0-Beta-2 |
-| 2.0.3 | false | v2.0 Release | v2.0-Release |
+| 2.0.3 | true | v2.0 Beta 3.1（第 1 轮） | v2.0-Beta-3 |
+| 2.0.4 | false | v2.0 Release | v2.0-Release |
 
 每轮 Beta 功能交付将 `Version.props` 的 `ToolboxRound` 与更新记录中的轮次同步。换新 Beta 时从 1 开始。轮次写入 Windows 文件版本的第四段，例如 `2.0.1.3`。同一 Beta 共用打包路径，比较构建先后时按文件版本的数字分段比较。
 
-Beta 标题栏在应用名称后显示含轮次的版本，正式版标题栏只显示应用名称。关于页点击版本可切换显示三段内部版本。表中正式版仅演示在 Beta 2 后转正的情况，正式版占用下一个内部序号，对外省略第三段和轮次。
+Beta 标题栏在应用名称后显示含轮次的版本，正式版标题栏只显示应用名称。关于页点击版本可切换显示三段内部版本。表中正式版仅演示在 Beta 3 后转正的情况，正式版占用下一个内部序号，对外省略第三段和轮次。
 
 ## 构建与发布
 
 在仓库根目录运行 `pwsh -NoProfile -File Scripts/BuildRelease.ps1` 生成当前版本的 EXE 和 ZIP。已有适用的 Release 还原结果时可传入 `-NoRestore`。脚本只负责本地打包。
 
-1. **确定版本与说明。** 从 `Version.props` 读取数字版本和通道，统一生成展示文字与文件名中的版本。[Beta 1](Docs/UpdateHistory/v2.0_UpdateHistory.txt) 和 [Beta 2](Docs/UpdateHistory/v2.1_UpdateHistory.txt) 分文件记录，文件和关于页均按时间倒序排列。新轮次插在对应版本标题下方，新版本放在文件顶部。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)，当前应用内显示简体中文原文。
+1. **确定版本与说明。** 从 `Version.props` 读取数字版本和通道，统一生成展示文字与文件名中的版本。[Beta 1](Docs/UpdateHistory/v2.0_UpdateHistory.txt)、[Beta 2](Docs/UpdateHistory/v2.1_UpdateHistory.txt) 和 [Beta 3](Docs/UpdateHistory/v2.2_UpdateHistory.txt) 分文件记录，文件和关于页均按时间倒序排列。新轮次插在对应版本标题下方，新版本放在文件顶部。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)，当前应用内显示简体中文原文。
    关于页按文件顺序显示。时间统一使用北京时间（UTC+8），取该轮首次打包前写入更新记录的时刻，重打包不变。第 1 至 5 轮按对应 Git 提交时间补录。轮次标题写作 `第 3 轮（2026-12-16 22:24:58）`，每条变化以 `- ` 开头。
 2. **生成程序。** 以 Launcher 为发布入口，使用 `Release` 配置和 `win-x64` 运行时。采用非 MSIX 部署，.NET 与 Windows App SDK 均自包含。启用单文件压缩和原生依赖自解压。编译与发布阶段使用一致的单文件属性，避免复用配置不匹配的中间产物。
 3. **生成压缩包。** 从发布目录取出 `KairosoftGameToolbox.exe`，直接放在 ZIP 根目录。EXE 名称固定，版本和平台写入 ZIP 文件名。同版本重新打包时覆盖对应产物。

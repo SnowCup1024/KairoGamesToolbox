@@ -27,6 +27,7 @@
   <ItemGroup>
     <EmbeddedResource Include="../../Docs/UpdateHistory/v2.0_UpdateHistory.txt" LogicalName="History.txt" />
     <EmbeddedResource Include="../../Docs/UpdateHistory/v2.1_UpdateHistory.txt" LogicalName="HistoryBeta2.txt" />
+    <EmbeddedResource Include="../../Docs/UpdateHistory/v2.2_UpdateHistory.txt" LogicalName="HistoryBeta3.txt" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="License.txt" />
     <EmbeddedResource Include="Resources/AppIcon.png" LogicalName="AppIcon.png" />
     <ProjectReference Include="../Core/Core.csproj" />

@@ -41,6 +41,10 @@ public sealed partial class MainWindow : Window
         LibraryItem.Content = ShellText.Library;
         var libraryPage = new Views.LibraryPage(library, covers);
         Library.Content = libraryPage;
+        var monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        monitor.Tick += async (_, _) => await library.ScanAsync(false);
+        monitor.Start();
+        Closed += (_, _) => monitor.Stop();
         SettingsItem.Content = ShellText.Settings;
         void UpdatePaneToggle()
         {
@@ -65,7 +69,7 @@ public sealed partial class MainWindow : Window
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
             var showAbout = ReferenceEquals(args.SelectedItem, AboutItem);
             if (showAbout) AboutHost.Content ??= new Views.AboutPage();
-            if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model, covers, DefaultBounds);
+            if (showSettings) SettingsHost.Content ??= new Views.SettingsPage(Model, covers, DefaultBounds, library);
             PageBody.MaxWidth = showSettings ? 1080 : showAbout ? 1286 : double.PositiveInfinity;
             PageBody.BorderThickness = showAbout || showSettings ? new Thickness(1, 0, 1, 0) : new Thickness(0);
             if (showAbout || showSettings) Heading.Text = showAbout ? ShellText.About : ShellText.Settings;

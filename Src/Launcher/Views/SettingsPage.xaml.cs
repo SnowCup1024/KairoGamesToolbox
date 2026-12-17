@@ -16,7 +16,7 @@ public sealed partial class SettingsPage : UserControl
 
     private readonly Func<WindowBounds> defaultBounds;
 
-    public SettingsPage(ShellViewModel model, CoverService covers, Func<WindowBounds> defaultBounds)
+    public SettingsPage(ShellViewModel model, CoverService covers, Func<WindowBounds> defaultBounds, ViewModels.LibraryViewModel library)
     {
         Model = model;
         this.covers = covers;
@@ -38,9 +38,20 @@ public sealed partial class SettingsPage : UserControl
         Storage.Configure("存储与缓存", "\uEDA2", false);
         Storage.Opening += StorageExpanding;
 
-        AddGroup("游戏库", "\uE7FC", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
-        AddGroup("Steam", "\uE839", "Steam 安装路径", "Steam 账号识别", "Steam Web API Key", "重新扫描游戏库");
-        AddGroup("更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
+        AddGroup(Groups, "游戏库", "\uE7FC", "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
+        SteamSection.Configure("Steam", "\uE839", false);
+        void RefreshSteam()
+        {
+            var steam = library.Steam;
+            SteamPath.Text = steam.PathLabel;
+            SteamAccount.Text = steam.AccountLabel;
+            SteamSync.Text = steam.Connected ? steam.Status : "";
+            Scan.IsEnabled = !steam.Scanning;
+        }
+        RefreshSteam();
+        library.Steam.PropertyChanged += (_, _) => RefreshSteam();
+        Scan.Click += async (_, _) => await library.ScanAsync();
+        AddGroup(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
 
     }
 
@@ -182,14 +193,14 @@ public sealed partial class SettingsPage : UserControl
         if (!Model.SaveFailed) Notify("已恢复默认设置。");
     }
 
-    private void AddGroup(string name, string glyph, params string[] items)
+    private static void AddGroup(StackPanel target, string name, string glyph, params string[] items)
     {
         var list = new StackPanel { Spacing = 12, Margin = new Thickness(38, 0, 0, 0) };
         foreach (var item in items) list.Children.Add(new TextBlock { Text = item, Opacity = .72 });
         var section = new SettingsSection { Body = list };
         list.Padding = new Thickness(0, 12, 0, 12);
         section.Configure(name, glyph, true);
-        Groups.Children.Add(section);
+        target.Children.Add(section);
     }
 
 }

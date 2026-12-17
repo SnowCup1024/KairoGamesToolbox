@@ -27,8 +27,47 @@
                         </HyperlinkButton>
                     </StackPanel>
                 </Grid>
+                <Grid x:Name="Stats" ColumnDefinitions="*,*,Auto" ColumnSpacing="14" Padding="14,12"
+                      Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="10" Visibility="Collapsed">
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="近两周" Opacity=".7" FontSize="12"/>
+                        <TextBlock Text="{Binding Recent}" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="5">
+                        <TextBlock Text="总时长" Opacity=".7" FontSize="12"/>
+                        <TextBlock Text="{Binding Total}" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="5">
+                        <TextBlock Text="最近游玩" Opacity=".7" FontSize="12"/>
+                        <TextBlock Text="{Binding Last}" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Grid>
                 <TextBlock Text="{Binding Description}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
             </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="Tile">
+            <Button Click="ShowDetails" Padding="0" CornerRadius="10" BorderThickness="0"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    ToolTipService.ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
+                <Grid RowDefinitions="*,60" CornerRadius="10">
+                    <Grid Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                        <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                        <Image Stretch="UniformToFill" Loaded="CoverLoaded" DataContextChanged="CoverChanged"/>
+                        <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" CornerRadius="4"
+                                Background="#D5202331" Padding="7,3" Margin="8"
+                                Visibility="Collapsed" DataContextChanged="BadgeChanged">
+                            <TextBlock Text="即将推出" FontSize="12" Foreground="White"/>
+                        </Border>
+                    </Grid>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="12,0" Spacing="3">
+                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Subtitle}" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Grid>
+            </Button>
         </DataTemplate>
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,20,*">
@@ -52,7 +91,8 @@
                     </StackPanel>
                     <Button.Flyout>
                         <MenuFlyout>
-                            <RadioMenuFlyoutItem Text="最新发售" Tag="0" IsChecked="True" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem x:Name="DefaultSort" Text="默认排序" Tag="-1" IsChecked="True" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem x:Name="ReleaseSort" Text="最新发售" Tag="0" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="最早发售" Tag="1" Click="SortClicked"/>
                             <MenuFlyoutSeparator/>
                             <RadioMenuFlyoutItem Text="拼音 A–Z" Tag="2" Click="SortClicked"/>
@@ -63,7 +103,7 @@
                     </Button.Flyout>
                 </Button>
                 <Button x:Name="Refresh" CornerRadius="9" Grid.Column="2" Width="36" Height="36" Padding="0"
-                        ToolTipService.ToolTip="刷新游戏目录" AutomationProperties.Name="刷新游戏目录">
+                        ToolTipService.ToolTip="刷新游戏库" AutomationProperties.Name="刷新游戏库">
                     <FontIcon Glyph="&#xE72C;" FontSize="16"/>
                 </Button>
             </Grid>
@@ -71,38 +111,44 @@
         <ProgressBar x:Name="Progress" Grid.Row="1" Height="2" VerticalAlignment="Center"/>
         <ScrollViewer x:Name="Scroller" Grid.Row="2" HorizontalContentAlignment="Stretch"
                       HorizontalScrollMode="Disabled" Margin="0,0,-16,0">
-            <ItemsRepeater x:Name="Games" SizeChanged="ResizeGrid" Margin="0,0,16,0">
-                <ItemsRepeater.Layout>
-                    <UniformGridLayout x:Name="Tiles" MinItemWidth="130" MinItemHeight="249"
-                        MinColumnSpacing="16" MinRowSpacing="20" ItemsStretch="Fill" ItemsJustification="Start"/>
-                </ItemsRepeater.Layout>
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate>
-                        <Button Click="ShowDetails" Padding="0" CornerRadius="10" BorderThickness="0"
-                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                ToolTipService.ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
-                            <Grid RowDefinitions="*,60" CornerRadius="10">
-                                <Grid Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                                    <FontIcon Glyph="&#xE7FC;" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                                    <Image Stretch="UniformToFill" Loaded="CoverLoaded" DataContextChanged="CoverChanged"/>
-                                    <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" CornerRadius="4"
-                                            Background="#D5202331" Padding="7,3" Margin="8"
-                                            Visibility="Collapsed" DataContextChanged="BadgeChanged">
-                                        <TextBlock Text="即将推出" FontSize="12" Foreground="White"/>
-                                    </Border>
-                                </Grid>
-                                <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="12,0" Spacing="3">
-                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding DateLabel}" Style="{ThemeResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-            </ItemsRepeater>
+            <StackPanel Margin="0,0,16,0" Spacing="24">
+                <StackPanel x:Name="InstalledGroup" Spacing="12" Visibility="Collapsed">
+                    <Grid x:Name="InstalledHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                        <TextBlock Text="已安装" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Bold"/>
+                        <Border Grid.Column="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                    </Grid>
+                    <ItemsRepeater x:Name="Installed" SizeChanged="ResizeGrid" ItemTemplate="{StaticResource Tile}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinItemWidth="130" MinItemHeight="249" MinColumnSpacing="16"
+                                               MinRowSpacing="20" ItemsStretch="Fill" ItemsJustification="Start"/>
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+                </StackPanel>
+                <StackPanel x:Name="OwnedGroup" Spacing="12" Visibility="Collapsed">
+                    <Grid x:Name="OwnedHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                        <TextBlock Text="未安装" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Bold"/>
+                        <Border Grid.Column="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                    </Grid>
+                    <ItemsRepeater x:Name="Owned" SizeChanged="ResizeGrid" ItemTemplate="{StaticResource Tile}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinItemWidth="130" MinItemHeight="249" MinColumnSpacing="16"
+                                               MinRowSpacing="20" ItemsStretch="Fill" ItemsJustification="Start"/>
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+                </StackPanel>
+                <StackPanel x:Name="GamesGroup" Spacing="12" Visibility="Collapsed">
+                    <Grid x:Name="GamesHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                        <TextBlock Text="未拥有" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Bold"/>
+                        <Border Grid.Column="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                    </Grid>
+                    <ItemsRepeater x:Name="Games" SizeChanged="ResizeGrid" ItemTemplate="{StaticResource Tile}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinItemWidth="130" MinItemHeight="249" MinColumnSpacing="16"
+                                               MinRowSpacing="20" ItemsStretch="Fill" ItemsJustification="Start"/>
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+                </StackPanel>
+            </StackPanel>
         </ScrollViewer>
         <StackPanel x:Name="Empty" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
             <FontIcon Glyph="&#xE721;" FontSize="32" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>

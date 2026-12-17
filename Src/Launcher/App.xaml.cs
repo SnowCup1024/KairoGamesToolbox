@@ -11,12 +11,16 @@ public partial class App : Application
 
     public App()
     {
+        if (Environment.GetCommandLineArgs() is [_, Services.SteamClient.Worker])
+            Environment.Exit(Services.SteamClient.RunWorker());
+
         CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("zh-CN");
         InitializeComponent();
         services = new ServiceCollection()
             .AddSingleton<SettingsStore>()
             .AddSingleton<ShellViewModel>()
             .AddSingleton<Core.Games.CatalogService>()
+            .AddSingleton<ViewModels.SteamLibrary>()
             .AddSingleton<ViewModels.LibraryViewModel>()
             .AddSingleton<Services.CoverService>()
             .AddSingleton<MainWindow>()

@@ -11,6 +11,8 @@ public sealed partial class LibraryPage : UserControl
 {
     private readonly LibraryViewModel model;
     private readonly CoverService covers;
+    private LibraryTile[]? rendered;
+    private ContentDialog? details;
 
     public LibraryPage(LibraryViewModel model, CoverService covers)
     {
@@ -21,7 +23,12 @@ public sealed partial class LibraryPage : UserControl
         Refresh.Click += async (_, _) => await model.RefreshAsync(default);
         model.PropertyChanged += (_, _) => Render();
         model.CatalogLoaded += covers.UpdateCatalog;
-        covers.Cleared += () => Games.ItemsSource = null;
+        model.Steam.Updated += () => details?.Hide();
+        covers.Cleared += () =>
+        {
+            rendered = null;
+            Installed.ItemsSource = Owned.ItemsSource = Games.ItemsSource = null;
+        };
         Loaded += FirstLoad;
     }
 
@@ -33,9 +40,28 @@ public sealed partial class LibraryPage : UserControl
 
     public void Render()
     {
-        if (!ReferenceEquals(Games.ItemsSource, model.Visible))
+        if (!ReferenceEquals(rendered, model.Visible))
         {
-            Games.ItemsSource = model.Visible;
+            rendered = model.Visible;
+            void Section(string label, StackPanel group, ItemsRepeater repeater)
+            {
+                var rows = rendered.Where(t => t.Section == label).ToArray();
+                repeater.ItemsSource = rows;
+                group.Visibility = rows.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+            Section("已安装", InstalledGroup, Installed);
+            Section("未安装", OwnedGroup, Owned);
+            Section(model.Steam.Connected ? "未拥有" : "", GamesGroup, Games);
+            GamesHeader.Visibility = model.Steam.Connected ? Visibility.Visible : Visibility.Collapsed;
+            DefaultSort.Text = model.Steam.Connected ? "默认排序" : "最新发售";
+            ReleaseSort.Visibility = GamesHeader.Visibility;
+            if (!model.Steam.Connected && model.Sort == 0)
+            {
+                DefaultSort.IsChecked = true;
+                model.Sort = -1;
+                return;
+            }
+            if (model.Sort == -1) SortLabel.Text = model.Steam.Connected ? "默认排序" : "最新发售";
             Scroller.ChangeView(null, 0, null, true);
         }
         Progress.IsIndeterminate = model.Busy;
@@ -69,19 +95,20 @@ public sealed partial class LibraryPage : UserControl
     {
         var width = args.NewSize.Width;
         if (width <= 0 || width == args.PreviousSize.Width) return;
-        var gap = Tiles.MinColumnSpacing;
+        var tiles = (UniformGridLayout)((ItemsRepeater)sender).Layout;
+        var gap = tiles.MinColumnSpacing;
         // 大窗口同时增加列数和封面尺寸，小窗口保留约五列。
         var target = Math.Clamp(145 * Math.Sqrt(width / 760), 126, 280);
         var columns = Math.Max(1, (int)Math.Round((width + gap) / (target + gap)));
         // 用网格实宽决定列数。给 WinUI 的布局取整留余量，再让 Fill 均分剩余宽度。
         var tile = (width + gap) / columns - gap;
-        Tiles.MaximumRowsOrColumns = columns;
-        Tiles.MinItemWidth = Math.Max(1, Math.Floor(width / columns) - gap - 1);
-        Tiles.MinItemHeight = Math.Round(tile * 1.5) + 60;
+        tiles.MaximumRowsOrColumns = columns;
+        tiles.MinItemWidth = Math.Max(1, Math.Floor(width / columns) - gap - 1);
+        tiles.MinItemHeight = Math.Round(tile * 1.5) + 60;
     }
 
     private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args) =>
-        sender.Visibility = args.NewValue is Game { Release.ComingSoon: true } ? Visibility.Visible : Visibility.Collapsed;
+        sender.Visibility = args.NewValue is LibraryTile { Game.Release.ComingSoon: true } ? Visibility.Visible : Visibility.Collapsed;
 
     private void CoverLoaded(object sender, RoutedEventArgs args) => LoadCover((Image)sender);
 
@@ -93,20 +120,29 @@ public sealed partial class LibraryPage : UserControl
 
     private async void LoadCover(Image image)
     {
-        if (image.DataContext is not Game game) return;
+        var source = image.DataContext;
+        var game = (source as LibraryTile)?.Game ?? source as Game;
+        if (game == null) return;
         var request = covers.GetAsync(game);
         if (!request.IsCompleted && !Equals(image.Tag, game.CoverUrl)) image.Source = null;
         var cover = await request;
-        if (!ReferenceEquals(image.DataContext, game)) return;
+        if (!ReferenceEquals(image.DataContext, source)) return;
         image.Tag = game.CoverUrl;
         if (!ReferenceEquals(image.Source, cover)) image.Source = cover;
     }
 
     private async void ShowDetails(object sender, RoutedEventArgs args)
     {
-        if (sender is not Button { DataContext: Game game }) return;
+        if (sender is not Button { DataContext: LibraryTile tile }) return;
+        var game = tile.Game;
         var content = (FrameworkElement)((DataTemplate)Resources["GameDetails"]).LoadContent();
         content.DataContext = game;
+        if (tile.Section is "已安装" or "未安装")
+        {
+            var stats = (Grid)content.FindName("Stats");
+            stats.DataContext = tile;
+            stats.Visibility = Visibility.Visible;
+        }
         ((HyperlinkButton)content.FindName("Store")).NavigateUri =
             new Uri($"https://store.steampowered.com/app/{game.Appid}/");
         var dialog = new ContentDialog
@@ -114,6 +150,8 @@ public sealed partial class LibraryPage : UserControl
             XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = game.Title,
             CloseButtonText = "关闭", Content = content
         };
-        await dialog.ShowAsync();
+        details = dialog;
+        try { await dialog.ShowAsync(); }
+        finally { details = null; }
     }
 }

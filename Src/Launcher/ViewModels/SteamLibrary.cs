@@ -1,0 +1,113 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using KairosoftGameToolbox.Core.Games;
+using KairosoftGameToolbox.Services;
+using System.Text.Json;
+
+namespace KairosoftGameToolbox.ViewModels;
+
+public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime)
+{
+    public string Title => Game.Title;
+    public string Subtitle => Playtime?.Minutes is int minutes ? $"已玩 {Duration(minutes)}" : Game.DateLabel;
+    public string Total => Duration(Playtime?.Minutes);
+    public string Recent => Duration(Playtime?.Fortnight);
+    public string Last => Playtime?.LastPlayed?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—";
+    private static string Duration(int? minutes) => minutes switch
+    {
+        null => "—",
+        < 60 => $"{minutes} 分钟",
+        _ => $"{minutes / 60d:0.#} 小时"
+    };
+}
+
+public sealed class SteamLibrary : ObservableObject, IDisposable
+{
+    private SteamSession? session;
+    private CancellationTokenSource? pending;
+    private SteamSnapshot? snapshot;
+    private Dictionary<uint, SteamPlaytime> times = [];
+    private string status = "正在识别…";
+    public string Status => status;
+    public string PathLabel => session?.Root ?? "未检测到 Steam";
+    public string AccountLabel => snapshot == null ? status : $"{snapshot.Nickname}  ·  {snapshot.SteamId}";
+    public bool Connected => snapshot != null;
+    public bool Scanning => pending != null;
+    public event Action? Updated;
+
+    public LibraryTile Tile(Game game)
+    {
+        if (snapshot == null || !snapshot.Games.TryGetValue(game.Appid, out var info)) return new(game, "", null);
+        var section = !info.Owned ? "未拥有" : info.Installed ? "已安装" : "未安装";
+        return new(game, section, info.Owned ? times.GetValueOrDefault(game.Appid) : null);
+    }
+
+    public async Task ScanAsync(Game[] games, bool force)
+    {
+        var current = SteamSession.Current();
+        if (!force && current == session) return;
+        pending?.Cancel();
+        using var request = new CancellationTokenSource();
+        pending = request;
+        if (session != current)
+        {
+            var hadSnapshot = snapshot != null;
+            session = current;
+            snapshot = null;
+            times.Clear();
+            if (hadSnapshot) Updated?.Invoke();
+        }
+        status = "正在读取 Steam 游戏库…";
+        OnPropertyChanged(string.Empty);
+        SteamSnapshot? result = null;
+        Dictionary<uint, SteamPlaytime> records = [];
+        try
+        {
+            if (current.Account == 0 || current.Root == null)
+            {
+                status = current.Root == null ? "未检测到 Steam" : "请先启动并登录 Steam";
+                return;
+            }
+            var ids = games.Select(g => g.Appid).ToArray();
+            result = await SteamClient.QueryAsync(ids, request.Token);
+            request.Token.ThrowIfCancellationRequested();
+            if (result == null || result.SteamId != current.SteamId || SteamSession.Current() != current)
+            {
+                result = null;
+                status = "无法确认当前 Steam 授权，请登录后重新扫描";
+                return;
+            }
+            var owned = result.Games.Where(p => p.Value.Owned).Select(p => p.Key).ToHashSet();
+            records = await Task.Run(() => SteamPlaytime.Read(current.Root, current.Account, owned, request.Token), request.Token);
+            request.Token.ThrowIfCancellationRequested();
+            status = "已同步当前账号";
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException
+            or OperationCanceledException or JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            if (pending == request) status = result == null ? "Steam 查询失败，请重新扫描" : "未能读取游玩记录";
+        }
+        finally
+        {
+            if (pending == request)
+            {
+                pending = null;
+                if (current != SteamSession.Current())
+                {
+                    result = null;
+                    session = null;
+                    status = "Steam 会话已变化";
+                }
+                snapshot = result;
+                times = result == null ? [] : records;
+                OnPropertyChanged(string.Empty);
+                Updated?.Invoke();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        pending?.Cancel();
+        pending = null;
+    }
+}

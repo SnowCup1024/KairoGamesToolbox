@@ -4,19 +4,32 @@ using System.Text.Json;
 
 namespace KairosoftGameToolbox.ViewModels;
 
-public sealed class LibraryViewModel(CatalogService service) : ObservableObject
+public sealed class LibraryViewModel : ObservableObject
 {
+    private readonly CatalogService service;
+    public SteamLibrary Steam { get; }
+
+    public LibraryViewModel(CatalogService service, SteamLibrary steam)
+    {
+        this.service = service;
+        Steam = steam;
+        Steam.Updated += Filter;
+    }
+
+    public Task ScanAsync(bool force = true) =>
+        catalog == null ? Task.CompletedTask : Steam.ScanAsync(catalog.Games, force);
+
     public event Action<Game[]>? CatalogLoaded;
     private Catalog? catalog;
-    private Game[] visible = [];
+    private LibraryTile[] visible = [];
     private string query = "";
-    private int sort;
+    private int sort = -1;
     private string status = "正在读取游戏目录…";
     private bool busy;
     public bool Busy { get => busy; private set => SetProperty(ref busy, value); }
     public string Status { get => status; private set => SetProperty(ref status, value); }
     public bool Failed => catalog?.Sync.Status == "failed";
-    public Game[] Visible { get => visible; private set => SetProperty(ref visible, value); }
+    public LibraryTile[] Visible { get => visible; private set => SetProperty(ref visible, value); }
     public string Query { get => query; set { if (SetProperty(ref query, value)) Filter(); } }
     public int Sort { get => sort; set { if (SetProperty(ref sort, value)) Filter(); } }
 
@@ -35,7 +48,10 @@ public sealed class LibraryViewModel(CatalogService service) : ObservableObject
             5 => items.ThenByDescending(g => g.English, StringComparer.OrdinalIgnoreCase),
             _ => items.ThenByDescending(g => g.Release.Timestamp)
         };
-        Visible = ordered.ThenBy(g => g.Appid).ToArray();
+        var tiles = ordered.ThenBy(g => g.Appid).Select(Steam.Tile);
+        if (Sort == -1 && Steam.Connected)
+            tiles = tiles.OrderByDescending(t => t.Playtime?.LastPlayed);
+        Visible = tiles.ToArray();
     }
 
     public async Task RefreshAsync(CancellationToken token)
@@ -51,11 +67,14 @@ public sealed class LibraryViewModel(CatalogService service) : ObservableObject
                 CatalogLoaded?.Invoke(catalog.Games);
                 Filter();
             }
+            await ScanAsync();
             var (remote, cached) = await service.DownloadAsync(catalog, token);
             var changed = remote.UpdatedAt != catalog.UpdatedAt;
+            var idsChanged = !remote.Games.Select(g => g.Appid).ToHashSet().SetEquals(catalog.Games.Select(g => g.Appid));
             catalog = remote;
             CatalogLoaded?.Invoke(remote.Games);
-            if (changed) Filter();
+            if (idsChanged) await ScanAsync();
+            else if (changed) Filter();
             if (!cached) warning = "无法保存目录缓存，当前使用在线数据。";
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException

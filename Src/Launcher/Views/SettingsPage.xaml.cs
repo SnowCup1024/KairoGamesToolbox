@@ -63,9 +63,11 @@ public sealed partial class SettingsPage : UserControl
                 => "系统不支持亚克力，已自动降级。",
             "Recommended" or "Mica" when !Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported()
                 => "系统不支持云母，已使用纯色。",
-            _ => ""
+            "Recommended" => "主窗口使用云母，弹出菜单使用亚克力。",
+            "Mica" => "窗口底色随桌面壁纸轻微变化。",
+            "Solid" => "窗口使用不透明的纯色背景。",
+            _ => "透过窗口可以看到模糊的桌面背景。"
         };
-        MaterialHint.Visibility = MaterialHint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static void ArrangePreview(Grid row, AppearancePicker choices)

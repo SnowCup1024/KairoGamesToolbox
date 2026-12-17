@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ToolboxVersion>2.0.3</ToolboxVersion>
     <ToolboxIsBeta>true</ToolboxIsBeta>
-    <ToolboxRound>2</ToolboxRound>
+    <ToolboxRound>3</ToolboxRound>
     <Version>$(ToolboxVersion)</Version>
     <AssemblyVersion>$(ToolboxVersion)</AssemblyVersion>
     <FileVersion>$(ToolboxVersion)</FileVersion>

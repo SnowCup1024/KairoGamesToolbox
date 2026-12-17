@@ -15,7 +15,7 @@ public sealed partial class AppearancePicker : UserControl
     private string[] names = [];
     private bool isMaterial;
     private int selected;
-    private int manual = 1;
+    private int Manual => selected == 0 ? names.Length : selected;
     private Action<int>? choose;
 
     public AppearancePicker() => InitializeComponent();
@@ -30,8 +30,12 @@ public sealed partial class AppearancePicker : UserControl
         ToolTipService.SetToolTip(Automatic, hint);
 
         names = material ? ["纯色", "云母", "亚克力"] : ["浅色", "深色"];
-        if (material) ActualThemeChanged += (_, _) => UpdateScenes();
-        UpdateScenes();
+        AutoScene.Content = material ? MaterialScene(0) : ThemeScene(0);
+        if (material) ActualThemeChanged += (_, _) =>
+        {
+            AutoScene.Content = MaterialScene(0);
+            ManualScene.Content = MaterialScene(Manual);
+        };
     }
 
     private static Color Rgb(uint rgb, byte alpha = 255) =>
@@ -39,18 +43,17 @@ public sealed partial class AppearancePicker : UserControl
 
     private static SolidColorBrush Brush(uint rgb, byte alpha = 255) => new(Rgb(rgb, alpha));
 
-    private static WindowPreview ThemeScene(bool diagonal)
+    private static WindowPreview ThemeScene(int mode)
     {
-        // 每层用同一条分界线，偏移换算到各自的局部坐标。
-        LinearGradientBrush Split(uint light, uint dark, int x, int y)
+        // 只有跟随系统同时显示明暗两套配色。手动卡片始终展示完整的单一主题。
+        Brush Tone(uint light, uint dark, int x)
         {
-            double slope = diagonal ? .32 : 0;
-            var center = 72 - x + slope * (44 - y);
+            if (mode != 0) return Brush(mode == 2 ? dark : light);
             return new LinearGradientBrush
             {
                 MappingMode = BrushMappingMode.Absolute,
-                StartPoint = new Point(center - 1, -slope),
-                EndPoint = new Point(center + 1, slope),
+                StartPoint = new Point(71 - x, 0),
+                EndPoint = new Point(73 - x, 0),
                 GradientStops =
                 {
                     new GradientStop { Color = Rgb(light), Offset = .5 },
@@ -58,11 +61,11 @@ public sealed partial class AppearancePicker : UserControl
                 }
             };
         }
-        var ink = Brush(0x35425D);
-        return new(Split(0xB6DCFF, 0x54569E, 0, 0), Split(0xE1EBFA, 0x202538, 17, 13),
-            Split(0xFFFFFF, 0x353E57, 41, 29), ink,
-            Split(0x35425D, 0xF4F6FF, 50, 39), Split(0x35425D, 0xF4F6FF, 50, 48),
-            Brush(0x687DD6), Visibility.Collapsed, Visibility.Collapsed);
+        var ink = Brush(mode == 2 ? 0xF4F6FFu : 0x35425Du);
+        var text = Tone(0x35425D, 0xF4F6FF, 50);
+        return new(Tone(0xB6DCFF, 0x54569E, 0), Tone(0xE1EBFA, 0x202538, 17),
+            Tone(0xFFFFFF, 0x353E57, 41), ink, text, text,
+            Brush(mode == 2 ? 0xB2C2FFu : 0x687DD6u), Visibility.Collapsed, Visibility.Collapsed);
     }
 
     private WindowPreview MaterialScene(int mode)
@@ -95,24 +98,17 @@ public sealed partial class AppearancePicker : UserControl
             mode == 0 ? Visibility.Visible : Visibility.Collapsed);
     }
 
-    private void UpdateScenes()
-    {
-        AutoScene.Content = isMaterial ? MaterialScene(0) : ThemeScene(false);
-        ManualScene.Content = isMaterial ? MaterialScene(manual) : ThemeScene(true);
-    }
-
     private void ChooseAutomatic(object sender, RoutedEventArgs args) => choose?.Invoke(0);
 
-    private int Next => selected == 0 ? manual : selected % names.Length + 1;
+    private int Next => selected == 0 ? Manual : selected % names.Length + 1;
 
     private void CycleOption(object sender, RoutedEventArgs args) => choose?.Invoke(Next);
 
     public void Select(int index)
     {
         selected = index;
-        if (index > 0) manual = index;
-        if (isMaterial) ManualScene.Content = MaterialScene(manual);
-        CurrentLabel.Text = names[manual - 1];
+        ManualScene.Content = isMaterial ? MaterialScene(Manual) : ThemeScene(Manual);
+        CurrentLabel.Text = names[Manual - 1];
         var next = $"切换到{names[Next - 1]}";
         ToolTipService.SetToolTip(Cycle, next);
         AutomationProperties.SetName(Cycle, $"{CurrentLabel.Text}，{next}");

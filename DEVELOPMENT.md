@@ -59,7 +59,7 @@ Version.props        产品数字版本和发布通道
 
 游戏库是首页，展示完整目录。排序入口位于游戏库，默认按发售时间倒序。使用 TinyPinyin.Net 按需生成音节。搜索可混用连续音节的首字母、部分拼写和全拼。至少五个英文字母的全拼允许一次增删、替换或相邻换位。Steam 会话有效时，已安装、已拥有但未安装两组默认按最近游玩排序。没有 Steam 账号数据时保留未知状态，不推断为未拥有。
 
-Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客户端登录状态一致时使用本地接口。独立子进程按目录 AppID 查询授权和安装状态，不依赖第三方 Steam 组件。三区按当前授权划分，未授权的本地残留归入未拥有，不区分授权来源。会话失效或查询失败时显示完整目录，不推断拥有权。游玩统计只取当前账号 localconfig.vdf，卡片分行显示游戏时间、近两周时长和最近运行日期。全部缺失时提示未读取到时间数据，仅缺近期记录时提示近两周没有启动游戏。游戏库暂不使用 Web API 返回值。
+Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客户端登录状态一致时使用本地接口。独立子进程按目录 AppID 查询授权和安装状态，不依赖第三方 Steam 组件。三区按当前授权划分，未授权的本地残留归入未拥有。会话失效或查询失败时显示完整目录，不推断拥有权。授权清单、昵称和游玩统计优先使用已核对账号的 Web API 数据。未返回的游戏保留客户端授权，缺失的时间字段逐项回退至当前账号 localconfig.vdf，安装状态始终取本地。卡片分行显示游戏时间、近两周时长和最近运行日期。全部缺失时提示未读取到时间数据，仅缺近期记录时提示近两周没有启动游戏。
 
 所有游戏均可进入详情页。保留 Steam 集成和手动添加非 Steam 游戏的入口。同一游戏可关联不同安装目录，涉及文件的操作以选定目录为准。移除库记录只解除关联，保留游戏文件。
 
@@ -80,7 +80,9 @@ Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客�
 - Beta 2.4 首次初始化在读取设置前清空应用数据根目录内的所有旧内容，不跟随目录链接。成功后写入当前用户注册表 `HKCU\Software\KairoGamesToolbox` 的 `StorageInitialized`。此标记跨版本保留，禁止随日常升版、偏好重置或缓存清理删除。
 - Beta 在应用数据目录的 `Logs/Beta.log` 记录启动阶段、异常类型、错误码、调用栈及 XAML 解析消息。达到 1 MiB 后轮换，保留上一份 `Beta.previous.log`。只存本机，禁止写入账号、凭据和接口响应。原生进程直接终止时结合 Windows 应用程序事件排查。
 - `Cache/Catalog/games.json` 用于离线目录。`Cache/Covers` 按 AppID 和 URL 摘要保存封面。新图解码并写入成功后才删除同一游戏的旧图。手动清理只影响封面内存和磁盘缓存。
-- 设置、手动添加的游戏记录和封面缓存存放在 `%LocalAppData%\KairoGamesToolbox`。Steam Web API Key 在设置中手动确认或验证，使用 Windows DataProtectionProvider（LOCAL=user）加密，按 SteamID 存放于 Settings/steam-<SteamID>.bin。移除只删除本机副本。密钥只通过 HTTPS 请求头 x-webapi-key 发送到 api.steampowered.com，不跟随重定向，不写入 URL 或日志。验证使用 GetPlayerSummaries，无法据此判断密钥归属。GetOwnedGames 和 GetRecentlyPlayedGames 仅用于统计本次返回的字段，清单不可见时不推断为未拥有。
+- 设置、手动添加的游戏记录和封面缓存存放在 `%LocalAppData%\KairoGamesToolbox`。Steam Web API Key 在设置中手动确认或验证，使用 Windows DataProtectionProvider（LOCAL=user）加密，按 SteamID 存放于 Settings/steam-<SteamID>.bin。移除只删除本机副本。密钥只通过 HTTPS 请求头 x-webapi-key 发送到 api.steampowered.com，不跟随重定向，不写入 URL 或日志。
+- 新密钥或尚未绑定的密钥须在 WebView2 InPrivate 窗口登录 Steam。用户点击核对后，仅在 steamcommunity.com/dev/apikey 页内比较当前 SteamID 和密钥 SHA-256，返回匹配结果。页面结构变化或无法确认时回退本地。通过后将账号与密钥一起加密，后续同步检查绑定并用 GetPlayerSummaries 验证请求有效性。该接口本身不证明密钥归属。
+- GetOwnedGames 和 GetRecentlyPlayedGames 返回的资料只在内存中使用。家庭共享尝试通过未公开承诺个人密钥访问权限的 IFamilyGroupsService 查询。只有客户端授权、个人清单未列出、家庭库未排除且持有人均为其他账号时显示标记。不能用清单差集单独判断共享。
 - 整个工具箱只使用当前代码和数据格式。首次初始化仅清空应用数据目录，不读取或迁移旧数据。禁止引入旧版路径探测、字段别名、格式转换或兼容分支。
 - 维护文档使用中文。注释说明设计原因、边界条件和兼容取舍，避免逐行复述代码。
 
@@ -91,7 +93,7 @@ Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客�
 | 产品 | 阶段 | 轮次 | 内部及 Windows 版本 | 关于页 | GitHub 标签与文件名中的版本 |
 | --- | --- | --- | --- | --- | --- |
 | v2.0 | Beta 4 | 5 | 2.0.4.5 | v2.0 Beta 4.5 | v2.0-Beta-4 |
-| v2.0 | Beta 5 | 1 | 2.0.5.1 | v2.0 Beta 5.1 | v2.0-Beta-5 |
+| v2.0 | Beta 5 | 2 | 2.0.5.2 | v2.0 Beta 5.2 | v2.0-Beta-5 |
 | v2.0 | Release（假设 Beta 5 后转正） | 0 | 2.0.6.0 | v2.0 Release | v2.0-Release |
 | v2.1 | Beta 1 | 1 | 2.1.1.1 | v2.1 Beta 1.1 | v2.1-Beta-1 |
 

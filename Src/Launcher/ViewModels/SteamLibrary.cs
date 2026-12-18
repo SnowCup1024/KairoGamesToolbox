@@ -7,8 +7,9 @@ using KairosoftGameToolbox.Core;
 
 namespace KairosoftGameToolbox.ViewModels;
 
-public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime)
+public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime, bool Shared = false)
 {
+    public string? Badge => Game.Release.ComingSoon ? "即将推出" : Shared ? "来自 Steam 家庭共享" : null;
     public string Title => Game.Title;
     public bool ShowPlaytime => Section is "已安装" or "未安装";
     public string Subtitle
@@ -49,6 +50,14 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     private CancellationTokenSource? pending;
     private SteamSnapshot? snapshot;
     private Dictionary<uint, SteamPlaytime> times = [];
+    private readonly HashSet<ulong> disabledKeys = [];
+    public string? ApiStatus { get; private set; }
+    public void EnableKey(ulong id, bool enable)
+    {
+        if (enable) disabledKeys.Remove(id);
+        else disabledKeys.Add(id);
+    }
+
     private string status = "正在识别…";
     public string Status => status;
     public string PathLabel { get; private set; } = "未检测到 Steam";
@@ -84,7 +93,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     {
         if (snapshot == null || !snapshot.Games.TryGetValue(game.Appid, out var info)) return new(game, "", null);
         var section = !info.Owned ? "未拥有" : info.Installed ? "已安装" : "未安装";
-        return new(game, section, info.Owned ? times.GetValueOrDefault(game.Appid) : null);
+        return new(game, section, info.Owned ? times.GetValueOrDefault(game.Appid) : null, info.Shared);
     }
 
     public async Task ScanAsync(Game[] games, bool force)
@@ -101,10 +110,12 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
             session = current;
             snapshot = null;
             times.Clear();
+            ApiStatus = null;
             if (hadSnapshot) Updated?.Invoke();
         }
         status = "正在读取 Steam 游戏库…";
         OnPropertyChanged(string.Empty);
+        string? apiStatus = null;
         SteamSnapshot? result = null;
         Dictionary<uint, SteamPlaytime> records = [];
         try
@@ -123,10 +134,55 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 status = "无法确认当前 Steam 授权，请登录后重新扫描";
                 return;
             }
-            var owned = result.Games.Where(p => p.Value.Owned).Select(p => p.Key).ToHashSet();
-            records = await Task.Run(() => SteamPlaytime.Read(current.Root, current.Account, owned, request.Token), request.Token);
+            SteamWebApi.Data? web = null;
+            if (SteamWebApi.HasKey(current.SteamId))
+            {
+                apiStatus = "未通过归属验证，使用本地数据。";
+                if (!disabledKeys.Contains(current.SteamId))
+                {
+                    try
+                    {
+                        web = await SteamWebApi.LoadAsync(current.SteamId, request.Token);
+                        if (web != null) apiStatus = web.Summary;
+                    }
+                    catch (Exception)
+                    {
+                        request.Token.ThrowIfCancellationRequested();
+                        apiStatus = "Steam API 验证或连接失败，使用本地数据。";
+                    }
+                }
+            }
             request.Token.ThrowIfCancellationRequested();
+            if (web != null)
+            {
+                if (!string.IsNullOrWhiteSpace(web.Nickname)) result = result with { Nickname = web.Nickname };
+                foreach (var (id, game) in result.Games)
+                {
+                    // 个人清单不含全部临时授权。缺项不能推翻客户端已确认的可用许可。
+                    if (web.Owned.Contains(id)) result.Games[id] = game with { Owned = true };
+                    else if (game.Owned && web.Shared?.Contains(id) == true) result.Games[id] = game with { Shared = true };
+                }
+            }
+            var owned = result.Games.Where(p => p.Value.Owned).Select(p => p.Key).ToHashSet();
             status = "已同步当前账号";
+            try
+            {
+                records = await Task.Run(() => SteamPlaytime.Read(current.Root, current.Account, owned, request.Token), request.Token);
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                BetaLog.Write("读取本地游玩记录失败", e);
+                if (web == null) status = "未能读取游玩记录";
+            }
+            request.Token.ThrowIfCancellationRequested();
+            if (web != null)
+                foreach (var id in owned)
+                    if (web.Times.TryGetValue(id, out var online))
+                    {
+                        var local = records.GetValueOrDefault(id);
+                        records[id] = new(online.Minutes ?? local?.Minutes, online.Fortnight ?? local?.Fortnight,
+                            online.LastPlayed ?? local?.LastPlayed);
+                    }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException
             or OperationCanceledException or JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
@@ -146,6 +202,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                     PathLabel = DisplayPath(null);
                     status = "Steam 会话已变化";
                 }
+                ApiStatus = result == null ? null : apiStatus;
                 snapshot = result;
                 times = result == null ? [] : records;
                 OnPropertyChanged(string.Empty);

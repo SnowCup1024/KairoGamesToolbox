@@ -72,7 +72,7 @@
                     <Border VerticalAlignment="Top" HorizontalAlignment="Left" CornerRadius="5"
                             Background="#D5202331" Padding="7,3" Margin="8"
                             Visibility="Collapsed" DataContextChanged="BadgeChanged">
-                        <TextBlock Text="即将推出" FontSize="12" Foreground="White"/>
+                        <TextBlock Text="{Binding Badge}" FontSize="11" TextWrapping="Wrap" Foreground="White"/>
                     </Border>
                 </Grid>
             </Button>

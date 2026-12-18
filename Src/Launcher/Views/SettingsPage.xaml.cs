@@ -12,6 +12,7 @@ public sealed partial class SettingsPage : UserControl
 {
     public ShellViewModel Model { get; }
 
+    private readonly ViewModels.LibraryViewModel library;
     private readonly CoverService covers;
 
     private readonly Func<WindowBounds> defaultBounds;
@@ -19,6 +20,7 @@ public sealed partial class SettingsPage : UserControl
     public SettingsPage(ShellViewModel model, CoverService covers, Func<WindowBounds> defaultBounds, ViewModels.LibraryViewModel library)
     {
         Model = model;
+        this.library = library;
         this.covers = covers;
         this.defaultBounds = defaultBounds;
         InitializeComponent();
@@ -57,6 +59,8 @@ public sealed partial class SettingsPage : UserControl
                 ApiKey.Password = "";
                 KeyResult.Visibility = Visibility.Collapsed;
             }
+            KeyResult.Text = steam.ApiStatus ?? "";
+            KeyResult.Visibility = steam.ApiStatus == null ? Visibility.Collapsed : Visibility.Visible;
             UpdateKeyControls();
         }
         void InitializeSteam()
@@ -110,6 +114,8 @@ public sealed partial class SettingsPage : UserControl
         var input = ApiKey.Password.Trim();
         if (ApiKey.Password.Length > 0 && (input.Length != 32 || !input.All(char.IsAsciiHexDigit)))
         {
+            library.Steam.EnableKey(id, false);
+            await library.ScanAsync();
             Model.Notify("请输入 32 位十六进制密钥。", InfoBarSeverity.Warning);
             return;
         }
@@ -118,18 +124,23 @@ public sealed partial class SettingsPage : UserControl
         UpdateKeyControls();
         try
         {
-            var summary = await SteamWebApi.CheckAsync(id, input);
+            await SteamWebApi.CheckAsync(id, input, key => SteamKeyConfirmation.ShowAsync(XamlRoot, id, key));
             if (keyAccount != id || SteamSession.Current().SteamId != id) return;
             ApiKey.Password = "";
-            KeyResult.Text = summary;
-            KeyResult.Visibility = Visibility.Visible;
+            library.Steam.EnableKey(id, true);
+            await library.ScanAsync();
+            if (keyAccount != id || SteamSession.Current().SteamId != id) return;
             Model.Notify(input.Length == 0 ? "Steam 密钥验证通过。" : "Steam 密钥已验证并加密保存。");
         }
         catch (Exception ex)
         {
+            library.Steam.EnableKey(id, false);
+            await library.ScanAsync();
             // 仅显示固定提示，不把密钥、请求或响应写进诊断日志。
             Model.Notify(ex switch
             {
+                InvalidDataException => "密钥与当前账号不一致或无法确认归属，已切回本地数据。",
+                InvalidOperationException or TimeoutException => "无法完成 Steam 页面核对，请检查 WebView2 和网络连接。",
                 HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized }
                     => "Steam 拒绝了请求，请检查密钥是否有效。",
                 HttpRequestException or OperationCanceledException => "验证中断，请检查网络和当前 Steam 账号。",
@@ -144,15 +155,17 @@ public sealed partial class SettingsPage : UserControl
         }
     }
 
-    private void ForgetKey(object sender, RoutedEventArgs e)
+    private async void ForgetKey(object sender, RoutedEventArgs e)
     {
         if (checking || keyAccount is not ulong id) return;
         try
         {
             SteamWebApi.Remove(id);
+            library.Steam.EnableKey(id, false);
             ApiKey.Password = "";
             KeyResult.Visibility = Visibility.Collapsed;
             UpdateKeyControls();
+            await library.ScanAsync();
             Model.Notify("已移除此账号的本地密钥，Steam 上的密钥仍然有效。");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

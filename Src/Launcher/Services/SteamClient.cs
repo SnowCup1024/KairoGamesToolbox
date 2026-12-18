@@ -39,7 +39,7 @@ internal sealed record SteamSession(string? Root = null, int Pid = 0, uint Accou
     }
 }
 
-internal sealed record SteamGame(bool Owned, bool Installed);
+internal sealed record SteamGame(bool Owned, bool Installed, bool Shared = false);
 internal sealed record SteamSnapshot(ulong SteamId, string Nickname, Dictionary<uint, SteamGame> Games);
 
 // 原生接口限定 Windows x64，在同一 EXE 的独立进程里执行，避免客户端异常影响界面。

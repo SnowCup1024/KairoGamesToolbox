@@ -37,6 +37,9 @@ public static class LocalGames
 
     public static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
+    // 入口和持久化记录均使用规范化的绝对路径。盘符根和共享根都没有父目录。
+    public static bool IsRoot(string path) => Path.GetDirectoryName(path) is null;
+
     private static bool Includes(string root, string path) =>
         path.Equals(root, StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith(Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
@@ -73,6 +76,11 @@ public static class LocalGames
     public static LocalScan Scan(LocalRoot root, Game[] catalog, CancellationToken token)
     {
         var scan = new LocalScan(root);
+        if (IsRoot(root.Path))
+        {
+            scan.Warning = "根目录已跳过，请更改为具体文件夹";
+            return scan;
+        }
         var pending = new Stack<string>();
         pending.Push(root.Path);
         while (pending.TryPop(out var path))

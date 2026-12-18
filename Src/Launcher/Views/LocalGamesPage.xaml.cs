@@ -47,7 +47,7 @@ public sealed partial class LocalGamesPage : UserControl
             {
                 roots = LocalGames.Load();
                 ready = true;
-                library.SetLocalGames(roots.SelectMany(root => root.Games));
+                library.SetLocalGames(roots.Where(root => !LocalGames.IsRoot(root.Path)).SelectMany(root => root.Games));
             }
             if (roots.Length > 0) await ScanAsync(roots);
         });
@@ -106,7 +106,12 @@ public sealed partial class LocalGamesPage : UserControl
         var folder = await picker.PickSingleFolderAsync();
         if (folder == null || lifetime.IsCancellationRequested) return;
         var path = LocalGames.Normalize(folder.Path);
-        if (roots.Any(r => r != previous && LocalGames.Overlap(r.Path, path)))
+        if (LocalGames.IsRoot(path))
+        {
+            window.Model.Notify("不能添加磁盘或共享根目录，请选择具体的游戏文件夹。", InfoBarSeverity.Warning);
+            return;
+        }
+        if (roots.Any(r => r != previous && !LocalGames.IsRoot(r.Path) && LocalGames.Overlap(r.Path, path)))
         {
             window.Model.Notify("目录已添加，或与已有目录存在包含关系。", InfoBarSeverity.Warning);
             return;
@@ -266,7 +271,8 @@ public sealed partial class LocalGamesPage : UserControl
                 if (!await Windows.System.Launcher.LaunchFolderAsync(folder))
                     window.Model.Notify("无法打开目录。", InfoBarSeverity.Warning);
             });
-            Action("重新扫描", "\uE72C", () => ScanAsync([root]));
+            if (!LocalGames.IsRoot(root.Path))
+                Action("重新扫描", "\uE72C", () => ScanAsync([root]));
             Action("更改目录", "\uE70F", () => PickAsync(root));
             menu.Items.Add(new MenuFlyoutSeparator());
             Action("移除目录", "\uE74D", () => RemoveAsync(root));

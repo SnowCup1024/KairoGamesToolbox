@@ -38,11 +38,7 @@ public sealed partial class SettingsPage : UserControl
         ArrangePreview(ThemeRow, Themes);
         ArrangePreview(MaterialRow, Materials);
         Storage.Configure("存储与缓存", "\uEDA2", false);
-        Storage.Opening += () =>
-        {
-            FindName(nameof(StorageDetails));
-            UpdateUsage();
-        };
+        Storage.Opening += UpdateUsage;
 
         ConfigurePending(LibrarySection, "游戏库", null, "游戏封面显示方式", "启动时自动扫描");
         SteamSection.Configure("Steam", null, false);
@@ -63,18 +59,15 @@ public sealed partial class SettingsPage : UserControl
             KeyResult.Visibility = steam.ApiStatus == null ? Visibility.Collapsed : Visibility.Visible;
             UpdateKeyControls();
         }
-        void InitializeSteam()
-        {
-            FindName(nameof(SteamSectionDetails));
-            SteamSection.Opening -= InitializeSteam;
-            ApiKey.PasswordChanged += (_, _) => UpdateKeyControls();
-            Scan.Click += async (_, _) => await library.ScanAsync();
-            library.Steam.PropertyChanged += (_, _) => RefreshSteam();
-            RefreshSteam();
-        }
-        SteamSection.Opening += InitializeSteam;
+        ApiKey.PasswordChanged += (_, _) => UpdateKeyControls();
+        Scan.Click += async (_, _) => await library.ScanAsync();
+        library.Steam.PropertyChanged += (_, _) => RefreshSteam();
+        RefreshSteam();
         ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
-
+        LibrarySection.ExpandInitially();
+        SteamSection.ExpandInitially();
+        Updates.ExpandInitially();
+        Storage.ExpandInitially();
     }
 
     private ulong? keyAccount;
@@ -279,12 +272,8 @@ public sealed partial class SettingsPage : UserControl
     private static void ConfigurePending(SettingsSection section, string name, string? glyph, params string[] items)
     {
         section.Configure(name, glyph, true);
-        section.Opening += () =>
-        {
-            if (section.Body != null) return;
-            var list = new StackPanel { Spacing = 12, Margin = new Thickness(38, 0, 0, 0), Padding = new Thickness(0, 12, 0, 12) };
-            foreach (var item in items) list.Children.Add(new TextBlock { Text = item, Opacity = .72 });
-            section.Body = list;
-        };
+        var list = new StackPanel { Spacing = 12, Margin = new Thickness(38, 0, 0, 0), Padding = new Thickness(0, 12, 0, 12) };
+        foreach (var item in items) list.Children.Add(new TextBlock { Text = item, Opacity = .72 });
+        section.Body = list;
     }
 }

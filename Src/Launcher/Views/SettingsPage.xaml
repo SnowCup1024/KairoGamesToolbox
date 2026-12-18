@@ -90,7 +90,7 @@
                     </views:SettingsSection.HeaderIcon>
                     <views:SettingsSection.Body>
                         <Grid>
-                            <StackPanel x:Name="SteamSectionDetails" x:Load="False">
+                            <StackPanel>
                                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
                                     <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                                     <StackPanel Grid.Column="1" Spacing="3">
@@ -134,7 +134,7 @@
                 <views:SettingsSection x:Name="Storage">
                     <views:SettingsSection.Body>
                         <Grid>
-                            <StackPanel x:Name="StorageDetails" x:Load="False">
+                            <StackPanel>
                                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
                                     <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">

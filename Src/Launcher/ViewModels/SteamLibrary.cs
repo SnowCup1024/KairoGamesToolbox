@@ -219,7 +219,15 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 }
                 ApiStatus = result == null ? null : apiStatus;
                 snapshot = result;
-                if (result == null) inventory = null;
+                if (result == null)
+                {
+                    // 实时连接失败不影响同账号缓存，但不能跨会话或套用不完整的目录。
+                    if (session == null || current.Account == 0 || inventory?.SteamId != current.SteamId ||
+                        inventory.Games.Count != games.Length || games.Any(g => !inventory.Games.ContainsKey(g.Appid)))
+                        inventory = null;
+                    else
+                        status = "Steam 同步失败，正在显示缓存";
+                }
                 else if (inventory == null || inventory.Games.Count != result.Games.Count ||
                     inventory.Times.Count != records.Count ||
                     result.Games.Any(p => inventory.Games.GetValueOrDefault(p.Key) != p.Value) ||

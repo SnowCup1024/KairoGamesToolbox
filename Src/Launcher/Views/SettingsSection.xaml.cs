@@ -11,6 +11,16 @@ public sealed partial class SettingsSection : UserControl
     private bool open;
     private Storyboard? motion;
     public event Action? Opening;
+    public event Action<bool>? ExpansionChanged;
+
+    public void ExpandInitially()
+    {
+        open = true;
+        Opening?.Invoke();
+        AutomationProperties.SetItemStatus(HeaderButton, "已展开");
+        HeaderButton.CornerRadius = new CornerRadius(11, 11, 0, 0);
+        Finish();
+    }
 
     public SettingsSection()
     {
@@ -31,8 +41,33 @@ public sealed partial class SettingsSection : UserControl
         AutomationProperties.SetItemStatus(HeaderButton, "已收起");
     }
 
+    public void ConfigureDirectory(string path, string status, MenuFlyout menu)
+    {
+        Configure(path, "\uE8B7", false);
+        var grid = (Grid)HeaderButton.Content;
+        grid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
+        grid.ColumnDefinitions[2].Width = GridLength.Auto;
+        Label.TextWrapping = TextWrapping.Wrap;
+        Pending.Text = status;
+        Pending.Visibility = Visibility.Visible;
+        Pending.Margin = new Thickness(0, 0, 36, 0);
+        More.Flyout = menu;
+        More.Visibility = Visibility.Visible;
+    }
+
     private void ClipBody(object sender, SizeChangedEventArgs args) =>
         Mask.Rect = new Rect(0, 0, args.NewSize.Width, args.NewSize.Height);
+
+    private void Finish()
+    {
+        motion?.Stop();
+        motion = null;
+        if (!open) HeaderButton.CornerRadius = new CornerRadius(11);
+        Viewport.Height = open ? double.NaN : 0;
+        Viewport.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        Viewport.Opacity = open ? 1 : 0;
+        Arrow.Angle = open ? 180 : 0;
+    }
 
     private void Toggle(object sender, RoutedEventArgs args)
     {
@@ -42,6 +77,7 @@ public sealed partial class SettingsSection : UserControl
         var angle = Arrow.Angle;
         motion?.Stop();
         open = !open;
+        ExpansionChanged?.Invoke(open);
         if (open) Opening?.Invoke();
         AutomationProperties.SetItemStatus(HeaderButton, open ? "已展开" : "已收起");
         // 标题和内容相接时只保留上圆角，完全收起后再恢复下圆角。
@@ -50,17 +86,6 @@ public sealed partial class SettingsSection : UserControl
         Viewport.IsHitTestVisible = open;
         Panel.Measure(new Size(ActualWidth - 2, double.PositiveInfinity));
         var target = open ? Panel.DesiredSize.Height : 0;
-
-        void Finish()
-        {
-            motion?.Stop();
-            motion = null;
-            if (!open) HeaderButton.CornerRadius = new CornerRadius(11);
-            Viewport.Height = open ? double.NaN : 0;
-            Viewport.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            Viewport.Opacity = open ? 1 : 0;
-            Arrow.Angle = open ? 180 : 0;
-        }
 
         if (!new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
         {

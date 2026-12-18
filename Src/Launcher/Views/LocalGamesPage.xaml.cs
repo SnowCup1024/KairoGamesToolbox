@@ -14,6 +14,7 @@ public sealed partial class LocalGamesPage : UserControl
     private readonly CoverService covers;
     private readonly CancellationTokenSource lifetime = new();
     private readonly Dictionary<string, LocalScan> scans = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> collapsed = new(StringComparer.OrdinalIgnoreCase);
     private LocalRoot[] roots = [];
     private Game[] catalog = [];
     private bool busy;
@@ -240,6 +241,7 @@ public sealed partial class LocalGamesPage : UserControl
 
     private void Render()
     {
+        collapsed.IntersectWith(roots.Select(root => root.Path));
         var order = library.LocalOrder();
         Folders.Children.Clear();
         var installed = new List<LocalInstall>();
@@ -269,14 +271,16 @@ public sealed partial class LocalGamesPage : UserControl
             menu.Items.Add(new MenuFlyoutSeparator());
             Action("移除目录", "\uE74D", () => RemoveAsync(root));
 
-            var section = (StackPanel)((DataTemplate)Resources["DirectoryCard"]).LoadContent();
+            var section = new SettingsSection();
             var status = active.Length > 0 ? $"{active.Length} 个安装目录" : "未发现游戏";
             if (pending > 0) status = $"{pending} 个待添加";
             else if (scan.Issues.Count > 0) status = "扫描有异常";
-            ((TextBlock)section.FindName("DirectoryPath")).Text = root.Path;
-            ((TextBlock)section.FindName("DirectoryStatus")).Text = scan.Warning ?? status;
-            ((Button)section.FindName("DirectoryMenu")).Flyout = menu;
-            var body = (StackPanel)section.FindName("DirectoryBody");
+            section.ExpansionChanged += expanded =>
+            {
+                if (expanded) collapsed.Remove(root.Path);
+                else collapsed.Add(root.Path);
+            };
+            var body = new StackPanel { Spacing = 4, Padding = new Thickness(0, 6, 0, 6) };
             if (pending > 0)
             {
                 var review = new Button { Content = "选择要添加的游戏", CornerRadius = new CornerRadius(8) };
@@ -298,7 +302,12 @@ public sealed partial class LocalGamesPage : UserControl
             }
             foreach (var issue in scan.Issues)
                 body.Children.Add(new TextBlock { Text = $"{issue.Message} · {issue.Directory}", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 6) });
-            if (body.Children.Count == 0) body.Visibility = Visibility.Collapsed;
+            var empty = body.Children.Count == 0;
+            section.ConfigureDirectory(root.Path, empty ? "" : scan.Warning ?? status, menu);
+            if (empty)
+                body.Children.Add(new TextBlock { Text = scan.Warning ?? status, TextWrapping = TextWrapping.Wrap, Opacity = .72 });
+            section.Body = body;
+            if (!collapsed.Contains(root.Path)) section.ExpandInitially();
             Folders.Children.Add(section);
         }
         library.SetLocalGames(installed);

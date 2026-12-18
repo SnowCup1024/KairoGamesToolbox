@@ -2,7 +2,16 @@
 
 [下载 JSON](https://raw.githubusercontent.com/SnowCup1024/KairoGamesToolbox/main/Catalog/games.json) · [定时任务与手动运行](https://github.com/SnowCup1024/KairoGamesToolbox/actions/workflows/steam-catalog.yml)
 
-目录独立于工具箱版本。从 main 分支运行，每天北京时间 04:17 调度，也可在 Actions 中选择 Run workflow。使用 GitHub 自带的令牌写回 `Catalog/games.json`，无需 Steam 登录或密钥。仓库规则须允许该工作流推送 main。手动生成使用 Python 3.10 或更高版本执行 `python Catalog/update.py`，仅依赖标准库。
+公开目录独立于工具箱版本。[生成器](update.py) 从 Steam 读取公开数据并应用[人工修正](overrides.json)，输出 [games.json](games.json)。采集无需 Steam 登录或密钥。工具箱读取目录和处理缓存的方式见[运行说明](../Docs/Runtime.md#启动和刷新)。
+
+## 运行方式
+
+| 任务 | GitHub Actions | 本地命令（仓库根目录） |
+| --- | --- | --- |
+| 从 Steam 采集并应用人工修正 | 每天北京时间 04:17 调度，或在 `main` 选择 Run workflow | `python Catalog/update.py` |
+| 仅应用人工修正 | 向 `main` 推送对 `Catalog/overrides.json` 的修改 | `python Catalog/update.py --apply-overrides` |
+
+本地需要 Python 3.10 或更高版本，仅使用标准库。[工作流](../.github/workflows/steam-catalog.yml) 只在 `main` 上执行，用 GitHub 自带令牌写回变更的 `Catalog/games.json`。仓库规则须允许该工作流推送 `main`。
 
 ## 数据来源
 
@@ -12,11 +21,11 @@
 
 只在核实 Steam 译名有误后修改 [overrides.json](overrides.json)。以十进制 AppID 字符串为键，值为需要修正的语言和非空名称。每款游戏和每种语言各写一次。例如 `"2934180": {"schinese": "哆啦A梦的铜锣烧店物语"}` 只修正简体中文。不得直接编辑生成的 `games.json`，也不对整个目录做繁简转换。
 
-- 每次采集读取上述三种语言。命中规则的字段将去除英文后缀后的 Steam 名称保存在该游戏的 `steam_names`，将人工值写入 `names`。其他字段沿用 Steam 数据。展示和排序使用 `names`，搜索还匹配 `steam_names` 中的原名。
+- 生成器将人工值写入 `names`，把被替换的名称保存在 `steam_names`，其他字段沿用 Steam 数据。展示和排序使用 `names`，搜索和本地识别还匹配 `steam_names` 中的原名。
 - AppID 2934180 的 Steam 简中原名使用了错误字形，修正期间不发布该原名作为别名。撤销这项修正时需重新采集 Steam 数据。
 - 未匹配当前目录的 AppID 会在生成时给出警告。规则保留，其他游戏的修正继续生效。
-- 撤销时删除对应语言，最后一项移除后删掉该 AppID，空规则文件保留 `{}`。生成器先恢复最新的 Steam 名称再应用剩余规则。
-- 向 main 推送规则文件会触发重新生成，无需访问 Steam。本地可运行 `python Catalog/update.py --apply-overrides`。仅当目录变化时更新 `updated_at`，保留原有采集状态和确认时间。自动任务只写回目录，不修改人工规则。
+- 撤销时删除对应语言，最后一项移除后删掉该 AppID，空规则文件保留 `{}`。
+- 仅应用人工修正时需要已有的 `games.json`。生成器从 `steam_names` 还原已保存的原名，再应用现有规则。此操作不访问 Steam，不改变采集状态或确认时间。只有游戏内容变化才更新 `updated_at`。
 
 ## JSON 格式 1
 
@@ -30,8 +39,8 @@
 
 ## 同步与异常
 
-`updated_at` 只在游戏内容变化时更新。时间均为 UTC，取采集开始时刻。`sync.confirmed_at` 记录最近一次发布的成功确认。内容不变时每 7 天更新一次确认时间，避免每天提交。失败后恢复会立即更新。
+时间均为 UTC，精确到秒，取本次处理的开始时刻。`updated_at` 记录游戏内容最近一次变化。`sync.confirmed_at` 记录最近一次写入目录的成功确认。采集成功且内容不变时，距上次确认满 7 天才更新确认时间。失败后恢复会立即更新。
 
 - `sync.status = failed` 表示采集异常。保留完整的上次目录和 `updated_at`，用 `failed_since` 记录首次失败。连续失败不重复提交，工作流仍报告失败。首次建库没有可用数据时直接失败，不发布空目录。
 - 出现搜索缺页、旧 AppID 消失、详情不完整或关键字段异常时停止替换目录。若持续提示缺失，人工核对下架或地区限制后再决定是否删除旧条目。
-- 工具箱将明确失败与超过 10 天未确认视为两种异常，分别提示采集失败和目录过期。调度中断或推送失败时 JSON 无法自行写入失败标识。客户端网络不可用应单独提示并继续使用缓存。
+- 工作流先尝试推送采集失败状态，再报告任务失败。调度中断、推送失败或人工规则格式错误时，线上 JSON 可能没有变化。排查时同时查看 Actions 运行记录和 `sync.confirmed_at`。

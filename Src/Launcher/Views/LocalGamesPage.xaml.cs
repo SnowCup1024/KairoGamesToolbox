@@ -46,6 +46,7 @@ public sealed partial class LocalGamesPage : UserControl
             {
                 roots = LocalGames.Load();
                 ready = true;
+                library.SetLocalGames(roots.SelectMany(root => root.Games));
             }
             if (roots.Length > 0) await ScanAsync(roots);
         });

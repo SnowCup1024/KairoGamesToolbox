@@ -4,6 +4,7 @@ using KairosoftGameToolbox.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using System.Collections.ObjectModel;
 
 namespace KairosoftGameToolbox.Views;
 
@@ -19,11 +20,21 @@ public sealed partial class LibraryPage : UserControl
         this.model = model;
         this.covers = covers;
         InitializeComponent();
-        Search.TextChanged += (_, _) => model.Query = Search.Text;
+        Search.TextChanged += (_, _) =>
+        {
+            model.Query = Search.Text;
+            Scroller.ChangeView(null, 0, null, true);
+        };
         Refresh.Click += async (_, _) => await model.RefreshAsync(default);
         model.PropertyChanged += (_, _) => Render();
         model.CatalogLoaded += covers.UpdateCatalog;
-        model.Steam.Updated += () => details?.Hide();
+        model.Steam.Updated += () =>
+        {
+            if (details?.Content is not FrameworkElement { DataContext: Game game } content) return;
+            var tile = rendered?.FirstOrDefault(t => t.Game.Appid == game.Appid);
+            if (tile == null) details.Hide();
+            else ShowStats(content, tile);
+        };
         covers.Cleared += () =>
         {
             rendered = null;
@@ -46,28 +57,34 @@ public sealed partial class LibraryPage : UserControl
             void Section(string label, StackPanel group, ItemsRepeater repeater)
             {
                 var rows = rendered.Where(t => t.Section == label).ToArray();
-                repeater.ItemsSource = rows;
+                if (repeater.ItemsSource is ObservableCollection<LibraryTile> current &&
+                    current.Count == rows.Length)
+                {
+                    for (var i = 0; i < rows.Length; i++)
+                        if (current[i] != rows[i]) current[i] = rows[i];
+                }
+                else repeater.ItemsSource = new ObservableCollection<LibraryTile>(rows);
                 group.Visibility = rows.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
             Section("已安装", InstalledGroup, Installed);
             Section("未安装", OwnedGroup, Owned);
-            Section(model.Steam.Connected ? "未拥有" : "", GamesGroup, Games);
-            GamesHeader.Visibility = model.Steam.Connected || InstalledGroup.Visibility == Visibility.Visible
+            Section(model.Steam.HasInventory ? "未拥有" : "", GamesGroup, Games);
+            GamesHeader.Visibility = model.Steam.HasInventory || InstalledGroup.Visibility == Visibility.Visible
                 ? Visibility.Visible : Visibility.Collapsed;
-            ((TextBlock)GamesHeader.Children[0]).Text = model.Steam.Connected ? "未拥有" : "其他游戏";
-            DefaultSort.Text = model.Steam.Connected ? "默认排序" : "最新发售";
-            ReleaseSort.Visibility = model.Steam.Connected ? Visibility.Visible : Visibility.Collapsed;
-            if (!model.Steam.Connected && model.Sort == 0)
+            ((TextBlock)GamesHeader.Children[0]).Text = model.Steam.HasInventory ? "未拥有" : "其他游戏";
+            DefaultSort.Text = model.Steam.HasInventory ? "默认排序" : "最新发售";
+            ReleaseSort.Visibility = model.Steam.HasInventory ? Visibility.Visible : Visibility.Collapsed;
+            if (!model.Steam.HasInventory && model.Sort == 0)
             {
                 DefaultSort.IsChecked = true;
                 model.Sort = -1;
                 return;
             }
-            if (model.Sort == -1) SortLabel.Text = model.Steam.Connected ? "默认排序" : "最新发售";
-            Scroller.ChangeView(null, 0, null, true);
+            if (model.Sort == -1) SortLabel.Text = model.Steam.HasInventory ? "默认排序" : "最新发售";
         }
-        Progress.IsIndeterminate = model.Busy;
-        Progress.Visibility = model.Busy ? Visibility.Visible : Visibility.Collapsed;
+        var loading = model.Busy && model.Visible.Length == 0 && string.IsNullOrWhiteSpace(model.Query);
+        Progress.IsIndeterminate = loading;
+        Progress.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
         Refresh.IsEnabled = !model.Busy;
         Empty.Visibility = !model.Busy && model.Visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = string.IsNullOrWhiteSpace(model.Query) ? model.Status : "没有找到匹配的游戏";
@@ -81,6 +98,7 @@ public sealed partial class LibraryPage : UserControl
         var option = (RadioMenuFlyoutItem)sender;
         SortLabel.Text = option.Text;
         model.Sort = int.Parse((string)option.Tag);
+        Scroller.ChangeView(null, 0, null, true);
     }
 
     private void ResizeHeader(object sender, SizeChangedEventArgs args)
@@ -181,18 +199,20 @@ public sealed partial class LibraryPage : UserControl
         if (!ReferenceEquals(image.Source, cover)) image.Source = cover;
     }
 
+    private static void ShowStats(FrameworkElement content, LibraryTile tile)
+    {
+        var stats = (Grid)content.FindName("Stats");
+        stats.DataContext = tile;
+        stats.Visibility = tile.ShowPlaytime ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private async void ShowDetails(object sender, RoutedEventArgs args)
     {
         if (sender is not Button { DataContext: LibraryTile tile }) return;
         var game = tile.Game;
         var content = (FrameworkElement)((DataTemplate)Resources["GameDetails"]).LoadContent();
         content.DataContext = game;
-        if (tile.ShowPlaytime)
-        {
-            var stats = (Grid)content.FindName("Stats");
-            stats.DataContext = tile;
-            stats.Visibility = Visibility.Visible;
-        }
+        ShowStats(content, tile);
         ((HyperlinkButton)content.FindName("Store")).NavigateUri =
             new Uri($"https://store.steampowered.com/app/{game.Appid}/");
         var dialog = new ContentDialog

@@ -46,6 +46,8 @@ Version.props        产品数字版本和发布通道
 
 ### 页面与服务如何协作
 
+游戏库启动时先读取活动 Steam 账号的 `Cache/library-<SteamID>.json` 与已确认的本地游戏关联，再在后台重新扫描并同步。Steam 缓存只用于展示，包含账号标识、目录内游戏的归属、安装状态与游玩统计。账号或目录 AppID 集合不匹配时不用该缓存。缺少缓存时优先展示客户端结果，随后合并 Web API 数据。后台刷新保留滚动位置，不保存搜索和页面状态。
+
 游戏库由 `LibraryViewModel.RefreshAsync` 调用 `CatalogService`，先读取随包目录或本地缓存，再从 GitHub 刷新。封面由 `CoverService` 按需下载到用户缓存，仓库只保存 URL。
 
 - **Core** 不引用 WinUI 控件或页面。业务服务返回数据和可区分的错误，由界面决定如何呈现。
@@ -98,7 +100,7 @@ Settings/local-games.json 按根目录保存已确认的 AppID 与安装路径�
 | --- | --- | --- | --- | --- | --- |
 | v2.0 | Beta 4 | 5 | 2.0.4.5 | v2.0 Beta 4.5 | v2.0-Beta-4 |
 | v2.0 | Beta 5 | 4 | 2.0.5.4 | v2.0 Beta 5.4 | v2.0-Beta-5 |
-| v2.0 | Beta 6 | 3 | 2.0.6.3 | v2.0 Beta 6.3 | v2.0-Beta-6 |
+| v2.0 | Beta 6 | 4 | 2.0.6.4 | v2.0 Beta 6.4 | v2.0-Beta-6 |
 | v2.0 | Release（假设 Beta 6 后转正） | 0 | 2.0.7.0 | v2.0 Release | v2.0-Release |
 | v2.1 | Beta 1 | 1 | 2.1.1.1 | v2.1 Beta 1.1 | v2.1-Beta-1 |
 

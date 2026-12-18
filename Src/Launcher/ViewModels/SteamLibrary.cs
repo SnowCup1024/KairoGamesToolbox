@@ -46,7 +46,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     private SteamSession? session;
     private CancellationTokenSource? pending;
     private SteamSnapshot? snapshot;
-    private Dictionary<uint, SteamPlaytime> times = [];
+    private SteamLibraryCache? inventory;
     public string? ApiStatus { get; private set; }
 
     private string status = "正在识别…";
@@ -76,17 +76,24 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     }
     public string AccountLabel => snapshot == null ? status : $"{snapshot.Nickname}  ·  {snapshot.SteamId}";
     public bool Connected => snapshot != null;
+    public bool HasInventory => inventory != null;
     public ulong? SteamId => snapshot?.SteamId;
     public bool Scanning => pending != null;
     public event Action? Updated;
 
     public LibraryTile Tile(Game game, bool local)
     {
-        var info = snapshot?.Games.GetValueOrDefault(game.Appid);
+        var info = inventory?.Games.GetValueOrDefault(game.Appid);
         var owned = info?.Owned == true;
         var section = local || (owned && info!.Installed) ? "已安装" :
             owned ? "未安装" : info == null ? "" : "未拥有";
-        return new(game, section, owned ? times.GetValueOrDefault(game.Appid) : null, owned, local);
+        return new(game, section, owned ? inventory?.Times.GetValueOrDefault(game.Appid) : null, owned, local);
+    }
+
+    public void Restore(Game[] games)
+    {
+        session = SteamSession.Current();
+        if (session.Account != 0) inventory = SteamLibraryCache.Load(session.SteamId, games);
     }
 
     public async Task ScanAsync(Game[] games, bool force)
@@ -99,11 +106,10 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         pending = request;
         if (session != current)
         {
-            var hadSnapshot = snapshot != null;
             session = current;
             snapshot = null;
-            times.Clear();
-            if (hadSnapshot) Updated?.Invoke();
+            inventory = current.Account == 0 ? null : SteamLibraryCache.Load(current.SteamId, games);
+            Updated?.Invoke();
         }
         ApiStatus = null;
         status = "正在读取 Steam 游戏库…";
@@ -127,12 +133,38 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 status = "无法确认当前 Steam 授权，请登录后重新扫描";
                 return;
             }
+            var requested = ids.ToHashSet();
+            var readFailed = false;
+            try
+            {
+                records = await Task.Run(() => SteamPlaytime.Read(current.Root, current.Account, requested, request.Token), request.Token);
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                BetaLog.Write("读取本地游玩记录失败", e);
+                readFailed = true;
+            }
+            request.Token.ThrowIfCancellationRequested();
+            if (SteamSession.Current() != current)
+            {
+                result = null;
+                return;
+            }
+            // 首次使用时先展示客户端结果，已有缓存时保留完整统计直到合并完成。
+            var hasKey = SteamWebApi.HasKey(current.SteamId);
+            if (hasKey && inventory == null)
+            {
+                inventory = new(current.SteamId, new(result.Games),
+                    records.Where(p => result.Games[p.Key].Owned).ToDictionary());
+                inventory.Save();
+                Updated?.Invoke();
+            }
             SteamWebApi.Data? web = null;
-            if (SteamWebApi.HasKey(current.SteamId))
+            if (hasKey)
             {
                 try
                 {
-                    web = await SteamWebApi.LoadAsync(current.SteamId, ids.ToHashSet(), request.Token);
+                    web = await SteamWebApi.LoadAsync(current.SteamId, requested, request.Token);
                 }
                 catch (Exception)
                 {
@@ -150,17 +182,8 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                     result.Games[id] = result.Games[id] with { Owned = true };
             }
             var owned = result.Games.Where(p => p.Value.Owned).Select(p => p.Key).ToHashSet();
-            status = "已同步当前账号";
-            try
-            {
-                records = await Task.Run(() => SteamPlaytime.Read(current.Root, current.Account, owned, request.Token), request.Token);
-            }
-            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
-            {
-                BetaLog.Write("读取本地游玩记录失败", e);
-                if (web == null || web.Times.Count == 0) status = "未能读取游玩记录";
-            }
-            request.Token.ThrowIfCancellationRequested();
+            records = records.Where(p => owned.Contains(p.Key)).ToDictionary();
+            status = readFailed && (web == null || web.Times.Count == 0) ? "未能读取游玩记录" : "已同步当前账号";
             if (web != null)
             {
                 var usedApi = web.Owned.Count > 0;
@@ -196,7 +219,15 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 }
                 ApiStatus = result == null ? null : apiStatus;
                 snapshot = result;
-                times = result == null ? [] : records;
+                if (result == null) inventory = null;
+                else if (inventory == null || inventory.Games.Count != result.Games.Count ||
+                    inventory.Times.Count != records.Count ||
+                    result.Games.Any(p => inventory.Games.GetValueOrDefault(p.Key) != p.Value) ||
+                    records.Any(p => inventory.Times.GetValueOrDefault(p.Key) != p.Value))
+                {
+                    inventory = new(result.SteamId, result.Games, records);
+                    inventory.Save();
+                }
                 OnPropertyChanged(string.Empty);
                 Updated?.Invoke();
             }

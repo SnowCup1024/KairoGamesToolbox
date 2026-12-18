@@ -68,7 +68,7 @@ public sealed class LibraryViewModel : ObservableObject
             _ => items.ThenByDescending(g => g.Release.Timestamp)
         };
         var tiles = ordered.ThenBy(g => g.Appid).Select(g => Steam.Tile(g, localIds.Contains(g.Appid)));
-        if (Sort == -1 && Steam.Connected)
+        if (Sort == -1 && Steam.HasInventory)
             tiles = tiles.OrderByDescending(t => t.Playtime?.LastPlayed);
         return tiles;
     }
@@ -80,19 +80,21 @@ public sealed class LibraryViewModel : ObservableObject
         string warning = "";
         try
         {
+            var initial = catalog is null;
             if (catalog is null)
             {
                 catalog = await Task.Run(service.Local, token);
+                Steam.Restore(catalog.Games);
                 CatalogLoaded?.Invoke(catalog.Games);
-                Filter();
             }
             ScanLocal?.Invoke();
+            if (initial && Visible.Length == 0) Filter();
             await ScanAsync();
             var (remote, cached) = await service.DownloadAsync(catalog, token);
             var changed = remote.UpdatedAt != catalog.UpdatedAt;
             var idsChanged = !remote.Games.Select(g => g.Appid).ToHashSet().SetEquals(catalog.Games.Select(g => g.Appid));
-            catalog = remote;
-            CatalogLoaded?.Invoke(remote.Games);
+            catalog = changed ? remote : remote with { Games = catalog.Games };
+            if (changed) CatalogLoaded?.Invoke(catalog.Games);
             if (idsChanged) await ScanAsync();
             else if (changed) Filter();
             if (!cached) warning = "无法保存目录缓存，当前使用在线数据。";

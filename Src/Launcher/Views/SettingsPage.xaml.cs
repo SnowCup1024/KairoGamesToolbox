@@ -78,19 +78,19 @@ public sealed partial class SettingsPage : UserControl
     }
 
     private ulong? keyAccount;
-    private bool checking;
+    private bool savingKey;
 
     private void UpdateKeyControls()
     {
         var saved = keyAccount is ulong id && SteamWebApi.HasKey(id);
-        var entered = ApiKey.Password.Length > 0;
+        var entered = !string.IsNullOrWhiteSpace(ApiKey.Password);
         ApiKey.PlaceholderText = keyAccount == null ? "请先登录 Steam 并重新扫描" :
             saved ? "已加密保存，输入新密钥可替换" : "输入密钥";
-        ApiKey.IsEnabled = keyAccount != null && !checking;
-        CheckKey.IsEnabled = ApiKey.IsEnabled && (saved || entered);
-        CheckKey.Content = checking ? "验证中…" : saved && !entered ? "验证" : "确认";
+        ApiKey.IsEnabled = keyAccount != null && !savingKey;
+        SaveKeyButton.IsEnabled = ApiKey.IsEnabled && entered;
+        SaveKeyButton.Content = savingKey ? "保存中…" : "保存";
         RemoveKey.Visibility = saved ? Visibility.Visible : Visibility.Collapsed;
-        RemoveKey.IsEnabled = !checking;
+        RemoveKey.IsEnabled = !savingKey;
     }
 
     private async void OpenKeyPage(object sender, RoutedEventArgs e)
@@ -103,65 +103,46 @@ public sealed partial class SettingsPage : UserControl
         Model.Notify("无法打开 Steam 密钥申请页面。", InfoBarSeverity.Error);
     }
 
-    private async void VerifyKey(object sender, RoutedEventArgs e)
+    private async void SaveKey(object sender, RoutedEventArgs e)
     {
-        if (checking || keyAccount is not ulong id) return;
+        if (savingKey || keyAccount is not ulong id) return;
         if (SteamSession.Current().SteamId != id)
         {
             Model.Notify("Steam 账号已变化，请重新扫描。", InfoBarSeverity.Warning);
             return;
         }
         var input = ApiKey.Password.Trim();
-        if (ApiKey.Password.Length > 0 && (input.Length != 32 || !input.All(char.IsAsciiHexDigit)))
-        {
-            library.Steam.EnableKey(id, false);
-            await library.ScanAsync();
-            Model.Notify("请输入 32 位十六进制密钥。", InfoBarSeverity.Warning);
-            return;
-        }
-        checking = true;
-        KeyResult.Visibility = Visibility.Collapsed;
+        if (input.Length == 0) return;
+        savingKey = true;
         UpdateKeyControls();
         try
         {
-            await SteamWebApi.CheckAsync(id, input, key => SteamKeyConfirmation.ShowAsync(XamlRoot, id, key));
-            if (keyAccount != id || SteamSession.Current().SteamId != id) return;
-            ApiKey.Password = "";
-            library.Steam.EnableKey(id, true);
-            await library.ScanAsync();
-            if (keyAccount != id || SteamSession.Current().SteamId != id) return;
-            Model.Notify(input.Length == 0 ? "Steam 密钥验证通过。" : "Steam 密钥已验证并加密保存。");
+            await SteamWebApi.SaveAsync(id, input);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            library.Steam.EnableKey(id, false);
-            await library.ScanAsync();
-            // 仅显示固定提示，不把密钥、请求或响应写进诊断日志。
-            Model.Notify(ex switch
-            {
-                InvalidDataException => "密钥与当前账号不一致或无法确认归属，已切回本地数据。",
-                InvalidOperationException or TimeoutException => "无法完成 Steam 页面核对，请检查 WebView2 和网络连接。",
-                HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized }
-                    => "Steam 拒绝了请求，请检查密钥是否有效。",
-                HttpRequestException or OperationCanceledException => "验证中断，请检查网络和当前 Steam 账号。",
-                System.Text.Json.JsonException => "Steam 返回的账号数据无法识别。",
-                _ => "无法读取或保存密钥，请检查 Windows 用户和存储权限。"
-            }, InfoBarSeverity.Error);
+            Model.Notify("无法保存密钥，请检查 Windows 用户和存储权限。", InfoBarSeverity.Error);
+            return;
         }
         finally
         {
-            checking = false;
+            savingKey = false;
             UpdateKeyControls();
         }
+        if (keyAccount == id)
+        {
+            ApiKey.Password = "";
+            Model.Notify("Steam 密钥已加密保存。");
+        }
+        await library.ScanAsync();
     }
 
     private async void ForgetKey(object sender, RoutedEventArgs e)
     {
-        if (checking || keyAccount is not ulong id) return;
+        if (savingKey || keyAccount is not ulong id) return;
         try
         {
             SteamWebApi.Remove(id);
-            library.Steam.EnableKey(id, false);
             ApiKey.Password = "";
             KeyResult.Visibility = Visibility.Collapsed;
             UpdateKeyControls();

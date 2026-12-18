@@ -5,6 +5,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using System.Runtime.InteropServices;
 using Windows.Graphics;
 
 namespace KairosoftGameToolbox;
@@ -21,6 +22,7 @@ public sealed partial class MainWindow : Window
         Title = AppName.Text = ProductVersion.IsBeta ? $"{ShellText.Title}（{ProductVersion.Display}）" : ShellText.Title;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
+        SetWindowIcons();
         Root.Loaded += (_, _) => UpdateCaptionColors();
         Root.ActualThemeChanged += (_, _) => UpdateCaptionColors();
         Model.Notification += Notices.Show;
@@ -109,6 +111,31 @@ public sealed partial class MainWindow : Window
             Model.Notify("当前系统不支持所选窗口材质，已改用纯色。", InfoBarSeverity.Warning);
         SolidSurface.Visibility = SystemBackdrop == null ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    // 任务栏缩略图读取窗口的小图标。直接使用单文件 EXE 中的大小图标。
+    private void SetWindowIcons()
+    {
+        if (Environment.ProcessPath is not { } exe) return;
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        ExtractIconExW(exe, 0, out var large, out var small, 1);
+        const uint WM_SETICON = 0x0080;
+        if (small != 0) SendMessageW(hwnd, WM_SETICON, 0, small);
+        if (large != 0) SendMessageW(hwnd, WM_SETICON, 1, large);
+        Closed += (_, _) =>
+        {
+            if (small != 0) DestroyIcon(small);
+            if (large != 0 && large != small) DestroyIcon(large);
+        };
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern uint ExtractIconExW(string file, int index, out nint large, out nint small, uint count);
+
+    [DllImport("user32.dll")]
+    private static extern nint SendMessageW(nint window, uint message, nint kind, nint icon);
+
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(nint icon);
 
     private void UpdateCaptionColors()
     {

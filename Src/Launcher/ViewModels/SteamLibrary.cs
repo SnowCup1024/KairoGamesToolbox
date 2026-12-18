@@ -50,13 +50,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     private CancellationTokenSource? pending;
     private SteamSnapshot? snapshot;
     private Dictionary<uint, SteamPlaytime> times = [];
-    private readonly HashSet<ulong> disabledKeys = [];
     public string? ApiStatus { get; private set; }
-    public void EnableKey(ulong id, bool enable)
-    {
-        if (enable) disabledKeys.Remove(id);
-        else disabledKeys.Add(id);
-    }
 
     private string status = "正在识别…";
     public string Status => status;
@@ -137,20 +131,16 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
             SteamWebApi.Data? web = null;
             if (SteamWebApi.HasKey(current.SteamId))
             {
-                apiStatus = "未通过归属验证，使用本地数据。";
-                if (!disabledKeys.Contains(current.SteamId))
+                try
                 {
-                    try
-                    {
-                        web = await SteamWebApi.LoadAsync(current.SteamId, request.Token);
-                        if (web != null) apiStatus = web.Summary;
-                    }
-                    catch (Exception)
-                    {
-                        request.Token.ThrowIfCancellationRequested();
-                        apiStatus = "Steam API 验证或连接失败，使用本地数据。";
-                    }
+                    web = await SteamWebApi.LoadAsync(current.SteamId, request.Token);
                 }
+                catch (Exception)
+                {
+                    // 读取密钥或请求异常时只使用本地数据，不记录敏感内容。
+                    request.Token.ThrowIfCancellationRequested();
+                }
+                apiStatus = web?.Summary ?? "Steam API 不可用，使用本地数据。";
             }
             request.Token.ThrowIfCancellationRequested();
             if (web != null)

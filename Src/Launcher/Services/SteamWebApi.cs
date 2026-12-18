@@ -30,7 +30,7 @@ internal static class SteamWebApi
         return CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, data);
     }
 
-    private static async Task SaveAsync(ulong id, string key)
+    public static async Task SaveAsync(ulong id, string key)
     {
         var data = CryptographicBuffer.ConvertStringToBinary($"{id}:{key}", BinaryStringEncoding.Utf8);
         var encrypted = await new DataProtectionProvider("LOCAL=user").ProtectAsync(data);
@@ -58,30 +58,14 @@ internal static class SteamWebApi
         return response.Clone();
     }
 
-    private static string? BoundKey(ulong id, string data) =>
-        data.StartsWith($"{id}:", StringComparison.Ordinal) ? data[(data.IndexOf(':') + 1)..] : null;
-
-    public static async Task CheckAsync(ulong id, string input, Func<string, Task<bool>> confirm)
-    {
-        var data = input.Length == 0 ? await ReadAsync(id) : input;
-        var bound = BoundKey(id, data);
-        var key = bound ?? data;
-        if (key.Length != 32 || !key.All(char.IsAsciiHexDigit)) throw new InvalidDataException();
-        if (bound == null && !await confirm(key)) throw new InvalidDataException();
-        if (SteamSession.Current().SteamId != id) throw new OperationCanceledException();
-        await ProfileAsync(id, key, default);
-        if (SteamSession.Current().SteamId != id) throw new OperationCanceledException();
-        if (bound == null) await SaveAsync(id, key);
-    }
-
     private static async Task<string?> ProfileAsync(ulong id, string key, CancellationToken token)
     {
-        var profile = await RequestAsync($"ISteamUser/GetPlayerSummaries/v2/?steamids={id}", key, token);
-        if (profile.TryGetProperty("players", out var players))
+        var profile = await OptionalAsync($"ISteamUser/GetPlayerSummaries/v2/?steamids={id}", key, token);
+        if (ArrayField(profile, "players", out var players))
             foreach (var player in players.EnumerateArray())
                 if (player.TryGetProperty("steamid", out var user) && user.GetString() == id.ToString())
                     return player.TryGetProperty("personaname", out var name) ? name.GetString() : null;
-        throw new JsonException();
+        return null;
     }
 
     private static async Task<JsonElement> OptionalAsync(string route, string key, CancellationToken token)
@@ -136,13 +120,19 @@ internal static class SteamWebApi
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(12));
         token = deadline.Token;
-        var key = BoundKey(id, await ReadAsync(id));
+        var data = await ReadAsync(id);
+        // 5.1 的加密内容只有密钥，5.2 起另含本机保存时的账号前缀。
+        var prefix = $"{id}:";
+        var key = data.StartsWith(prefix, StringComparison.Ordinal) ? data[prefix.Length..]
+            : data.Contains(':') ? null : data;
         if (key == null) return null;
-        var name = await ProfileAsync(id, key, token);
+        var name = ProfileAsync(id, key, token);
         var library = OptionalAsync($"IPlayerService/GetOwnedGames/v1/?steamid={id}&include_played_free_games=true", key, token);
         var recent = OptionalAsync($"IPlayerService/GetRecentlyPlayedGames/v1/?steamid={id}", key, token);
         var family = FamilyAsync(id, key, token);
-        await Task.WhenAll(library, recent, family);
+        await Task.WhenAll(name, library, recent, family);
+        if (await name == null && (await library).ValueKind == JsonValueKind.Undefined
+            && (await recent).ValueKind == JsonValueKind.Undefined && await family == null) return null;
         HashSet<uint> owned = [];
         Dictionary<uint, SteamPlaytime> times = [];
         string ReadGames(JsonElement response, bool isOwned)
@@ -168,7 +158,7 @@ internal static class SteamWebApi
         var shared = await family;
         shared?.ExceptWith(owned);
         var fields = $"总时长 {times.Values.Count(t => t.Minutes.HasValue)} 款 · 近期时长 {times.Values.Count(t => t.Fortnight.HasValue)} 款 · 最近运行 {times.Values.Count(t => t.LastPlayed.HasValue)} 款";
-        return new(name, owned, times, shared,
+        return new(await name, owned, times, shared,
             $"Steam API · 游戏库 {all} · 近两周 {fortnight} · 家庭共享{(shared == null ? "不可用" : "已查询")}\n{fields}");
     }
 }

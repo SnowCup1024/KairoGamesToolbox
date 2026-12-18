@@ -58,10 +58,10 @@
                         <StackPanel.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                 <GradientStop Offset="0" Color="#00101520"/>
-                                <GradientStop Offset="0.12" Color="#18101520"/>
-                                <GradientStop Offset="0.36" Color="#98101520"/>
-                                <GradientStop Offset="0.62" Color="#C0101520"/>
-                                <GradientStop Offset="1" Color="#D5101520"/>
+                                <GradientStop Offset="0.12" Color="#10101520"/>
+                                <GradientStop Offset="0.36" Color="#7C101520"/>
+                                <GradientStop Offset="0.62" Color="#A6101520"/>
+                                <GradientStop Offset="1" Color="#BF101520"/>
                             </LinearGradientBrush>
                         </StackPanel.Background>
                         <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="White"
@@ -71,13 +71,13 @@
                     </StackPanel>
                     <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Spacing="4" Margin="8"
                                 DataContextChanged="BadgeChanged">
-                        <Border CornerRadius="5" Background="#D5202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
+                        <Border CornerRadius="5" Background="#AB202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
                             <TextBlock Text="即将推出" FontSize="12" Foreground="White"/>
                         </Border>
-                        <Border CornerRadius="5" Background="#D5202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
-                            <TextBlock Text="Steam版" FontSize="12" Foreground="White"/>
+                        <Border CornerRadius="5" Background="#AB202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
+                            <TextBlock Text="Steam 版" FontSize="12" Foreground="White"/>
                         </Border>
-                        <Border CornerRadius="5" Background="#D5202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
+                        <Border CornerRadius="5" Background="#AB202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
                             <TextBlock Text="本地游戏" FontSize="12" Foreground="White"/>
                         </Border>
                     </StackPanel>

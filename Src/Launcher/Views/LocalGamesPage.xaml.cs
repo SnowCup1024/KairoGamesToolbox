@@ -26,7 +26,20 @@ public sealed partial class LocalGamesPage : UserControl
         this.covers = covers;
         InitializeComponent();
         window.Closed += (_, _) => lifetime.Cancel();
-        library.CatalogLoaded += games => catalog = games;
+        library.CatalogLoaded += games =>
+        {
+            if (ReferenceEquals(catalog, games)) return;
+            catalog = games;
+            RefreshOrder();
+        };
+        library.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(library.Sort)) RefreshOrder();
+        };
+        library.Steam.Updated += () =>
+        {
+            if (library.Sort == -1) RefreshOrder();
+        };
         library.ScanLocal += async () => await RunAsync(async () =>
         {
             if (!ready)
@@ -219,14 +232,22 @@ public sealed partial class LocalGamesPage : UserControl
         return row;
     }
 
+    private void RefreshOrder()
+    {
+        if (Folders.Children.Count > 0 && !lifetime.IsCancellationRequested) Render();
+    }
+
     private void Render()
     {
+        var order = library.LocalOrder();
         Folders.Children.Clear();
         var installed = new List<LocalInstall>();
         foreach (var root in roots)
         {
             var scan = scans[root.Path];
-            var active = scan.Found.Intersect(root.Games).ToArray();
+            var active = scan.Found.Intersect(root.Games)
+                .OrderBy(game => order.GetValueOrDefault(game.AppId, int.MaxValue))
+                .ThenBy(game => game.Directory, StringComparer.OrdinalIgnoreCase).ToArray();
             installed.AddRange(active);
             var pending = scan.Found.Count - active.Length;
             var menu = new MenuFlyout();
@@ -247,13 +268,14 @@ public sealed partial class LocalGamesPage : UserControl
             menu.Items.Add(new MenuFlyoutSeparator());
             Action("移除目录", "\uE74D", () => RemoveAsync(root));
 
-            var section = new SettingsSection();
+            var section = (StackPanel)((DataTemplate)Resources["DirectoryCard"]).LoadContent();
             var status = active.Length > 0 ? $"{active.Length} 个安装目录" : "未发现游戏";
             if (pending > 0) status = $"{pending} 个待添加";
             else if (scan.Issues.Count > 0) status = "扫描有异常";
-            section.ConfigureDirectory(root.Path, scan.Warning ?? status, menu);
-            var body = new StackPanel { Spacing = 4, Padding = new Thickness(0, 10, 0, 10) };
-            body.Children.Add(new TextBlock { Text = root.Path, TextWrapping = TextWrapping.Wrap, Opacity = .72, IsTextSelectionEnabled = true });
+            ((TextBlock)section.FindName("DirectoryPath")).Text = root.Path;
+            ((TextBlock)section.FindName("DirectoryStatus")).Text = scan.Warning ?? status;
+            ((Button)section.FindName("DirectoryMenu")).Flyout = menu;
+            var body = (StackPanel)section.FindName("DirectoryBody");
             if (pending > 0)
             {
                 var review = new Button { Content = "选择要添加的游戏", CornerRadius = new CornerRadius(8) };
@@ -275,7 +297,7 @@ public sealed partial class LocalGamesPage : UserControl
             }
             foreach (var issue in scan.Issues)
                 body.Children.Add(new TextBlock { Text = $"{issue.Message} · {issue.Directory}", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 6) });
-            section.Body = body;
+            if (body.Children.Count == 0) body.Visibility = Visibility.Collapsed;
             Folders.Children.Add(section);
         }
         library.SetLocalGames(installed);

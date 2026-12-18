@@ -48,8 +48,16 @@ public sealed class LibraryViewModel : ObservableObject
     {
         if (catalog is null) return;
         var key = Game.Normalize(Query);
-        var items = catalog.Games.Where(game => game.Matches(key))
-            .OrderBy(game => game.Release.ComingSoon);
+        Visible = OrderedTiles(catalog.Games.Where(game => game.Matches(key))).ToArray();
+    }
+
+    // 本地目录跟随游戏库排序，但不受搜索框过滤。
+    public Dictionary<uint, int> LocalOrder() => OrderedTiles(catalog?.Games ?? [])
+        .Select((tile, index) => (tile.Game.Appid, index)).ToDictionary(x => x.Appid, x => x.index);
+
+    private IEnumerable<LibraryTile> OrderedTiles(IEnumerable<Game> games)
+    {
+        var items = games.OrderBy(game => game.Release.ComingSoon);
         var ordered = Sort switch
         {
             1 => items.ThenBy(g => g.Release.Timestamp ?? long.MaxValue),
@@ -62,7 +70,7 @@ public sealed class LibraryViewModel : ObservableObject
         var tiles = ordered.ThenBy(g => g.Appid).Select(g => Steam.Tile(g, localIds.Contains(g.Appid)));
         if (Sort == -1 && Steam.Connected)
             tiles = tiles.OrderByDescending(t => t.Playtime?.LastPlayed);
-        Visible = tiles.ToArray();
+        return tiles;
     }
 
     public async Task RefreshAsync(CancellationToken token)

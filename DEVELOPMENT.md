@@ -1,6 +1,6 @@
 # 开罗游戏工具箱开发指南
 
-本文记录 v2.0 的技术方案和工程约定。当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.0-Beta-4-UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
+本文记录 v2.0 的技术方案和工程约定。当前实现范围见[本版更新记录](Docs/UpdateHistory/v2.0-Beta-6-UpdateHistory.txt)。下文的模块划分和功能边界包含后续开发目标。
 
 Agent 的工作边界、检查原则、升版时机和交付权限见 [AGENTS.md](AGENTS.md)。
 
@@ -46,7 +46,9 @@ Version.props        产品数字版本和发布通道
 
 ### 页面与服务如何协作
 
-游戏库启动时先读取活动 Steam 账号的 `Cache/library-<SteamID>.json` 与已确认的本地游戏关联，再在后台重新扫描并同步。Steam 缓存只用于展示，包含账号标识、目录内游戏的归属、安装状态与游玩统计。账号或目录 AppID 集合不匹配时不用该缓存。客户端查询失败时，同一活动账号继续展示匹配的缓存，设置页标明同步失败。缺少缓存时优先展示客户端结果，随后合并 Web API 数据。后台刷新保留滚动位置，不保存搜索和页面状态。
+同一 Windows 会话通过命名事件限制主窗口为单实例。再次启动通知已有窗口还原并激活，Steam 查询子进程在检查单实例前单独分流。
+
+游戏库启动时先读取活动 Steam 账号的 `Cache/library-<SteamID>.json` 与已确认的本地游戏关联，再在后台重新扫描并同步。Steam 缓存只用于展示，包含账号标识、目录内游戏的归属、安装状态与游玩统计。账号或目录 AppID 集合不匹配时不用该缓存。客户端查询失败时，同一活动账号继续展示匹配的缓存，设置页标明同步失败。缺少缓存时优先展示客户端结果，随后合并 Web API 数据。后台刷新保留滚动位置，不恢复搜索词和上次页面。排序单独记在 `Settings/library.json`，不随外观重置。
 
 游戏库由 `LibraryViewModel.RefreshAsync` 调用 `CatalogService`，先读取随包目录或本地缓存，再从 GitHub 刷新。封面由 `CoverService` 按需下载到用户缓存，仓库只保存 URL。
 
@@ -59,9 +61,9 @@ Version.props        产品数字版本和发布通道
 
 ### 游戏库与详情
 
-游戏库是首页，展示完整目录。排序入口位于游戏库，默认按发售时间倒序。使用 TinyPinyin.Net 按需生成音节。搜索可混用连续音节的首字母、部分拼写和全拼。至少五个英文字母的全拼允许一次增删、替换或相邻换位。Steam 会话有效时，已安装、已拥有但未安装两组默认按最近游玩排序。没有 Steam 账号数据时保留未知状态，不推断为未拥有。
+游戏库是首页，展示完整目录。排序入口位于游戏库。默认按发售时间倒序，Steam 分组有游玩记录时优先按最近游玩排序。手动选择的排序适用于所有分组，重启后沿用。中文名和原始简体中文名允许按顺序跳字匹配，连续匹配优先。使用 TinyPinyin.Net 按需生成音节。搜索可混用连续音节的首字母、部分拼写和全拼。至少五个英文字母的全拼允许一次增删、替换或相邻换位。没有 Steam 账号数据时保留未知状态，不推断为未拥有。
 
-Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客户端登录状态一致时使用本地接口。独立子进程按目录 AppID 查询授权和安装状态，不依赖第三方 Steam 组件。三区按当前授权划分，未授权的本地残留归入未拥有。会话失效或查询失败时显示完整目录，不推断拥有权。授权清单、昵称和游玩统计优先使用当前账号的 Web API 数据。未返回的游戏保留客户端授权，缺失的时间字段逐项回退至当前账号 localconfig.vdf，安装状态始终取本地。卡片分行显示游戏时间、近两周时长和最近运行日期。全部缺失时提示未读取到时间数据，仅缺近期记录时提示近两周没有启动游戏。
+Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客户端登录状态一致时使用本地接口。独立子进程按目录 AppID 查询授权和安装状态，不依赖第三方 Steam 组件。三区按当前授权划分，未授权的本地残留归入未拥有。查询失败时按上面的缓存规则处理。退出账号或无法确认活动会话时不展示之前的账号数据。Steam 客户端路径自动检测。仅对已安装的目录内 AppID 调用 GetAppInstallDir，存在的本机目录按 AppID 保存在实时会话中，不写入缓存。安装路径不可用时不改变安装标记。授权清单、昵称和游玩统计优先使用当前账号的 Web API 数据。未返回的游戏保留客户端授权，缺失的时间字段逐项回退至当前账号 localconfig.vdf，安装状态始终取本地。卡片分行显示游戏时间、近两周时长和最近运行日期。全部缺失时提示未读取到时间数据，仅缺近期记录时提示近两周没有启动游戏。
 
 本地游戏页的目录卡片和设置页四个功能分组默认展开，可分别收起。目录重扫和排序保留本次运行中的收起状态，重启后恢复默认。每个目录内按游戏库当前排序展示，不随搜索条件过滤。同一游戏的多个副本按路径排序。启动、刷新游戏库和手动扫描时在后台遍历所选目录及子目录，跳过重解析点。只检查 KairoGames.exe 是否存在，读取 KairoGames_Data/app.info 的开发商和名称，与目录名称及 Steam 原名匹配。精确匹配未命中时忽略空白和标点，兼容附带对应英文原名的括号后缀。steam_appid.txt 可辅助识别，冲突时不添加。识别不运行游戏。
 
@@ -78,7 +80,7 @@ Settings/local-games.json 按根目录保存已确认的 AppID 与安装路径�
 
 ### 数据与界面
 
-- 以 Steam AppID 识别游戏。名称、别名和拼音用于展示与搜索，不参与身份判断。发售日期使用 `YYYY-MM-DD`，只有模糊档期时留空。
+- 以 Steam AppID 识别游戏。本地游戏以 app.info 名称和可选的 steam_appid.txt 匹配目录，不使用拼音猜测身份。发行时间按 Steam 时间戳转换为本地日期，模糊档期展示目录中的说明。
 - 自定义图标直接在使用处绘制。导航栏使用 16 × 16 逻辑像素的图标区域，轮廓留在边界内，线宽与相邻系统图标协调。
 - 当前界面固定使用简体中文，不维护其他语言的界面文案和日志副本，不提供语言或启动状态选择。主题支持跟随系统、浅色和深色。手动卡片只在本次运行中记住最近的选择，切回自动模式后重新启动，手动预览恢复深色和亚克力。
 - 临时反馈通过 `ShellViewModel.Notify` 发送到窗口底部，按信息、成功、警告、错误区分。最多同时显示三条，各自显示六秒，超出的排队等待。持续异常保留在对应页面。
@@ -88,7 +90,7 @@ Settings/local-games.json 按根目录保存已确认的 AppID 与安装路径�
 - `Cache/Catalog/games.json` 用于离线目录。`Cache/Covers` 按 AppID 和 URL 摘要保存封面。新图解码并写入成功后才删除同一游戏的旧图。手动清理只影响封面内存和磁盘缓存。
 - 设置、手动添加的游戏记录和封面缓存存放在 `%LocalAppData%\KairoGamesToolbox`。Steam Web API Key 在设置中直接保存，使用 Windows DataProtectionProvider（LOCAL=user）加密，按 SteamID 存放于 Settings/steam-<SteamID>.bin。移除只删除本机副本。密钥只通过 HTTPS 请求头 x-webapi-key 发送到 api.steampowered.com，不跟随重定向，不写入 URL 或日志。
 - 保存后直接同步当前 Steam 账号，不请求网页登录或检查密钥归属。GetPlayerSummaries 只用于获取昵称。接口不可用时使用本地数据。
-- GetOwnedGames 和 GetRecentlyPlayedGames 的返回值仅在内存中处理，只合并工具箱目录内的游戏。设置页仅显示同步状态与游戏数据来源。仅获取昵称时不算游戏库已使用 API 数据。
+- GetOwnedGames 和 GetRecentlyPlayedGames 的原始响应仅在内存中处理，只缓存工具箱目录内游戏的合并结果。设置页仅显示同步状态与游戏数据来源。仅获取昵称时不算游戏库已使用 API 数据。
 - 整个工具箱只使用当前代码和数据格式。首次初始化仅清空应用数据目录，不读取或迁移旧数据。禁止引入旧版路径探测、字段别名、格式转换或兼容分支。
 - 维护文档使用中文。注释说明设计原因、边界条件和兼容取舍，避免逐行复述代码。
 
@@ -100,7 +102,7 @@ Settings/local-games.json 按根目录保存已确认的 AppID 与安装路径�
 | --- | --- | --- | --- | --- | --- |
 | v2.0 | Beta 4 | 5 | 2.0.4.5 | v2.0 Beta 4.5 | v2.0-Beta-4 |
 | v2.0 | Beta 5 | 4 | 2.0.5.4 | v2.0 Beta 5.4 | v2.0-Beta-5 |
-| v2.0 | Beta 6 | 4 | 2.0.6.4 | v2.0 Beta 6.4 | v2.0-Beta-6 |
+| v2.0 | Beta 6 | 6 | 2.0.6.6 | v2.0 Beta 6.6 | v2.0-Beta-6 |
 | v2.0 | Release（假设 Beta 6 后转正） | 0 | 2.0.7.0 | v2.0 Release | v2.0-Release |
 | v2.1 | Beta 1 | 1 | 2.1.1.1 | v2.1 Beta 1.1 | v2.1-Beta-1 |
 
@@ -112,7 +114,7 @@ Settings/local-games.json 按根目录保存已确认的 AppID 与安装路径�
 
 [Beta 1](Docs/UpdateHistory/v2.0-Beta-1-UpdateHistory.txt)、[Beta 2](Docs/UpdateHistory/v2.0-Beta-2-UpdateHistory.txt)、[Beta 3](Docs/UpdateHistory/v2.0-Beta-3-UpdateHistory.txt)、[Beta 4](Docs/UpdateHistory/v2.0-Beta-4-UpdateHistory.txt)、[Beta 5](Docs/UpdateHistory/v2.0-Beta-5-UpdateHistory.txt) 和 [Beta 6](Docs/UpdateHistory/v2.0-Beta-6-UpdateHistory.txt) 各使用一个 `<标签>-UpdateHistory.txt`。标题写作 `v2.0 Beta 4`，最新一轮放在标题下，轮次行写作 `第 5 轮（2026-12-17 22:45:00）`，每项以 `- ` 开头。Launcher 自动嵌入这些文件，关于页按时间倒序展示。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)。
 
-时间取本轮交付前写入记录的北京时间（UTC+8），精确到秒，重新打包不改时间。相同版本的多次提交合并成一条，按最后一次推送的内容定稿，保留所有变化。补录时查不到推送时间则用最后一次提交时间。未编号的提交归入之后第一个有编号的版本。
+时间取本轮交付前写入记录的北京时间（UTC+8），精确到秒，重新打包不改时间。每轮分别列出新增、行为变化、修复和移除。遵循 [历史保留规则](AGENTS.md#交付权限)，同一轮的后续提交在该轮追加记录，保留已有条目。补录时查不到推送时间则用最后一次提交时间。未编号的提交归入之后第一个有编号的版本。
 
 ## 构建与发布
 
@@ -123,11 +125,11 @@ Settings/local-games.json 按根目录保存已确认的 AppID 与安装路径�
 3. **生成压缩包。** 从发布目录取出 `KairosoftGameToolbox.exe`，直接放在 ZIP 根目录。EXE 名称固定，版本和平台写入 ZIP 文件名。同版本重新打包时覆盖对应产物。
 4. **发布到 GitHub 时**，标签使用表中的连字符格式，发行标题使用界面展示版本，正文使用本次更新说明。Beta 标记为预发行，Release 标记为正式发行。
 
-以 v2.0 Beta 4 为例，产物路径如下。
+以 v2.0 Beta 6 为例，产物路径如下。
 
 ```text
-.Build/Publish/v2.0-Beta-4/KairosoftGameToolbox.exe
-.Build/Package/KairosoftGameToolbox-v2.0-Beta-4-win-x64.zip
+.Build/Publish/v2.0-Beta-6/KairosoftGameToolbox.exe
+.Build/Package/KairosoftGameToolbox-v2.0-Beta-6-win-x64.zip
 ```
 
 构建配置中的 `Release` 只决定编译方式，Beta 交付也使用该配置。产品通道由第四段决定。Release 配置禁用调试符号，Debug 构建仍可生成 PDB。

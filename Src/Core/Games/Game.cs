@@ -31,6 +31,19 @@ public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseI
         || SteamNames?.Values.Any(name => !string.IsNullOrWhiteSpace(name) && Normalize(name).Contains(query)) == true
         || SortName.Contains(query) || Initials.Contains(query) || MatchesPinyin(query);
 
+    public bool MatchesChineseSubsequence(string query)
+    {
+        if (query.Length < 2 || !query.Any(c => c is >= '\u3400' and <= '\u9fff')) return false;
+        bool MatchesTitle(string title)
+        {
+            var index = 0;
+            foreach (var c in Normalize(title))
+                if (c == query[index] && ++index == query.Length) return true;
+            return false;
+        }
+        return MatchesTitle(Title) || (SteamNames?.GetValueOrDefault("schinese") is { } original && MatchesTitle(original));
+    }
+
     private bool MatchesPinyin(string query)
     {
         if (query.Length < 2 || query.Length > SortName.Length + 1 || !query.All(char.IsAsciiLetterOrDigit))

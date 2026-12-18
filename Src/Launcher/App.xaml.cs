@@ -9,6 +9,7 @@ namespace KairosoftGameToolbox;
 public partial class App : Application
 {
     private readonly ServiceProvider services;
+    private EventWaitHandle? activation;
 
     public App()
     {
@@ -43,6 +44,16 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // 查询 Steam 的子进程已在构造函数中分流。主窗口就绪前收到的唤起信号也会保留。
+        activation = new EventWaitHandle(false, EventResetMode.AutoReset,
+            @"Local\KairoGamesToolbox.Activate", out var first);
+        if (!first)
+        {
+            activation.Set();
+            activation.Dispose();
+            Exit();
+            return;
+        }
         try { Services.StorageSetup.Initialize(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
@@ -56,7 +67,7 @@ public partial class App : Application
                     TextWrapping = TextWrapping.Wrap, Margin = new Thickness(32)
                 }
             };
-            errorWindow.Activate();
+            ActivateWindow(errorWindow);
             return;
         }
         try
@@ -64,7 +75,7 @@ public partial class App : Application
             BetaLog.Write("创建主窗口");
             var window = services.GetRequiredService<MainWindow>();
             window.Closed += (_, _) => services.Dispose();
-            window.Activate();
+            ActivateWindow(window);
             BetaLog.Write("主窗口已激活");
         }
         catch (Exception error)
@@ -72,5 +83,26 @@ public partial class App : Application
             BetaLog.Write("主窗口启动失败", error);
             throw;
         }
+    }
+
+    private void ActivateWindow(Window window)
+    {
+        var queue = window.DispatcherQueue;
+        var wait = ThreadPool.RegisterWaitForSingleObject(activation!, (_, _) =>
+            queue.TryEnqueue(() =>
+            {
+                if (activation == null) return;
+                if (window.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter
+                    { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } presenter)
+                    presenter.Restore();
+                window.Activate();
+            }), null, Timeout.Infinite, false);
+        window.Closed += (_, _) =>
+        {
+            wait.Unregister(null);
+            activation?.Dispose();
+            activation = null;
+        };
+        window.Activate();
     }
 }

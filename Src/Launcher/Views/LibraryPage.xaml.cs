@@ -20,6 +20,10 @@ public sealed partial class LibraryPage : UserControl
         this.model = model;
         this.covers = covers;
         InitializeComponent();
+        var selected = SortMenu.Items.OfType<RadioMenuFlyoutItem>()
+            .First(item => int.Parse((string)item.Tag, System.Globalization.CultureInfo.InvariantCulture) == model.Sort);
+        selected.IsChecked = true;
+        SortLabel.Text = selected.Text;
         Search.TextChanged += (_, _) =>
         {
             model.Query = Search.Text;
@@ -72,15 +76,6 @@ public sealed partial class LibraryPage : UserControl
             GamesHeader.Visibility = model.Steam.HasInventory || InstalledGroup.Visibility == Visibility.Visible
                 ? Visibility.Visible : Visibility.Collapsed;
             ((TextBlock)GamesHeader.Children[0]).Text = model.Steam.HasInventory ? "未拥有" : "其他游戏";
-            DefaultSort.Text = model.Steam.HasInventory ? "默认排序" : "最新发售";
-            ReleaseSort.Visibility = model.Steam.HasInventory ? Visibility.Visible : Visibility.Collapsed;
-            if (!model.Steam.HasInventory && model.Sort == 0)
-            {
-                DefaultSort.IsChecked = true;
-                model.Sort = -1;
-                return;
-            }
-            if (model.Sort == -1) SortLabel.Text = model.Steam.HasInventory ? "默认排序" : "最新发售";
         }
         var loading = model.Busy && model.Visible.Length == 0 && string.IsNullOrWhiteSpace(model.Query);
         Progress.IsIndeterminate = loading;
@@ -97,7 +92,7 @@ public sealed partial class LibraryPage : UserControl
     {
         var option = (RadioMenuFlyoutItem)sender;
         SortLabel.Text = option.Text;
-        model.Sort = int.Parse((string)option.Tag);
+        model.Sort = int.Parse((string)option.Tag, System.Globalization.CultureInfo.InvariantCulture);
         Scroller.ChangeView(null, 0, null, true);
     }
 

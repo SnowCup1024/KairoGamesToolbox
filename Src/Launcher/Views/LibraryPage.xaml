@@ -111,9 +111,9 @@
                         <TextBlock x:Name="SortLabel" Text="最新发售"/>
                     </StackPanel>
                     <Button.Flyout>
-                        <MenuFlyout>
-                            <RadioMenuFlyoutItem x:Name="DefaultSort" Text="默认排序" Tag="-1" IsChecked="True" Click="SortClicked"/>
-                            <RadioMenuFlyoutItem x:Name="ReleaseSort" Text="最新发售" Tag="0" Click="SortClicked"/>
+                        <MenuFlyout x:Name="SortMenu">
+                            <RadioMenuFlyoutItem Text="默认排序" Tag="-1" Click="SortClicked"/>
+                            <RadioMenuFlyoutItem Text="最新发售" Tag="0" Click="SortClicked"/>
                             <RadioMenuFlyoutItem Text="最早发售" Tag="1" Click="SortClicked"/>
                             <MenuFlyoutSeparator/>
                             <RadioMenuFlyoutItem Text="拼音 A–Z" Tag="2" Click="SortClicked"/>

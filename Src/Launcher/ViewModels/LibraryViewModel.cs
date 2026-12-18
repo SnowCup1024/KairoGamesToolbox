@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using KairosoftGameToolbox.Core.Games;
+using KairosoftGameToolbox.Core.Settings;
 using System.Text.Json;
 
 using KairosoftGameToolbox.Core;
@@ -9,10 +10,13 @@ namespace KairosoftGameToolbox.ViewModels;
 public sealed class LibraryViewModel : ObservableObject
 {
     private readonly CatalogService service;
+    private readonly SettingsStore settings;
     public SteamLibrary Steam { get; }
 
-    public LibraryViewModel(CatalogService service, SteamLibrary steam)
+    public LibraryViewModel(CatalogService service, SteamLibrary steam, SettingsStore settings)
     {
+        this.settings = settings;
+        sort = settings.LoadSort();
         this.service = service;
         Steam = steam;
         Steam.Updated += Filter;
@@ -34,7 +38,7 @@ public sealed class LibraryViewModel : ObservableObject
     }
     private LibraryTile[] visible = [];
     private string query = "";
-    private int sort = -1;
+    private int sort;
     private string status = "正在读取游戏目录…";
     private bool busy;
     public bool Busy { get => busy; private set => SetProperty(ref busy, value); }
@@ -42,13 +46,31 @@ public sealed class LibraryViewModel : ObservableObject
     public bool Failed => catalog?.Sync.Status == "failed";
     public LibraryTile[] Visible { get => visible; private set => SetProperty(ref visible, value); }
     public string Query { get => query; set { if (SetProperty(ref query, value)) Filter(); } }
-    public int Sort { get => sort; set { if (SetProperty(ref sort, value)) Filter(); } }
+    public int Sort
+    {
+        get => sort;
+        set
+        {
+            if (!SetProperty(ref sort, value)) return;
+            settings.SaveSort(value);
+            Filter();
+        }
+    }
 
     private void Filter()
     {
         if (catalog is null) return;
         var key = Game.Normalize(Query);
-        Visible = OrderedTiles(catalog.Games.Where(game => game.Matches(key))).ToArray();
+        var items = OrderedTiles(catalog.Games);
+        if (key.Length == 0) { Visible = items.ToArray(); return; }
+        var direct = new List<LibraryTile>();
+        var partial = new List<LibraryTile>();
+        foreach (var tile in items)
+        {
+            if (tile.Game.Matches(key)) direct.Add(tile);
+            else if (tile.Game.MatchesChineseSubsequence(key)) partial.Add(tile);
+        }
+        Visible = direct.Concat(partial).OrderBy(tile => tile.Game.Release.ComingSoon).ToArray();
     }
 
     // 本地目录跟随游戏库排序，但不受搜索框过滤。

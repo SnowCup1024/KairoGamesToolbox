@@ -14,13 +14,28 @@ public sealed class SettingsStore
         WriteIndented = true
     };
 
-    private readonly string path = AppPaths.Settings;
+    private sealed record LibraryPreferences(int Sort = -1);
+    private static string LibraryPath => Path.Combine(AppPaths.Root, "Settings", "library.json");
+
+    public int LoadSort()
+    {
+        try
+        {
+            var saved = JsonSerializer.Deserialize<LibraryPreferences>(File.ReadAllText(LibraryPath), Format);
+            return saved is { Sort: >= -1 and <= 5 } ? saved.Sort : -1;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            if (ex is not FileNotFoundException) BetaLog.Write("读取游戏库排序失败", ex);
+            return -1;
+        }
+    }
 
     public Preferences Load()
     {
         try
         {
-            var saved = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(path), Format) ?? new();
+            var saved = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(AppPaths.Settings), Format) ?? new();
             return saved with
             {
                 Theme = saved.Theme is "Dark" or "Light" ? saved.Theme : "Default",
@@ -35,7 +50,10 @@ public sealed class SettingsStore
         }
     }
 
-    public bool Save(Preferences value)
+    public bool Save(Preferences value) => Write(AppPaths.Settings, value);
+    public bool SaveSort(int sort) => Write(LibraryPath, new LibraryPreferences(sort));
+
+    private static bool Write<T>(string path, T value)
     {
         try
         {
@@ -47,7 +65,7 @@ public sealed class SettingsStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            BetaLog.Write("保存外观设置失败", ex);
+            BetaLog.Write("保存设置失败", ex);
             return false;
         }
     }

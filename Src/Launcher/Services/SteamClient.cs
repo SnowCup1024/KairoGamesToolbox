@@ -40,7 +40,9 @@ internal sealed record SteamSession(string? Root = null, int Pid = 0, uint Accou
 }
 
 internal sealed record SteamGame(bool Owned, bool Installed);
-internal sealed record SteamSnapshot(ulong SteamId, string Nickname, Dictionary<uint, SteamGame> Games);
+// 路径仅随当前会话传回，不写入用于展示的 SteamLibraryCache。
+internal sealed record SteamSnapshot(ulong SteamId, string Nickname, Dictionary<uint, SteamGame> Games,
+    Dictionary<uint, string> InstallDirectories);
 
 // 原生接口限定 Windows x64，在同一 EXE 的独立进程里执行，避免客户端异常影响界面。
 internal static class SteamClient
@@ -134,11 +136,24 @@ internal static class SteamClient
             if (apps == 0 || friends == 0) return null;
             var nickname = Marshal.PtrToStringUTF8(((delegate* unmanaged<nint, nint>)Slot(friends, 0))(friends));
             var subscribed = (delegate* unmanaged<nint, uint, byte>)Slot(apps, 6);
+            var getInstallDir = (delegate* unmanaged<nint, uint, byte*, uint, uint>)Slot(apps, 18);
             var installed = (delegate* unmanaged<nint, uint, byte>)Slot(apps, 19);
             Dictionary<uint, SteamGame> games = new();
+            Dictionary<uint, string> directories = new();
+            const int capacity = 4096;
+            byte* buffer = stackalloc byte[capacity];
             foreach (uint id in ids)
-                games.Add(id, new(subscribed(apps, id) != 0, installed(apps, id) != 0));
-            return Matches(user, session.SteamId) ? new(session.SteamId, nickname ?? "", games) : null;
+            {
+                var isInstalled = installed(apps, id) != 0;
+                games.Add(id, new(subscribed(apps, id) != 0, isInstalled));
+                if (!isInstalled) continue;
+                var length = getInstallDir(apps, id, buffer, capacity);
+                if (length == 0 || length >= capacity - 1) continue;
+                var path = Marshal.PtrToStringUTF8((nint)buffer, (int)length).TrimEnd('\0');
+                if (Path.IsPathFullyQualified(path) && !path.StartsWith(@"\\") && Directory.Exists(path))
+                    directories[id] = Path.TrimEndingDirectorySeparator(path);
+            }
+            return Matches(user, session.SteamId) ? new(session.SteamId, nickname ?? "", games, directories) : null;
         }
         finally
         {

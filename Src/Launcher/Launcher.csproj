@@ -24,7 +24,7 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../../Docs/UpdateHistory/v*-UpdateHistory.txt" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Docs/UpdateHistory/v*-UpdateHistory.md" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="License.txt" />
     <EmbeddedResource Include="Resources/AppIcon.png" LogicalName="AppIcon.png" />
     <ProjectReference Include="../Core/Core.csproj" />

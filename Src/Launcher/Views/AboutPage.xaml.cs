@@ -1,16 +1,26 @@
-using Microsoft.UI.Xaml.Media.Imaging;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using KairosoftGameToolbox.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace KairosoftGameToolbox.Views;
 
 public sealed record AboutAction(string Icon, string Label, string Destination = "\uE8A7");
-public sealed record UpdateEntry(string Title, string Date, List<string> Lines)
+public sealed record UpdateEntry(string Title)
 {
+    public List<UpdatePush> Pushes { get; } = [];
     public Visibility Connector { get; set; } = Visibility.Visible;
+}
+
+public sealed record UpdatePush(DateTimeOffset? PushedAt = null, string Commit = "", Uri? CommitUri = null)
+{
+    public const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
+    public string Time => PushedAt?.ToLocalTime().ToString(TimeFormat, CultureInfo.InvariantCulture) ?? "本次更新";
+    public Visibility LinkVisibility => CommitUri is null ? Visibility.Collapsed : Visibility.Visible;
+    public List<string> Lines { get; } = [];
 }
 
 public sealed partial class AboutPage : UserControl
@@ -45,30 +55,46 @@ public sealed partial class AboutPage : UserControl
 
     private void LoadNotes()
     {
-        var entries = new List<UpdateEntry>();
-        string version = "";
-        var histories = typeof(AboutPage).Assembly.GetManifestResourceNames()
-            .Where(name => name.EndsWith("-UpdateHistory.txt", StringComparison.Ordinal))
-            .Select(Read);
-        foreach (var raw in histories.SelectMany(text => text.Split('\n')))
-        {
-            var line = raw.Trim();
-            if (line.StartsWith('v')) version = line.Split('（')[0];
-            var match = Regex.Match(line, @"^第 (\d+) 轮（(.+)）$");
-            if (match.Success)
-            {
-                var round = match.Groups[1].Value;
-                entries.Add(new UpdateEntry($"{version}.{round}", match.Groups[2].Value, new()));
-            }
-            else if (line.StartsWith("- ") && entries.Count > 0)
-            {
-                var source = line[2..];
-                entries[^1].Lines.Add(source);
-            }
-        }
-        entries = entries.OrderByDescending(entry => entry.Date, StringComparer.Ordinal).ToList();
+        var entries = typeof(AboutPage).Assembly.GetManifestResourceNames()
+            .Where(name => name.EndsWith("-UpdateHistory.md", StringComparison.Ordinal))
+            .SelectMany(name => ReadNotes(Read(name)))
+            .OrderByDescending(entry => entry.Pushes[^1].PushedAt ?? DateTimeOffset.MaxValue)
+            .ToList();
         if (entries.Count > 0) entries[^1].Connector = Visibility.Collapsed;
         Notes.ItemsSource = entries;
+    }
+
+    private static IEnumerable<UpdateEntry> ReadNotes(string text)
+    {
+        UpdateEntry? entry = null;
+        UpdatePush? push = null;
+        foreach (var line in text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.StartsWith("- ", StringComparison.Ordinal))
+            {
+                push?.Lines.Add(line[2..]);
+            }
+            else if (line.StartsWith("## ", StringComparison.Ordinal))
+            {
+                if (entry is { Pushes.Count: > 0 }) yield return entry;
+                entry = new UpdateEntry(line[3..]);
+                push = null;
+            }
+            else if (entry is not null && line == "**本次更新**")
+            {
+                push = new UpdatePush();
+                entry.Pushes.Add(push);
+            }
+            else if (entry is not null && Regex.Match(line,
+                @"^(.+)（UTC） · 提交 \[`([0-9a-f]+)`\]\((https://github\.com/[^)]+)\)$") is { Success: true } meta &&
+                DateTimeOffset.TryParseExact(meta.Groups[1].Value, UpdatePush.TimeFormat,
+                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var pushedAt))
+            {
+                push = new UpdatePush(pushedAt, meta.Groups[2].Value, new Uri(meta.Groups[3].Value));
+                entry.Pushes.Add(push);
+            }
+        }
+        if (entry is { Pushes.Count: > 0 }) yield return entry;
     }
 
     private void ToggleVersion(object sender, RoutedEventArgs args)

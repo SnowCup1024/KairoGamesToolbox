@@ -65,7 +65,7 @@ Version.props        产品数字版本和发布通道
 | --- | --- | --- | --- | --- | --- |
 | v2.0 | Beta 4 | 5 | 2.0.4.5 | v2.0 Beta 4.5 | v2.0-Beta-4 |
 | v2.0 | Beta 5 | 4 | 2.0.5.4 | v2.0 Beta 5.4 | v2.0-Beta-5 |
-| v2.0 | Beta 6 | 8 | 2.0.6.8 | v2.0 Beta 6.8 | v2.0-Beta-6 |
+| v2.0 | Beta 6 | 9 | 2.0.6.9 | v2.0 Beta 6.9 | v2.0-Beta-6 |
 | v2.0 | Release（假设 Beta 6 后转正） | 0 | 2.0.7.0 | v2.0 Release | v2.0-Release |
 | v2.1 | Beta 1 | 1 | 2.1.1.1 | v2.1 Beta 1.1 | v2.1-Beta-1 |
 

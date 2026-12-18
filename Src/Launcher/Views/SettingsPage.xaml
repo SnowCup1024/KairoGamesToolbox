@@ -125,7 +125,6 @@
                         </Grid>
                     </views:SettingsSection.Body>
                 </views:SettingsSection>
-                <views:SettingsSection x:Name="Updates"/>
                 <views:SettingsSection x:Name="Storage">
                     <views:SettingsSection.Body>
                         <Grid>
@@ -162,6 +161,7 @@
                         </Grid>
                     </views:SettingsSection.Body>
                 </views:SettingsSection>
+                <views:SettingsSection x:Name="Updates"/>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

@@ -7,10 +7,10 @@ using KairosoftGameToolbox.Core;
 
 namespace KairosoftGameToolbox.ViewModels;
 
-public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime)
+public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime, bool SteamOwned, bool Local)
 {
     public string Title => Game.Title;
-    public bool ShowPlaytime => Section is "已安装" or "未安装";
+    public bool ShowPlaytime => SteamOwned;
     public string Subtitle
     {
         get
@@ -82,11 +82,13 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     public bool Scanning => pending != null;
     public event Action? Updated;
 
-    public LibraryTile Tile(Game game)
+    public LibraryTile Tile(Game game, bool local)
     {
-        if (snapshot == null || !snapshot.Games.TryGetValue(game.Appid, out var info)) return new(game, "", null);
-        var section = !info.Owned ? "未拥有" : info.Installed ? "已安装" : "未安装";
-        return new(game, section, info.Owned ? times.GetValueOrDefault(game.Appid) : null);
+        var info = snapshot?.Games.GetValueOrDefault(game.Appid);
+        var owned = info?.Owned == true;
+        var section = local || (owned && info!.Installed) ? "已安装" :
+            owned ? "未安装" : info == null ? "" : "未拥有";
+        return new(game, section, owned ? times.GetValueOrDefault(game.Appid) : null, owned, local);
     }
 
     public async Task ScanAsync(Game[] games, bool force)

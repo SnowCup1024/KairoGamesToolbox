@@ -29,6 +29,7 @@
                                         M9,8 C9,6.9 10.6,6.9 10.6,8 C10.6,9.1 9,9.1 9,8 Z M11,6 C11,4.9 12.6,4.9 12.6,6 C12.6,7.1 11,7.1 11,6 Z"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="LocalItem" Content="本地游戏" Icon="Folder"/>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem x:Name="AboutItem">
@@ -43,6 +44,8 @@
                   BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                 <TextBlock x:Name="Heading" Visibility="Collapsed" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="Bold"/>
                 <ContentControl x:Name="Library" Grid.RowSpan="2"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                <ContentControl x:Name="LocalHost" Grid.Row="1" Visibility="Collapsed"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 <ContentControl x:Name="SettingsHost" Grid.Row="1" Visibility="Collapsed"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>

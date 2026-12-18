@@ -23,6 +23,15 @@ public sealed class LibraryViewModel : ObservableObject
 
     public event Action<Game[]>? CatalogLoaded;
     private Catalog? catalog;
+    private HashSet<uint> localIds = [];
+    public event Action? ScanLocal;
+    public void SetLocalGames(IEnumerable<LocalInstall> installs)
+    {
+        var ids = installs.Select(g => g.AppId).ToHashSet();
+        if (localIds.SetEquals(ids)) return;
+        localIds = ids;
+        Filter();
+    }
     private LibraryTile[] visible = [];
     private string query = "";
     private int sort = -1;
@@ -50,7 +59,7 @@ public sealed class LibraryViewModel : ObservableObject
             5 => items.ThenByDescending(g => g.English, StringComparer.OrdinalIgnoreCase),
             _ => items.ThenByDescending(g => g.Release.Timestamp)
         };
-        var tiles = ordered.ThenBy(g => g.Appid).Select(Steam.Tile);
+        var tiles = ordered.ThenBy(g => g.Appid).Select(g => Steam.Tile(g, localIds.Contains(g.Appid)));
         if (Sort == -1 && Steam.Connected)
             tiles = tiles.OrderByDescending(t => t.Playtime?.LastPlayed);
         Visible = tiles.ToArray();
@@ -69,6 +78,7 @@ public sealed class LibraryViewModel : ObservableObject
                 CatalogLoaded?.Invoke(catalog.Games);
                 Filter();
             }
+            ScanLocal?.Invoke();
             await ScanAsync();
             var (remote, cached) = await service.DownloadAsync(catalog, token);
             var changed = remote.UpdatedAt != catalog.UpdatedAt;

@@ -44,6 +44,7 @@ public sealed partial class MainWindow : Window
         LibraryItem.Content = ShellText.Library;
         var libraryPage = new Views.LibraryPage(library, covers);
         Library.Content = libraryPage;
+        LocalHost.Content = new Views.LocalGamesPage(this, library, covers);
         var monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         monitor.Tick += async (_, _) => await library.ScanAsync(false);
         monitor.Start();
@@ -69,6 +70,7 @@ public sealed partial class MainWindow : Window
         Nav.SelectedItem = LibraryItem;
         Nav.SelectionChanged += (_, args) =>
         {
+            var showLocal = ReferenceEquals(args.SelectedItem, LocalItem);
             var showSettings = ReferenceEquals(args.SelectedItem, SettingsItem);
             var showAbout = ReferenceEquals(args.SelectedItem, AboutItem);
             if (showAbout) AboutHost.Content ??= new Views.AboutPage();
@@ -86,12 +88,14 @@ public sealed partial class MainWindow : Window
                     return;
                 }
             }
-            PageBody.MaxWidth = showSettings ? 1080 : showAbout ? 1286 : double.PositiveInfinity;
-            PageBody.BorderThickness = showAbout || showSettings ? new Thickness(1, 0, 1, 0) : new Thickness(0);
-            if (showAbout || showSettings) Heading.Text = showAbout ? ShellText.About : ShellText.Settings;
-            Heading.Visibility = showSettings || showAbout ? Visibility.Visible : Visibility.Collapsed;
-            Library.Visibility = showSettings || showAbout ? Visibility.Collapsed : Visibility.Visible;
-            if (!showSettings && !showAbout) libraryPage.Render();
+            var showLibrary = !showSettings && !showAbout && !showLocal;
+            PageBody.MaxWidth = showLibrary ? double.PositiveInfinity : showAbout ? 1286 : 1080;
+            PageBody.BorderThickness = showLibrary ? new Thickness(0) : new Thickness(1, 0, 1, 0);
+            Heading.Text = showLocal ? "本地游戏" : showAbout ? ShellText.About : ShellText.Settings;
+            Heading.Visibility = showLibrary ? Visibility.Collapsed : Visibility.Visible;
+            Library.Visibility = showLibrary ? Visibility.Visible : Visibility.Collapsed;
+            if (showLibrary) libraryPage.Render();
+            LocalHost.Visibility = showLocal ? Visibility.Visible : Visibility.Collapsed;
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
             SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
         };

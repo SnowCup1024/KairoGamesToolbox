@@ -61,7 +61,11 @@ Version.props        产品数字版本和发布通道
 
 Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客户端登录状态一致时使用本地接口。独立子进程按目录 AppID 查询授权和安装状态，不依赖第三方 Steam 组件。三区按当前授权划分，未授权的本地残留归入未拥有。会话失效或查询失败时显示完整目录，不推断拥有权。授权清单、昵称和游玩统计优先使用当前账号的 Web API 数据。未返回的游戏保留客户端授权，缺失的时间字段逐项回退至当前账号 localconfig.vdf，安装状态始终取本地。卡片分行显示游戏时间、近两周时长和最近运行日期。全部缺失时提示未读取到时间数据，仅缺近期记录时提示近两周没有启动游戏。
 
-所有游戏均可进入详情页。保留 Steam 集成和手动添加非 Steam 游戏的入口。同一游戏可关联不同安装目录，涉及文件的操作以选定目录为准。移除库记录只解除关联，保留游戏文件。
+本地游戏页管理根目录。启动、刷新游戏库和手动扫描时在后台遍历所选目录及子目录，跳过重解析点。只检查 KairoGames.exe 是否存在，读取 KairoGames_Data/app.info 的开发商和名称，与目录名称及 Steam 原名匹配。steam_appid.txt 可辅助识别，冲突时不添加。识别不运行游戏。
+
+Settings/local-games.json 按根目录保存已确认的 AppID 与安装路径。根目录不得重叠。每个新路径或变更后的身份都须勾选确认，取消后保留根目录，下次扫描重新询问。完整扫描后解除已消失的关联，扫描不完整时保留未能检查的记录，仅本次确认有效的路径参与分组。移除目录或单个关联均保留文件。
+
+同一 AppID 的多个本地副本和 Steam 版合并为一张卡片，来源角标纵向排列。有效本地游戏归入已安装，纯本地游戏显示发行时间。Steam 未连接时其余游戏保持未知。所有游戏均可进入详情页，启动来源和文件操作留待详情页重构时按所选目录处理。
 
 ### 模组与攻略
 
@@ -94,7 +98,8 @@ Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客�
 | --- | --- | --- | --- | --- | --- |
 | v2.0 | Beta 4 | 5 | 2.0.4.5 | v2.0 Beta 4.5 | v2.0-Beta-4 |
 | v2.0 | Beta 5 | 4 | 2.0.5.4 | v2.0 Beta 5.4 | v2.0-Beta-5 |
-| v2.0 | Release（假设 Beta 5 后转正） | 0 | 2.0.6.0 | v2.0 Release | v2.0-Release |
+| v2.0 | Beta 6 | 1 | 2.0.6.1 | v2.0 Beta 6.1 | v2.0-Beta-6 |
+| v2.0 | Release（假设 Beta 6 后转正） | 0 | 2.0.7.0 | v2.0 Release | v2.0-Release |
 | v2.1 | Beta 1 | 1 | 2.1.1.1 | v2.1 Beta 1.1 | v2.1-Beta-1 |
 
 - 阶段从 1 开始。Beta 轮次从 1 递增，进入下一 Beta 时轮次重新从 1 开始。标题栏显示应用名和完整 Beta 版本。关于页点击版本号切换内部数字。
@@ -103,7 +108,7 @@ Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客�
 
 ### 更新记录
 
-[Beta 1](Docs/UpdateHistory/v2.0-Beta-1-UpdateHistory.txt)、[Beta 2](Docs/UpdateHistory/v2.0-Beta-2-UpdateHistory.txt)、[Beta 3](Docs/UpdateHistory/v2.0-Beta-3-UpdateHistory.txt)、[Beta 4](Docs/UpdateHistory/v2.0-Beta-4-UpdateHistory.txt) 和 [Beta 5](Docs/UpdateHistory/v2.0-Beta-5-UpdateHistory.txt) 各使用一个 `<标签>-UpdateHistory.txt`。标题写作 `v2.0 Beta 4`，最新一轮放在标题下，轮次行写作 `第 5 轮（2026-12-17 22:45:00）`，每项以 `- ` 开头。Launcher 自动嵌入这些文件，关于页按时间倒序展示。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)。
+[Beta 1](Docs/UpdateHistory/v2.0-Beta-1-UpdateHistory.txt)、[Beta 2](Docs/UpdateHistory/v2.0-Beta-2-UpdateHistory.txt)、[Beta 3](Docs/UpdateHistory/v2.0-Beta-3-UpdateHistory.txt)、[Beta 4](Docs/UpdateHistory/v2.0-Beta-4-UpdateHistory.txt)、[Beta 5](Docs/UpdateHistory/v2.0-Beta-5-UpdateHistory.txt) 和 [Beta 6](Docs/UpdateHistory/v2.0-Beta-6-UpdateHistory.txt) 各使用一个 `<标签>-UpdateHistory.txt`。标题写作 `v2.0 Beta 4`，最新一轮放在标题下，轮次行写作 `第 5 轮（2026-12-17 22:45:00）`，每项以 `- ` 开头。Launcher 自动嵌入这些文件，关于页按时间倒序展示。旧版记录见[历史归档](Docs/UpdateHistory/Legacy_UpdateHistory.md)。
 
 时间取本轮交付前写入记录的北京时间（UTC+8），精确到秒，重新打包不改时间。相同版本的多次提交合并成一条，按最后一次推送的内容定稿，保留所有变化。补录时查不到推送时间则用最后一次提交时间。未编号的提交归入之后第一个有编号的版本。
 

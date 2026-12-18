@@ -1,0 +1,283 @@
+using KairosoftGameToolbox.Core.Games;
+using KairosoftGameToolbox.Services;
+using KairosoftGameToolbox.ViewModels;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Windows.Storage.Pickers;
+
+namespace KairosoftGameToolbox.Views;
+
+public sealed partial class LocalGamesPage : UserControl
+{
+    private readonly MainWindow window;
+    private readonly LibraryViewModel library;
+    private readonly CoverService covers;
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly Dictionary<string, LocalScan> scans = new(StringComparer.OrdinalIgnoreCase);
+    private LocalRoot[] roots = [];
+    private Game[] catalog = [];
+    private bool busy;
+    private bool ready;
+
+    public LocalGamesPage(MainWindow window, LibraryViewModel library, CoverService covers)
+    {
+        this.window = window;
+        this.library = library;
+        this.covers = covers;
+        InitializeComponent();
+        window.Closed += (_, _) => lifetime.Cancel();
+        library.CatalogLoaded += games => catalog = games;
+        library.ScanLocal += async () => await RunAsync(async () =>
+        {
+            if (!ready)
+            {
+                roots = LocalGames.Load();
+                ready = true;
+            }
+            if (roots.Length > 0) await ScanAsync(roots);
+        });
+        UpdateControls();
+    }
+
+    private void UpdateControls()
+    {
+        Add.IsEnabled = !busy && ready;
+        Rescan.IsEnabled = !busy && roots.Length > 0;
+        FolderScroll.IsEnabled = !busy;
+        Progress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        Progress.IsIndeterminate = busy;
+        Empty.Visibility = roots.Length == 0 && !busy ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async Task RunAsync(Func<Task> operation)
+    {
+        if (busy || lifetime.IsCancellationRequested) return;
+        busy = true;
+        UpdateControls();
+        try { await operation(); }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception error)
+        {
+            if (lifetime.IsCancellationRequested) return;
+            Core.BetaLog.Write("本地游戏目录操作失败", error);
+            if (!ready)
+            {
+                EmptyTitle.Text = "无法读取游戏目录";
+                EmptyHint.Text = "请检查 Settings 下的 local-games.json，原文件已保留。";
+            }
+            window.Model.Notify("本地游戏目录操作失败，请检查路径或访问权限。", InfoBarSeverity.Error);
+        }
+        finally
+        {
+            busy = false;
+            if (!lifetime.IsCancellationRequested) UpdateControls();
+        }
+    }
+
+    private async void Add_Click(object sender, RoutedEventArgs args) => await RunAsync(() => PickAsync(null));
+    private async void Rescan_Click(object sender, RoutedEventArgs args) => await RunAsync(() => ScanAsync(roots));
+
+    private ContentDialog Dialog(string title, object content, string action) => new()
+    {
+        XamlRoot = window.Content.XamlRoot, RequestedTheme = ((FrameworkElement)window.Content).ActualTheme,
+        Title = title, Content = content, PrimaryButtonText = action, CloseButtonText = "取消"
+    };
+
+    private async Task PickAsync(LocalRoot? previous)
+    {
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add("*");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(window));
+        var folder = await picker.PickSingleFolderAsync();
+        if (folder == null || lifetime.IsCancellationRequested) return;
+        var path = LocalGames.Normalize(folder.Path);
+        if (roots.Any(r => r != previous && LocalGames.Overlap(r.Path, path)))
+        {
+            window.Model.Notify("目录已添加，或与已有目录存在包含关系。", InfoBarSeverity.Warning);
+            return;
+        }
+        if (previous != null)
+        {
+            if (path.Equals(previous.Path, StringComparison.OrdinalIgnoreCase)) { await ScanAsync([previous]); return; }
+            var confirm = Dialog("更改游戏目录？", $"原目录的关联将移除，游戏文件会保留。\n\n{previous.Path}\n→ {path}", "更改目录");
+            if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+        }
+        await ScanAsync([new LocalRoot(path, [])], previous);
+    }
+
+    private async Task RemoveAsync(LocalRoot root)
+    {
+        var confirm = Dialog("移除游戏目录？", $"仅解除此目录下的游戏关联，保留游戏文件。\n\n{root.Path}", "移除目录");
+        if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+        var next = roots.Where(r => r != root).ToArray();
+        LocalGames.Save(next);
+        roots = next;
+        scans.Remove(root.Path);
+        Render();
+    }
+
+    private async Task UnlinkAsync(LocalRoot root, LocalInstall item)
+    {
+        var confirm = Dialog("移除本地游戏？", $"仅移除此路径的关联，保留游戏文件和其他副本。\n\n{item.Directory}", "移除关联");
+        if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+        var next = roots.Select(r => r == root ? r with { Games = r.Games.Where(g => g != item).ToArray() } : r).ToArray();
+        LocalGames.Save(next);
+        roots = next;
+        Render();
+    }
+
+    private async Task ScanAsync(LocalRoot[] targets, LocalRoot? previous = null)
+    {
+        var games = catalog;
+        var token = lifetime.Token;
+        var results = await Task.Run(() => targets.Select(r => LocalGames.Scan(r, games, token)).ToArray(), token);
+        token.ThrowIfCancellationRequested();
+        if (previous != null && results[0].Warning != null)
+        {
+            window.Model.Notify("新目录不可用，已保留原目录。", InfoBarSeverity.Warning);
+            return;
+        }
+        var candidates = results.SelectMany(scan => scan.Found.Where(g => !scan.Confirmed(g))).ToArray();
+        var selected = candidates.Length == 0 ? new HashSet<LocalInstall>() : await ChooseAsync(candidates);
+        token.ThrowIfCancellationRequested();
+        var next = roots.ToList();
+        if (previous != null) next.Remove(previous);
+        foreach (var scan in results)
+        {
+            var root = scan.Commit(selected);
+            var index = next.IndexOf(scan.Root);
+            if (index < 0) next.Add(root);
+            else next[index] = root;
+        }
+        var changed = next.Count != roots.Length || next.Where((r, i) =>
+            r.Path != roots[i].Path || !r.Games.SequenceEqual(roots[i].Games)).Any();
+        if (changed) LocalGames.Save(next.ToArray());
+        roots = next.ToArray();
+        if (previous != null) scans.Remove(previous.Path);
+        foreach (var scan in results) scans[scan.Root.Path] = scan;
+        Render();
+    }
+
+    private async Task<HashSet<LocalInstall>> ChooseAsync(LocalInstall[] candidates)
+    {
+        var list = new StackPanel { Spacing = 4 };
+        var dialog = Dialog("发现新的本地游戏", new ScrollViewer
+        {
+            MaxHeight = Math.Clamp(window.Content.ActualSize.Y * .55, 200, 480),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = list
+        }, "添加所选");
+        dialog.CloseButtonText = "暂不添加";
+        dialog.IsPrimaryButtonEnabled = false;
+        var all = new CheckBox { Content = "全选" };
+        list.Children.Add(all);
+        var boxes = new List<CheckBox>();
+        HashSet<LocalInstall> selected = [];
+        foreach (var game in candidates)
+        {
+            var box = new CheckBox
+            {
+                Content = Row(game), HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 0, 14, 0)
+            };
+            box.Click += (_, _) =>
+            {
+                if (box.IsChecked == true) selected.Add(game);
+                else selected.Remove(game);
+                all.IsChecked = selected.Count == candidates.Length;
+                dialog.IsPrimaryButtonEnabled = selected.Count > 0;
+            };
+            boxes.Add(box);
+            list.Children.Add(box);
+        }
+        all.Click += (_, _) =>
+        {
+            foreach (var box in boxes) box.IsChecked = all.IsChecked;
+            selected.Clear();
+            if (all.IsChecked == true) selected.UnionWith(candidates);
+            dialog.IsPrimaryButtonEnabled = selected.Count > 0;
+        };
+        try
+        {
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary) return selected;
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            // 启动扫描可能与详情弹窗同时完成。保留候选项，稍后仍可从目录卡片确认。
+            window.Model.Notify("发现新游戏，请在本地游戏页面选择添加。", InfoBarSeverity.Informational);
+        }
+        return [];
+    }
+
+    private FrameworkElement Row(LocalInstall item)
+    {
+        var row = (FrameworkElement)((DataTemplate)Resources["InstallRow"]).LoadContent();
+        var game = catalog.FirstOrDefault(g => g.Appid == item.AppId);
+        ((TextBlock)row.FindName("NameLabel")).Text = game?.Title ?? $"AppID {item.AppId}";
+        ((TextBlock)row.FindName("PathLabel")).Text = item.Directory;
+        var image = (Image)row.FindName("Cover");
+        if (game != null) image.Loaded += async (_, _) => image.Source = await covers.GetAsync(game);
+        return row;
+    }
+
+    private void Render()
+    {
+        Folders.Children.Clear();
+        var installed = new List<LocalInstall>();
+        foreach (var root in roots)
+        {
+            var scan = scans[root.Path];
+            var active = scan.Found.Intersect(root.Games).ToArray();
+            installed.AddRange(active);
+            var pending = scan.Found.Count - active.Length;
+            var menu = new MenuFlyout();
+            void Action(string text, string glyph, Func<Task> command)
+            {
+                var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+                item.Click += async (_, _) => await RunAsync(command);
+                menu.Items.Add(item);
+            }
+            Action("打开目录", "\uE8B7", async () =>
+            {
+                var folder = await Windows.Storage.StorageFolder.GetFolderFromPathAsync(root.Path);
+                if (!await Windows.System.Launcher.LaunchFolderAsync(folder))
+                    window.Model.Notify("无法打开目录。", InfoBarSeverity.Warning);
+            });
+            Action("重新扫描", "\uE72C", () => ScanAsync([root]));
+            Action("更改目录", "\uE70F", () => PickAsync(root));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Action("移除目录", "\uE74D", () => RemoveAsync(root));
+
+            var section = new SettingsSection();
+            var status = active.Length > 0 ? $"{active.Length} 个安装目录" : "未发现游戏";
+            if (pending > 0) status = $"{pending} 个待添加";
+            else if (scan.Issues.Count > 0) status = "扫描有异常";
+            section.ConfigureDirectory(root.Path, scan.Warning ?? status, menu);
+            var body = new StackPanel { Spacing = 4, Padding = new Thickness(0, 10, 0, 10) };
+            body.Children.Add(new TextBlock { Text = root.Path, TextWrapping = TextWrapping.Wrap, Opacity = .72, IsTextSelectionEnabled = true });
+            if (pending > 0)
+            {
+                var review = new Button { Content = "选择要添加的游戏", CornerRadius = new CornerRadius(8) };
+                review.Click += async (_, _) => await RunAsync(() => ScanAsync([root]));
+                body.Children.Add(review);
+            }
+            foreach (var game in active)
+            {
+                var row = (Grid)Row(game);
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var unlink = new Button
+                {
+                    Content = "移除关联", CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid.SetColumn(unlink, 2);
+                unlink.Click += async (_, _) => await RunAsync(() => UnlinkAsync(root, game));
+                row.Children.Add(unlink);
+                body.Children.Add(row);
+            }
+            foreach (var issue in scan.Issues)
+                body.Children.Add(new TextBlock { Text = $"{issue.Message} · {issue.Directory}", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 6) });
+            section.Body = body;
+            Folders.Children.Add(section);
+        }
+        library.SetLocalGames(installed);
+    }
+}

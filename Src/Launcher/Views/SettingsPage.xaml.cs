@@ -44,7 +44,7 @@ public sealed partial class SettingsPage : UserControl
             UpdateUsage();
         };
 
-        ConfigurePending(LibrarySection, "游戏库", null, "游戏封面显示方式", "启动时自动扫描", "非 Steam 游戏管理");
+        ConfigurePending(LibrarySection, "游戏库", null, "游戏封面显示方式", "启动时自动扫描");
         SteamSection.Configure("Steam", null, false);
         void RefreshSteam()
         {

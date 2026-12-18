@@ -31,6 +31,20 @@ public sealed partial class SettingsSection : UserControl
         AutomationProperties.SetItemStatus(HeaderButton, "已收起");
     }
 
+    public void ConfigureDirectory(string path, string status, MenuFlyout menu)
+    {
+        Configure(path, "\uE8B7", false);
+        var grid = (Grid)HeaderButton.Content;
+        grid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
+        grid.ColumnDefinitions[2].Width = GridLength.Auto;
+        Label.TextTrimming = TextTrimming.CharacterEllipsis;
+        Pending.Text = status;
+        Pending.Visibility = Visibility.Visible;
+        Pending.Margin = new Thickness(0, 0, 36, 0);
+        More.Flyout = menu;
+        More.Visibility = Visibility.Visible;
+    }
+
     private void ClipBody(object sender, SizeChangedEventArgs args) =>
         Mask.Rect = new Rect(0, 0, args.NewSize.Width, args.NewSize.Height);
 

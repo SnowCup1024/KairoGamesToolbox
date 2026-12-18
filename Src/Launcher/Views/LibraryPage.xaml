@@ -69,11 +69,18 @@
                         <TextBlock Text="{Binding Subtitle}" FontSize="12" LineHeight="18" Foreground="#F2FFFFFF"
                                    TextWrapping="Wrap" SizeChanged="FitCaption"/>
                     </StackPanel>
-                    <Border VerticalAlignment="Top" HorizontalAlignment="Left" CornerRadius="5"
-                            Background="#D5202331" Padding="7,3" Margin="8"
-                            Visibility="Collapsed" DataContextChanged="BadgeChanged">
-                        <TextBlock Text="即将推出" FontSize="12" Foreground="White"/>
-                    </Border>
+                    <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Spacing="4" Margin="8"
+                                DataContextChanged="BadgeChanged">
+                        <Border CornerRadius="5" Background="#D5202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
+                            <TextBlock Text="即将推出" FontSize="12" Foreground="White"/>
+                        </Border>
+                        <Border CornerRadius="5" Background="#D5202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
+                            <TextBlock Text="Steam版" FontSize="12" Foreground="White"/>
+                        </Border>
+                        <Border CornerRadius="5" Background="#D5202331" Padding="7,3" HorizontalAlignment="Left" Visibility="Collapsed">
+                            <TextBlock Text="本地游戏" FontSize="12" Foreground="White"/>
+                        </Border>
+                    </StackPanel>
                 </Grid>
             </Button>
         </DataTemplate>

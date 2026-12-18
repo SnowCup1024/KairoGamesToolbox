@@ -52,9 +52,11 @@ public sealed partial class LibraryPage : UserControl
             Section("已安装", InstalledGroup, Installed);
             Section("未安装", OwnedGroup, Owned);
             Section(model.Steam.Connected ? "未拥有" : "", GamesGroup, Games);
-            GamesHeader.Visibility = model.Steam.Connected ? Visibility.Visible : Visibility.Collapsed;
+            GamesHeader.Visibility = model.Steam.Connected || InstalledGroup.Visibility == Visibility.Visible
+                ? Visibility.Visible : Visibility.Collapsed;
+            ((TextBlock)GamesHeader.Children[0]).Text = model.Steam.Connected ? "未拥有" : "其他游戏";
             DefaultSort.Text = model.Steam.Connected ? "默认排序" : "最新发售";
-            ReleaseSort.Visibility = GamesHeader.Visibility;
+            ReleaseSort.Visibility = model.Steam.Connected ? Visibility.Visible : Visibility.Collapsed;
             if (!model.Steam.Connected && model.Sort == 0)
             {
                 DefaultSort.IsChecked = true;
@@ -117,8 +119,15 @@ public sealed partial class LibraryPage : UserControl
         ((TextBlock)sender).FontSize = Math.Clamp(args.NewSize.Width / 14, 11, 12.5);
     }
 
-    private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args) =>
-        sender.Visibility = args.NewValue is LibraryTile { Game.Release.ComingSoon: true } ? Visibility.Visible : Visibility.Collapsed;
+    private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        var badges = ((StackPanel)sender).Children;
+        if (badges.Count != 3) return;
+        var tile = args.NewValue as LibraryTile;
+        badges[0].Visibility = tile?.Game.Release.ComingSoon == true ? Visibility.Visible : Visibility.Collapsed;
+        badges[1].Visibility = tile?.SteamOwned == true ? Visibility.Visible : Visibility.Collapsed;
+        badges[2].Visibility = tile?.Local == true ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void CoverLoaded(object sender, RoutedEventArgs args) => LoadCover((Image)sender);
 

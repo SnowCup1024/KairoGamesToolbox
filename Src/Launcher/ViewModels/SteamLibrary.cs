@@ -7,9 +7,8 @@ using KairosoftGameToolbox.Core;
 
 namespace KairosoftGameToolbox.ViewModels;
 
-public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime, bool Shared = false)
+public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime)
 {
-    public string? Badge => Game.Release.ComingSoon ? "即将推出" : Shared ? "来自 Steam 家庭共享" : null;
     public string Title => Game.Title;
     public bool ShowPlaytime => Section is "已安装" or "未安装";
     public string Subtitle
@@ -87,7 +86,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     {
         if (snapshot == null || !snapshot.Games.TryGetValue(game.Appid, out var info)) return new(game, "", null);
         var section = !info.Owned ? "未拥有" : info.Installed ? "已安装" : "未安装";
-        return new(game, section, info.Owned ? times.GetValueOrDefault(game.Appid) : null, info.Shared);
+        return new(game, section, info.Owned ? times.GetValueOrDefault(game.Appid) : null);
     }
 
     public async Task ScanAsync(Game[] games, bool force)
@@ -104,12 +103,12 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
             session = current;
             snapshot = null;
             times.Clear();
-            ApiStatus = null;
             if (hadSnapshot) Updated?.Invoke();
         }
+        ApiStatus = null;
         status = "正在读取 Steam 游戏库…";
         OnPropertyChanged(string.Empty);
-        string? apiStatus = null;
+        var apiStatus = "使用本地数据";
         SteamSnapshot? result = null;
         Dictionary<uint, SteamPlaytime> records = [];
         try
@@ -133,25 +132,22 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
             {
                 try
                 {
-                    web = await SteamWebApi.LoadAsync(current.SteamId, request.Token);
+                    web = await SteamWebApi.LoadAsync(current.SteamId, ids.ToHashSet(), request.Token);
                 }
                 catch (Exception)
                 {
                     // 读取密钥或请求异常时只使用本地数据，不记录敏感内容。
                     request.Token.ThrowIfCancellationRequested();
                 }
-                apiStatus = web?.Summary ?? "Steam API 不可用，使用本地数据。";
+                apiStatus = web?.LibraryAvailable == true ? "同步成功 · 使用本地数据" : "同步失败 · 已回退到本地数据";
             }
             request.Token.ThrowIfCancellationRequested();
             if (web != null)
             {
                 if (!string.IsNullOrWhiteSpace(web.Nickname)) result = result with { Nickname = web.Nickname };
-                foreach (var (id, game) in result.Games)
-                {
-                    // 个人清单不含全部临时授权。缺项不能推翻客户端已确认的可用许可。
-                    if (web.Owned.Contains(id)) result.Games[id] = game with { Owned = true };
-                    else if (game.Owned && web.Shared?.Contains(id) == true) result.Games[id] = game with { Shared = true };
-                }
+                // API 缺项时保留客户端确认的授权。
+                foreach (var id in web.Owned)
+                    result.Games[id] = result.Games[id] with { Owned = true };
             }
             var owned = result.Games.Where(p => p.Value.Owned).Select(p => p.Key).ToHashSet();
             status = "已同步当前账号";
@@ -162,17 +158,23 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
             catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 BetaLog.Write("读取本地游玩记录失败", e);
-                if (web == null) status = "未能读取游玩记录";
+                if (web == null || web.Times.Count == 0) status = "未能读取游玩记录";
             }
             request.Token.ThrowIfCancellationRequested();
             if (web != null)
+            {
+                var usedApi = web.Owned.Count > 0;
                 foreach (var id in owned)
                     if (web.Times.TryGetValue(id, out var online))
                     {
+                        if (online is { Minutes: null, Fortnight: null, LastPlayed: null }) continue;
+                        usedApi = true;
                         var local = records.GetValueOrDefault(id);
                         records[id] = new(online.Minutes ?? local?.Minutes, online.Fortnight ?? local?.Fortnight,
                             online.LastPlayed ?? local?.LastPlayed);
                     }
+                if (usedApi) apiStatus = "同步成功 · 使用 Steam API 数据";
+            }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException
             or OperationCanceledException or JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)

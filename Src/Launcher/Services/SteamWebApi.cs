@@ -89,33 +89,10 @@ internal static class SteamWebApi
         obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(field, out var value)
         && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var n) && n >= 0 ? n : null;
 
-    // 家庭接口可能不接受个人 Key。只有存在明确的其他持有人且许可未被排除时才标注。
-    private static async Task<HashSet<uint>?> FamilyAsync(ulong id, string key, CancellationToken token)
-    {
-        const string api = "IFamilyGroupsService/";
-        var group = await OptionalAsync($"{api}GetFamilyGroupForUser/v1/?steamid={id}", key, token);
-        if (group.ValueKind != JsonValueKind.Object) return null;
-        if (group.TryGetProperty("is_not_member_of_any_group", out var none) && none.ValueKind == JsonValueKind.True) return [];
-        if (!group.TryGetProperty("family_groupid", out var field) || !ulong.TryParse(field.ToString(), out var family) || family == 0)
-            return null;
-        var result = await OptionalAsync($"{api}GetSharedLibraryApps/v1/?family_groupid={family}&steamid={id}&include_own=true", key, token);
-        if (!ArrayField(result, "apps", out var apps)) return null;
-        HashSet<uint> shared = [];
-        foreach (var app in apps.EnumerateArray())
-        {
-            if (Number(app, "appid") is not int appid || !ArrayField(app, "owner_steamids", out var owners)
-                || owners.GetArrayLength() == 0 || (app.TryGetProperty("exclude_reason", out _) && Number(app, "exclude_reason") != 0))
-                continue;
-            if (owners.EnumerateArray().All(o => ulong.TryParse(o.ToString(), out var owner) && owner > 76561197960265728UL && owner != id))
-                shared.Add((uint)appid);
-        }
-        return shared;
-    }
-
     public sealed record Data(string? Nickname, HashSet<uint> Owned, Dictionary<uint, SteamPlaytime> Times,
-        HashSet<uint>? Shared, string Summary);
+        bool LibraryAvailable);
 
-    public static async Task<Data?> LoadAsync(ulong id, CancellationToken token)
+    public static async Task<Data?> LoadAsync(ulong id, IReadOnlySet<uint> catalog, CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(12));
@@ -129,20 +106,18 @@ internal static class SteamWebApi
         var name = ProfileAsync(id, key, token);
         var library = OptionalAsync($"IPlayerService/GetOwnedGames/v1/?steamid={id}&include_played_free_games=true", key, token);
         var recent = OptionalAsync($"IPlayerService/GetRecentlyPlayedGames/v1/?steamid={id}", key, token);
-        var family = FamilyAsync(id, key, token);
-        await Task.WhenAll(name, library, recent, family);
-        if (await name == null && (await library).ValueKind == JsonValueKind.Undefined
-            && (await recent).ValueKind == JsonValueKind.Undefined && await family == null) return null;
+        await Task.WhenAll(name, library, recent);
         HashSet<uint> owned = [];
         Dictionary<uint, SteamPlaytime> times = [];
-        string ReadGames(JsonElement response, bool isOwned)
+        bool ReadGames(JsonElement response, bool isOwned)
         {
             if (!ArrayField(response, "games", out var games))
-                return Number(response, isOwned ? "game_count" : "total_count") == 0 ? "0 款" : "不可用";
+                return Number(response, isOwned ? "game_count" : "total_count") == 0;
             foreach (var game in games.EnumerateArray())
             {
                 if (Number(game, "appid") is not int appid || appid == 0) continue;
                 var app = (uint)appid;
+                if (!catalog.Contains(app)) continue;
                 if (isOwned) owned.Add(app);
                 var old = times.GetValueOrDefault(app);
                 var last = Number(game, "rtime_last_played");
@@ -151,14 +126,10 @@ internal static class SteamWebApi
                     last is > 86400 && last <= DateTimeOffset.UtcNow.ToUnixTimeSeconds()
                         ? DateTimeOffset.FromUnixTimeSeconds(last.Value) : old?.LastPlayed);
             }
-            return $"{games.GetArrayLength()} 款";
+            return true;
         }
-        var all = ReadGames(await library, true);
-        var fortnight = ReadGames(await recent, false);
-        var shared = await family;
-        shared?.ExceptWith(owned);
-        var fields = $"总时长 {times.Values.Count(t => t.Minutes.HasValue)} 款 · 近期时长 {times.Values.Count(t => t.Fortnight.HasValue)} 款 · 最近运行 {times.Values.Count(t => t.LastPlayed.HasValue)} 款";
-        return new(await name, owned, times, shared,
-            $"Steam API · 游戏库 {all} · 近两周 {fortnight} · 家庭共享{(shared == null ? "不可用" : "已查询")}\n{fields}");
+        var available = ReadGames(await library, true);
+        ReadGames(await recent, false);
+        return new(await name, owned, times, available);
     }
 }

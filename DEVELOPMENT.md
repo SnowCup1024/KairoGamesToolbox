@@ -82,7 +82,7 @@ Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客�
 - `Cache/Catalog/games.json` 用于离线目录。`Cache/Covers` 按 AppID 和 URL 摘要保存封面。新图解码并写入成功后才删除同一游戏的旧图。手动清理只影响封面内存和磁盘缓存。
 - 设置、手动添加的游戏记录和封面缓存存放在 `%LocalAppData%\KairoGamesToolbox`。Steam Web API Key 在设置中直接保存，使用 Windows DataProtectionProvider（LOCAL=user）加密，按 SteamID 存放于 Settings/steam-<SteamID>.bin。移除只删除本机副本。密钥只通过 HTTPS 请求头 x-webapi-key 发送到 api.steampowered.com，不跟随重定向，不写入 URL 或日志。
 - 保存后直接同步当前 Steam 账号，不请求网页登录或检查密钥归属。GetPlayerSummaries 只用于获取昵称。接口不可用时使用本地数据。
-- GetOwnedGames 和 GetRecentlyPlayedGames 返回的资料只在内存中使用。家庭共享尝试通过未公开承诺个人密钥访问权限的 IFamilyGroupsService 查询。只有客户端授权、个人清单未列出、家庭库未排除且持有人均为其他账号时显示标记。不能用清单差集单独判断共享。
+- GetOwnedGames 和 GetRecentlyPlayedGames 的返回值仅在内存中处理，只合并工具箱目录内的游戏。设置页仅显示同步状态与游戏数据来源。仅获取昵称时不算游戏库已使用 API 数据。
 - 整个工具箱只使用当前代码和数据格式。首次初始化仅清空应用数据目录，不读取或迁移旧数据。禁止引入旧版路径探测、字段别名、格式转换或兼容分支。
 - 维护文档使用中文。注释说明设计原因、边界条件和兼容取舍，避免逐行复述代码。
 
@@ -93,7 +93,7 @@ Steam 接入限定 Windows x64。仅在活动进程路径、当前账号和客�
 | 产品 | 阶段 | 轮次 | 内部及 Windows 版本 | 关于页 | GitHub 标签与文件名中的版本 |
 | --- | --- | --- | --- | --- | --- |
 | v2.0 | Beta 4 | 5 | 2.0.4.5 | v2.0 Beta 4.5 | v2.0-Beta-4 |
-| v2.0 | Beta 5 | 3 | 2.0.5.3 | v2.0 Beta 5.3 | v2.0-Beta-5 |
+| v2.0 | Beta 5 | 4 | 2.0.5.4 | v2.0 Beta 5.4 | v2.0-Beta-5 |
 | v2.0 | Release（假设 Beta 5 后转正） | 0 | 2.0.6.0 | v2.0 Release | v2.0-Release |
 | v2.1 | Beta 1 | 1 | 2.1.1.1 | v2.1 Beta 1.1 | v2.1-Beta-1 |
 

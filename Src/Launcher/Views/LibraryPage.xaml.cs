@@ -118,7 +118,7 @@ public sealed partial class LibraryPage : UserControl
     }
 
     private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args) =>
-        sender.Visibility = args.NewValue is LibraryTile { Badge: not null } ? Visibility.Visible : Visibility.Collapsed;
+        sender.Visibility = args.NewValue is LibraryTile { Game.Release.ComingSoon: true } ? Visibility.Visible : Visibility.Collapsed;
 
     private void CoverLoaded(object sender, RoutedEventArgs args) => LoadCover((Image)sender);
 

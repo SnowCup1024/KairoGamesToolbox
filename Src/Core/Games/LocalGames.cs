@@ -133,8 +133,29 @@ public static class LocalGames
             throw new InvalidDataException("开发商标识不匹配");
         var title = Name(lines.ReadLine() ?? "");
         if (title.Length == 0) throw new InvalidDataException("缺少游戏名称");
-        bool Matches(string text) => !string.IsNullOrWhiteSpace(text) && Name(text).Equals(title, StringComparison.OrdinalIgnoreCase);
-        var matches = catalog.Where(g => g.Names.Values.Any(Matches) || g.SteamNames?.Values.Any(Matches) == true).ToArray();
+        bool Matches(Game game, Func<string, bool> match) =>
+            game.Names.Values.Any(match) || game.SteamNames?.Values.Any(match) == true;
+        var matches = catalog.Where(g => Matches(g, text => !string.IsNullOrWhiteSpace(text)
+            && Name(text).Equals(title, StringComparison.OrdinalIgnoreCase))).ToArray();
+
+        // 先精确匹配。仅在没有命中时容忍排版差异，保留数字和有含义的符号。
+        if (matches.Length == 0)
+        {
+            static string Key(string text) => new(Name(text).Where(c => !char.IsWhiteSpace(c)
+                && !char.IsPunctuation(c) && c != '\u200B').Select(char.ToUpperInvariant).ToArray());
+            var key = Key(title);
+            var suffix = title.LastIndexOf('(');
+            var bilingual = suffix > 0 && title.EndsWith(')');
+            var primary = bilingual ? Key(title[..suffix]) : "";
+            var english = bilingual ? Key(title[(suffix + 1)..^1]) : "";
+            matches = catalog.Where(g => Matches(g, text =>
+            {
+                if (string.IsNullOrWhiteSpace(text)) return false;
+                var alias = Key(text);
+                return alias.Length > 0 && (alias == key ||
+                    (alias == primary && english.Length > 0 && english == Key(g.English)));
+            })).ToArray();
+        }
         var file = Path.Combine(folder, "steam_appid.txt");
         if (File.Exists(file))
         {

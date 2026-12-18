@@ -11,20 +11,18 @@ public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playt
 {
     public string Title => Game.Title;
     public bool ShowPlaytime => SteamOwned;
-    public string Subtitle
+    public string Subtitle(bool compact)
     {
-        get
-        {
-            if (!ShowPlaytime) return Game.DateLabel;
-            if (Playtime is not { Minutes: > 0 } and not { Fortnight: > 0 } and not { LastPlayed: not null })
-                return "未读取到时间数据";
+        if (!ShowPlaytime) return Game.DateLabel;
+        if (Playtime is not { Minutes: > 0 } and not { Fortnight: > 0 } and not { LastPlayed: not null })
+            return "未读取到时间数据";
 
-            var lines = new List<string>(3);
-            if (Playtime.Minutes != null) lines.Add($"游戏时间：{Total}");
-            lines.Add(Playtime.Fortnight > 0 ? $"（近两周：{Recent}）" : "（近两周没有启动游戏）");
-            if (Playtime.LastPlayed is { } last) lines.Add($"最近运行时间 {last.ToLocalTime():yyyy年M月d日}");
-            return string.Join('\n', lines);
-        }
+        var lines = new List<string>(3);
+        if (Playtime.Minutes != null) lines.Add($"游戏时间：{Total}");
+        lines.Add(Playtime.Fortnight > 0 ? $"（近两周：{Recent}）" : compact ? "（近两周未启动）" : "（近两周没有启动游戏）");
+        if (Playtime.LastPlayed is { } last)
+            lines.Add(compact ? $"最近运行 {last.ToLocalTime():yyyy-MM-dd}" : $"最近运行时间 {last.ToLocalTime():yyyy年M月d日}");
+        return string.Join('\n', lines);
     }
     public CoverTone Tone => Section switch
     {

@@ -93,40 +93,69 @@ public sealed partial class LibraryPage : UserControl
         Tools.Margin = new Thickness(0, narrow ? 12 : 0, 0, 0);
     }
 
+    private void ResizeViewport(object sender, SizeChangedEventArgs args)
+    {
+        if (args.NewSize.Height == args.PreviousSize.Height) return;
+        foreach (var grid in new[] { Installed, Owned, Games })
+            if (grid != null) ArrangeTiles(grid, grid.ActualWidth, args.NewSize.Height);
+    }
+
     private void ResizeGrid(object sender, SizeChangedEventArgs args)
     {
-        var width = args.NewSize.Width;
-        if (width <= 0 || width == args.PreviousSize.Width) return;
-        var tiles = (UniformGridLayout)((ItemsRepeater)sender).Layout;
-        var gap = tiles.MinColumnSpacing;
-        // 大窗口同时增加列数和封面尺寸，小窗口保留约五列。
+        if (args.NewSize.Width != args.PreviousSize.Width)
+            ArrangeTiles((ItemsRepeater)sender, args.NewSize.Width, Scroller.ActualHeight);
+    }
+
+    private static void ArrangeTiles(ItemsRepeater grid, double width, double height)
+    {
+        if (width <= 0) return;
+        var tiles = (UniformGridLayout)grid.Layout;
+        var gap = width < 850 ? 12 : 16;
+        tiles.MinColumnSpacing = gap;
+        tiles.MinRowSpacing = gap + 4;
         var target = Math.Clamp(145 * Math.Sqrt(width / 760), 126, 280);
         var columns = Math.Max(1, (int)Math.Round((width + gap) / (target + gap)));
-        // 为最长的中文运行日期保留一行，避免各卡片分别缩小字号。
-        if (!ReferenceEquals(sender, Games))
-            columns = Math.Min(columns, Math.Max(1, (int)((width + gap) / (176 + gap))));
-        // 用网格实宽决定列数。给 WinUI 的布局取整留余量，再让 Fill 均分剩余宽度。
+        // 给分区标题留出高度，短窗口优先完整展示第一行，同时保证文字可读。
+        var maxWidth = Math.Max(128, (height - 44) / 1.5);
+        var fit = (int)Math.Ceiling((width + gap) / (maxWidth + gap));
+        var limit = Math.Max(1, (int)((width + gap) / (128 + gap)));
+        columns = Math.Clamp(Math.Max(columns, fit), 1, limit);
         var tile = (width + gap) / columns - gap;
         tiles.MaximumRowsOrColumns = columns;
+        // 为 WinUI 按列计算间距及像素取整留余量，剩余宽度由 Fill 均分。
         tiles.MinItemWidth = Math.Max(1, Math.Floor(width / columns) - gap - 1);
         tiles.MinItemHeight = Math.Round(tile * 1.5);
     }
 
-    private void FitCaption(object sender, SizeChangedEventArgs args)
+    private void CaptionLoaded(object sender, RoutedEventArgs args) => FormatCaption((StackPanel)sender);
+
+    private void CaptionChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
-        // 用整列的可用宽度选择字号，短句和长句保持一致。
-        if (args.NewSize.Width == args.PreviousSize.Width) return;
-        ((TextBlock)sender).FontSize = Math.Clamp(args.NewSize.Width / 14, 11, 12.5);
+        if (sender.IsLoaded) FormatCaption((StackPanel)sender);
     }
 
-    private void BadgeChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    private void FitCaption(object sender, SizeChangedEventArgs args)
     {
-        var badges = ((StackPanel)sender).Children;
-        if (badges.Count != 3) return;
-        var tile = args.NewValue as LibraryTile;
-        badges[0].Visibility = tile?.Game.Release.ComingSoon == true ? Visibility.Visible : Visibility.Collapsed;
-        badges[1].Visibility = tile?.SteamOwned == true ? Visibility.Visible : Visibility.Collapsed;
-        badges[2].Visibility = tile?.Local == true ? Visibility.Visible : Visibility.Collapsed;
+        if (args.NewSize.Width != args.PreviousSize.Width) FormatCaption((StackPanel)sender);
+    }
+
+    private static void FormatCaption(StackPanel panel)
+    {
+        if (panel.DataContext is not LibraryTile tile) return;
+        var compact = panel.ActualWidth < 176;
+        panel.Padding = compact ? new Thickness(6, 34, 6, 6) : new Thickness(9, 52, 9, 10);
+        panel.Spacing = compact ? 2 : 3;
+        ((TextBlock)panel.Children[0]).FontSize = compact ? 14 : 16;
+        var subtitle = (TextBlock)panel.Children[1];
+        subtitle.FontSize = compact ? 11 : Math.Clamp((panel.ActualWidth - 18) / 14, 11, 12.5);
+        subtitle.LineHeight = compact ? 15 : 18;
+        subtitle.Text = tile.Subtitle(compact);
+        var row = (Viewbox)panel.Children[2];
+        var badges = ((StackPanel)row.Child).Children;
+        badges[0].Visibility = tile.SteamOwned ? Visibility.Visible : Visibility.Collapsed;
+        badges[1].Visibility = tile.Local ? Visibility.Visible : Visibility.Collapsed;
+        badges[2].Visibility = tile.Game.Release.ComingSoon ? Visibility.Visible : Visibility.Collapsed;
+        row.Visibility = tile.SteamOwned || tile.Local || tile.Game.Release.ComingSoon ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void CoverLoaded(object sender, RoutedEventArgs args) => LoadCover((Image)sender);

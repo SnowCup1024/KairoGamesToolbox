@@ -40,7 +40,6 @@ public sealed partial class SettingsPage : UserControl
         Storage.Configure("存储与缓存", "\uEDA2", false);
         Storage.Opening += UpdateUsage;
 
-        ConfigurePending(LibrarySection, "游戏库", null, "游戏封面显示方式", "启动时自动扫描");
         SteamSection.Configure("Steam", null, false);
         void RefreshSteam()
         {
@@ -64,7 +63,6 @@ public sealed partial class SettingsPage : UserControl
         library.Steam.PropertyChanged += (_, _) => RefreshSteam();
         RefreshSteam();
         ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
-        LibrarySection.ExpandInitially();
         SteamSection.ExpandInitially();
         Updates.ExpandInitially();
         Storage.ExpandInitially();

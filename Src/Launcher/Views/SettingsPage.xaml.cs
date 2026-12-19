@@ -35,10 +35,10 @@ public sealed partial class SettingsPage : UserControl
         ShowAppearance();
         ArrangePreview(ThemeRow, Themes);
         ArrangePreview(MaterialRow, Materials);
-        Storage.Configure("存储与缓存", "\uEDA2", false);
-
-        PlayPreferences.Configure("偏好", "\uE9E9", false);
-        PlayPreferences.ExpandInitially();
+        AppearanceSection.Configure("外观", "\uE790", false);
+        WindowSection.Configure("窗口与托盘", "\uE7F4", false);
+        DiagnosticsSection.Configure("日志与诊断", "\uE9D9", false);
+        MaintenanceSection.Configure("应用维护", "\uE90F", false);
         SteamSection.Configure("Steam", null, false);
         void RefreshSteam()
         {
@@ -59,9 +59,8 @@ public sealed partial class SettingsPage : UserControl
         library.Steam.PropertyChanged += (_, _) => RefreshSteam();
         RefreshSteam();
         ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
-        SteamSection.ExpandInitially();
-        Updates.ExpandInitially();
-        Storage.ExpandInitially();
+        foreach (var section in new[] { AppearanceSection, WindowSection, SteamSection, DiagnosticsSection, MaintenanceSection, Updates })
+            section.ExpandInitially();
     }
 
     private ulong? keyAccount;
@@ -211,10 +210,6 @@ public sealed partial class SettingsPage : UserControl
     private async void ResetSettings(object sender, RoutedEventArgs e)
     {
         var changes = new List<SettingChange>();
-        if (!Model.MinimizeToTray) changes.Add(new("最小化到托盘", "关", "开"));
-        if (Model.CloseToMinimize) changes.Add(new("关闭时最小化", "开", "关"));
-        if (!Model.MinimizeOnPlay)
-            changes.Add(new("启动后最小化", "关", "开"));
         if (Model.Theme != ElementTheme.Default)
             changes.Add(new("应用主题", Model.Theme == ElementTheme.Light ? "浅色" : "深色", "跟随系统"));
         if (Model.Backdrop != "Recommended")
@@ -229,6 +224,10 @@ public sealed partial class SettingsPage : UserControl
             if (current.X != target.X || current.Y != target.Y)
                 changes.Add(new("窗口位置", $"({current.X}, {current.Y})", $"居中 ({target.X}, {target.Y})"));
         }
+        if (!Model.MinimizeToTray) changes.Add(new("最小化到托盘", "关", "开"));
+        if (Model.CloseToMinimize) changes.Add(new("关闭时最小化", "开", "关"));
+        if (!Model.MinimizeOnPlay)
+            changes.Add(new("启动后最小化", "关", "开"));
         if (changes.Count == 0)
         {
             Model.Notify("当前已是默认设置。", InfoBarSeverity.Informational);

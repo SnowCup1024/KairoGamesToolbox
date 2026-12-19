@@ -119,7 +119,7 @@ public sealed partial class LocalGamesPage : UserControl
         if (previous != null)
         {
             if (path.Equals(previous.Path, StringComparison.OrdinalIgnoreCase)) { await ScanAsync([previous]); return; }
-            var confirm = Dialog("更改游戏目录？", $"原目录的关联将移除，游戏文件会保留。\n\n{previous.Path}\n→ {path}", "更改目录");
+            var confirm = Dialog("更改游戏目录？", $"原目录的关联和屏蔽记录将移除，游戏文件会保留。\n\n{previous.Path}\n→ {path}", "更改目录");
             if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
         }
         await ScanAsync([new LocalRoot(path, [])], previous);
@@ -127,7 +127,7 @@ public sealed partial class LocalGamesPage : UserControl
 
     private async Task RemoveAsync(LocalRoot root)
     {
-        var confirm = Dialog("移除游戏目录？", $"仅解除此目录下的游戏关联，保留游戏文件。\n\n{root.Path}", "移除目录");
+        var confirm = Dialog("移除游戏目录？", $"移除此目录下的游戏关联和屏蔽记录，保留游戏文件。\n\n{root.Path}", "移除目录");
         if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
         var next = roots.Where(r => r != root).ToArray();
         LocalGames.Save(next);
@@ -138,9 +138,36 @@ public sealed partial class LocalGamesPage : UserControl
 
     private async Task UnlinkAsync(LocalRoot root, LocalInstall item)
     {
-        var confirm = Dialog("移除本地游戏？", $"仅移除此路径的关联，保留游戏文件和其他副本。\n\n{item.Directory}", "移除关联");
-        if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
-        var next = roots.Select(r => r == root ? r with { Games = r.Games.Where(g => g != item).ToArray() } : r).ToArray();
+        var confirm = Dialog("解除游戏关联？", $"解除后，重新扫描时仍会发现此副本。选择屏蔽后将不再提示添加。游戏文件和其他副本不受影响。\n\n{item.Directory}", "解除关联");
+        confirm.SecondaryButtonText = "解除并屏蔽";
+        var result = await confirm.ShowAsync();
+        if (result == ContentDialogResult.None) return;
+        ReplaceRoot(root, root with
+        {
+            Games = root.Games.Where(g => g != item).ToArray(),
+            Blocked = result == ContentDialogResult.Secondary ? [.. root.Blocked, item] : root.Blocked
+        });
+    }
+
+    private async Task ManageBlockedAsync(LocalRoot root)
+    {
+        if (root.Blocked.Length == 0)
+        {
+            await new ContentDialog
+            {
+                XamlRoot = window.Content.XamlRoot, RequestedTheme = ((FrameworkElement)window.Content).ActualTheme,
+                Title = "管理屏蔽", Content = "此目录暂无屏蔽的游戏。", CloseButtonText = "关闭"
+            }.ShowAsync();
+            return;
+        }
+        var removed = await ChooseAsync(root.Blocked, managing: true);
+        if (removed.Count != 0)
+            ReplaceRoot(root, root with { Blocked = root.Blocked.Where(g => !removed.Contains(g)).ToArray() });
+    }
+
+    private void ReplaceRoot(LocalRoot root, LocalRoot replacement)
+    {
+        var next = roots.Select(r => r == root ? replacement : r).ToArray();
         LocalGames.Save(next);
         roots = next;
         Render();
@@ -157,7 +184,7 @@ public sealed partial class LocalGamesPage : UserControl
             window.Model.Notify("新目录不可用，已保留原目录。", InfoBarSeverity.Warning);
             return;
         }
-        var candidates = results.SelectMany(scan => scan.Found.Where(g => !scan.Confirmed(g))).ToArray();
+        var candidates = results.SelectMany(scan => scan.Found.Where(g => !scan.Confirmed(g) && !scan.Root.IsBlocked(g))).ToArray();
         var selected = candidates.Length == 0 ? new HashSet<LocalInstall>() : await ChooseAsync(candidates);
         token.ThrowIfCancellationRequested();
         var next = roots.ToList();
@@ -178,15 +205,15 @@ public sealed partial class LocalGamesPage : UserControl
         Render();
     }
 
-    private async Task<HashSet<LocalInstall>> ChooseAsync(LocalInstall[] candidates)
+    private async Task<HashSet<LocalInstall>> ChooseAsync(LocalInstall[] candidates, bool managing = false)
     {
         var list = new StackPanel { Spacing = 4 };
-        var dialog = Dialog("发现新的本地游戏", new ScrollViewer
+        var dialog = Dialog(managing ? "管理屏蔽" : "发现新的本地游戏", new ScrollViewer
         {
             MaxHeight = Math.Clamp(window.Content.ActualSize.Y * .55, 200, 480),
             HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = list
-        }, "添加所选");
-        dialog.CloseButtonText = "暂不添加";
+        }, managing ? "移除屏蔽" : "添加所选");
+        dialog.CloseButtonText = managing ? "取消" : "暂不添加";
         dialog.IsPrimaryButtonEnabled = false;
         var all = new CheckBox { Content = "全选" };
         list.Children.Add(all);
@@ -220,7 +247,7 @@ public sealed partial class LocalGamesPage : UserControl
         {
             if (await dialog.ShowAsync() == ContentDialogResult.Primary) return selected;
         }
-        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        catch (Exception e) when (!managing && e is (System.Runtime.InteropServices.COMException or InvalidOperationException))
         {
             // 启动扫描可能与详情弹窗同时完成。保留候选项，稍后仍可从目录卡片确认。
             window.Model.Notify("发现新游戏，请在本地游戏页面选择添加。", InfoBarSeverity.Informational);
@@ -257,7 +284,7 @@ public sealed partial class LocalGamesPage : UserControl
                 .OrderBy(game => order.GetValueOrDefault(game.AppId, int.MaxValue))
                 .ThenBy(game => game.Directory, StringComparer.OrdinalIgnoreCase).ToArray();
             installed.AddRange(active);
-            var pending = scan.Found.Count - active.Length;
+            var pending = scan.Found.Count(g => !root.IsBlocked(g) && !root.Games.Contains(g));
             var menu = new MenuFlyout();
             void Action(string text, string glyph, Func<Task> command)
             {
@@ -273,6 +300,7 @@ public sealed partial class LocalGamesPage : UserControl
             });
             if (!LocalGames.IsRoot(root.Path))
                 Action("重新扫描", "\uE72C", () => ScanAsync([root]));
+            Action("管理屏蔽", "\uE711", () => ManageBlockedAsync(root));
             Action("更改目录", "\uE70F", () => PickAsync(root));
             menu.Items.Add(new MenuFlyoutSeparator());
             Action("移除目录", "\uE74D", () => RemoveAsync(root));
@@ -281,6 +309,7 @@ public sealed partial class LocalGamesPage : UserControl
             var status = active.Length > 0 ? $"{active.Length} 个安装目录" : "未发现游戏";
             if (pending > 0) status = $"{pending} 个待添加";
             else if (scan.Issues.Count > 0) status = "扫描有异常";
+            else if (active.Length == 0 && root.Blocked.Length > 0) status = $"已屏蔽 {root.Blocked.Length} 个副本";
             section.ExpansionChanged += expanded =>
             {
                 if (expanded) collapsed.Remove(root.Path);
@@ -302,7 +331,7 @@ public sealed partial class LocalGamesPage : UserControl
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var unlink = new Button
                 {
-                    Content = "移除关联", CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center
+                    Content = "解除关联", CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center
                 };
                 Grid.SetColumn(unlink, 2);
                 unlink.Click += async (_, _) => await RunAsync(() => UnlinkAsync(root, game));

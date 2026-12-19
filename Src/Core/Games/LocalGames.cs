@@ -4,7 +4,13 @@ using System.Text.Json;
 namespace KairosoftGameToolbox.Core.Games;
 
 public sealed record LocalInstall(uint AppId, string Directory);
-public sealed record LocalRoot(string Path, LocalInstall[] Games);
+public sealed record LocalRoot(string Path, LocalInstall[] Games)
+{
+    public LocalInstall[] Blocked { get; init; } = [];
+
+    public bool IsBlocked(LocalInstall item) => Blocked.Any(old => old.AppId == item.AppId &&
+        old.Directory.Equals(item.Directory, StringComparison.OrdinalIgnoreCase));
+}
 public sealed record LocalIssue(string Directory, string Message);
 
 public sealed class LocalScan(LocalRoot root)
@@ -26,7 +32,7 @@ public sealed class LocalScan(LocalRoot root)
             foreach (var old in Root.Games)
                 if (!Found.Any(g => g.Directory.Equals(old.Directory, StringComparison.OrdinalIgnoreCase)))
                     keep.Add(old);
-        return new(Root.Path, keep.ToArray());
+        return Root with { Games = keep.ToArray() };
     }
 }
 
@@ -53,7 +59,8 @@ public static class LocalGames
         foreach (var root in roots)
         {
             if (root == null || !Path.IsPathFullyQualified(root.Path) || Normalize(root.Path) != root.Path ||
-                root.Games == null || root.Games.Any(g => g == null || g.AppId == 0 || string.IsNullOrWhiteSpace(g.Directory)
+                root.Games == null || root.Blocked == null || root.Games.Concat(root.Blocked).Any(g =>
+                    g == null || g.AppId == 0 || string.IsNullOrWhiteSpace(g.Directory)
                     || !Includes(root.Path, g.Directory) || Normalize(g.Directory) != g.Directory))
                 throw new InvalidDataException();
         }

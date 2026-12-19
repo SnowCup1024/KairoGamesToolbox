@@ -33,7 +33,9 @@
 | 启动、刷新或重扫 | 遍历所选目录和子目录，跳过重解析点。发现一份游戏后继续查找其他副本。 |
 | 新路径或游戏身份变化 | 按路径勾选确认。取消后保留扫描目录，未确认的副本不加入游戏库，下次扫描可再次选择。 |
 | 路径失效 | 扫描完整时解除已消失的关联。出现访问异常时保留未能检查的记录，本次仅将确认有效的路径计入已安装。 |
-| 移除目录或单个关联 | 只修改工具箱记录，保留游戏文件和其他副本。 |
+| 解除关联 | 保留游戏文件，重新扫描时仍可选择添加。 |
+| 解除并屏蔽 | 对同一 AppID 和路径停止提示添加，路径比较忽略大小写。目录菜单中的“管理屏蔽”仅可移除屏蔽，重新添加仍需确认。 |
+| 移除或更换目录 | 清除原目录的关联及屏蔽记录，保留游戏文件和其他目录的副本。 |
 
 [LocalGames](../Src/Core/Games/LocalGames.cs) 查找 `KairoGames.exe`，不运行游戏。要求 `KairoGames_Data/app.info` 的首行为 `Kairosoft`，第二行为非空游戏名。先匹配公开目录中的名称和保留的 Steam 原名。没有精确结果时再容忍空格、标点和与英文原名匹配的括号后缀，不使用拼音猜测身份。
 
@@ -74,7 +76,7 @@
 | --- | --- |
 | `Settings/appearance.json` | 主题、材质、窗口记忆与位置、启动游戏后最小化、托盘与关闭行为。确认恢复默认设置只重置这些偏好。 |
 | `Settings/library.json` | 游戏库排序及按 AppID 保存的启动来源（Steam 或本地目录），独立于外观设置。 |
-| `Settings/local-games.json` | 按扫描目录保存已确认的 AppID 和安装路径。 |
+| `Settings/local-games.json` | 按扫描目录分别保存已确认和已屏蔽的 AppID 与安装路径。 |
 | `Settings/steam-<SteamID>.bin` | Windows DataProtectionProvider 以 `LOCAL=user` 加密的密钥。 |
 | `Cache/Catalog/games.json` | 用于离线浏览的公开目录。 |
 | `Cache/library-<SteamID>.json` | 账号标识、目录内的授权、安装状态和游玩统计，不含昵称、密钥和游戏路径。 |

@@ -55,62 +55,63 @@
                 </Button>
             </Grid>
             <StackPanel x:Name="Body" MaxWidth="1180" Padding="32,22,32,32" Spacing="18">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding Title}" Style="{ThemeResource TitleTextBlockStyle}"
-                           FontWeight="Bold" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                    <TextBlock x:Name="English" Text="{Binding Game.English}" FontSize="16"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+                    <TextBlock x:Name="GameName" Text="{Binding Title}" FontSize="38" FontWeight="Bold"
+                               VerticalAlignment="Center" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                    <TextBlock x:Name="English" Grid.Column="1" Text="{Binding Game.English}" FontSize="19"
+                               VerticalAlignment="Center" TextAlignment="Right" IsTextSelectionEnabled="True"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                </Grid>
                 <Grid x:Name="Cards" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16">
-                    <StackPanel Spacing="16">
-                        <Grid Style="{StaticResource DetailCard}" Padding="0">
-                            <Grid.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#FF4356AD" Offset="0"/>
-                                    <GradientStop Color="#FF28477C" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Grid.Background>
-                            <Border Opacity="0.16" IsHitTestVisible="False">
-                                <Border.Background>
-                                    <ImageBrush ImageSource="{Binding Source, ElementName=Hero}" Stretch="UniformToFill"/>
-                                </Border.Background>
-                            </Border>
-                            <Grid RowDefinitions="Auto,Auto" Padding="20" RowSpacing="14">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <StackPanel VerticalAlignment="Center" Spacing="3">
-                                        <TextBlock x:Name="SourceTitle" Style="{StaticResource CardTitle}" Foreground="White"/>
-                                        <TextBlock x:Name="SourcePath" TextTrimming="CharacterEllipsis" Foreground="#EBFFFFFF"
-                                                   IsTextSelectionEnabled="True" FontSize="13"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" RequestedTheme="Dark">
-                                        <Button x:Name="SwitchButton" Click="SwitchSource" Height="36" CornerRadius="8"
-                                                Background="#42000000" Foreground="White" AutomationProperties.Name="切换启动来源">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <TextBlock Text="切换"/>
-                                                <FontIcon Glyph="&#xE70D;" FontSize="12"/>
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="Folder" Width="36" Height="36" Padding="0" CornerRadius="8"
-                                                Background="#42000000" Foreground="White" Click="OpenFolder" AutomationProperties.Name="打开游戏目录">
-                                            <FontIcon Glyph="&#xE8B7;" FontSize="16"/>
-                                        </Button>
-                                    </StackPanel>
-                                </Grid>
-                                <Button x:Name="Launch" Grid.Row="1" HorizontalAlignment="Stretch" Height="46" CornerRadius="9"
-                                        RequestedTheme="Light" Background="White" Foreground="#FF192436" Click="RunAction">
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                        <FontIcon x:Name="ActionIcon" FontSize="16"/>
-                                        <TextBlock x:Name="ActionTitle" FontSize="16" FontWeight="SemiBold"/>
-                                    </StackPanel>
+                    <StackPanel Spacing="16" VerticalAlignment="Top">
+                        <Grid Style="{StaticResource DetailCard}" Padding="0" RowDefinitions="Auto,Auto">
+                            <Grid CornerRadius="13">
+                                <Grid.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#FF4758AD" Offset="0"/>
+                                        <GradientStop Color="#FF23807F" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Grid.Background>
+                                <Border IsHitTestVisible="False">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding Source, ElementName=Hero}" Stretch="UniformToFill"
+                                                    AlignmentX="Left" AlignmentY="Center"/>
+                                    </Border.Background>
+                                </Border>
+                                <Border IsHitTestVisible="False">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                            <GradientStop Color="#FA192952" Offset="0"/>
+                                            <GradientStop Color="#DC27386C" Offset="0.35"/>
+                                            <GradientStop Color="#521A2855" Offset="0.78"/>
+                                            <GradientStop Color="#2618274C" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Button x:Name="Launch" Click="RunAction" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                        Background="Transparent" Foreground="White" BorderThickness="0" CornerRadius="13"
+                                        Padding="22,24" MinHeight="112" RequestedTheme="Dark">
+                                    <Button.Resources>
+                                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#22FFFFFF"/>
+                                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#36051228"/>
+                                    </Button.Resources>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                        <Border Width="48" Height="48" Background="White" CornerRadius="24">
+                                            <FontIcon x:Name="ActionIcon" FontSize="21" Foreground="#FF243764"/>
+                                        </Border>
+                                        <TextBlock x:Name="ActionTitle" Grid.Column="1" FontSize="25" FontWeight="Bold"
+                                                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    </Grid>
                                 </Button>
                             </Grid>
+                            <StackPanel x:Name="SourceList" Grid.Row="1" Padding="16,8" />
                         </Grid>
                         <Grid x:Name="Stats" Style="{StaticResource DetailCard}" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                 <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xE823;"/>
-                                <TextBlock Style="{StaticResource CardTitle}" Text="游戏时间"/>
-                                <TextBlock Text="Steam" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            </StackPanel>
+                                <TextBlock Grid.Column="1" Style="{StaticResource CardTitle}" Text="游戏时间"/>
+                                <TextBlock Grid.Column="2" Text="Steam" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </Grid>
                             <Grid Grid.Row="1" x:Name="Durations" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <StackPanel x:Name="TotalBlock" Spacing="3">
                                     <TextBlock Text="累计游玩" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
@@ -129,7 +130,7 @@
                             </Grid>
                         </Grid>
                     </StackPanel>
-                    <Grid x:Name="Introduction" Grid.Column="1" Style="{StaticResource DetailCard}" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                    <Grid x:Name="Introduction" Grid.Column="1" Style="{StaticResource DetailCard}" VerticalAlignment="Top" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xE8A5;"/>
                             <TextBlock Style="{StaticResource CardTitle}" Text="游戏简介"/>

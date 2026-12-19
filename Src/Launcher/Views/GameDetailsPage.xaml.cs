@@ -23,7 +23,7 @@ public sealed partial class GameDetailsPage : UserControl
 
         public string Key => Local ? Path! : "Steam";
     }
-    private readonly List<Source> sources = [];
+    private List<Source> sources = [];
     private Source? selected;
 
     public GameDetailsPage(CoverService covers, Action back, LibraryViewModel model, Action<string> warn)
@@ -91,6 +91,8 @@ public sealed partial class GameDetailsPage : UserControl
         Logo.Width = Math.Min(width * 0.28, 240);
         Logo.Height = height * 0.46;
         var narrow = width < 800;
+        GameName.FontSize = narrow ? 30 : 38;
+        English.MaxWidth = Math.Min(width, Body.MaxWidth) * 0.38;
         Body.Padding = narrow ? new Thickness(16) : new Thickness(32, 22, 32, 32);
         Cards.ColumnDefinitions[1].Width = new GridLength(narrow ? 0 : 1, GridUnitType.Star);
         Cards.ColumnSpacing = narrow ? 0 : 16;
@@ -104,7 +106,8 @@ public sealed partial class GameDetailsPage : UserControl
     private void UpdateSources(LibraryTile tile)
     {
         var id = tile.Game.Appid;
-        sources.Clear();
+        var previous = sources;
+        sources = [];
         if (tile.SteamOwned && model.Steam.Installed(id))
             sources.Add(new("Steam 版", model.Steam.InstallDirectory(id), Operation.Play));
         foreach (var copy in model.Copies(id))
@@ -115,29 +118,26 @@ public sealed partial class GameDetailsPage : UserControl
             sources.Add(new(tile.Game.Release.ComingSoon ? "即将推出" :
                 tile.Section.Length == 0 ? "Steam 商店" : tile.Section, null, Operation.Store));
 
+        if (previous.SequenceEqual(sources)) return;
+        SourceList.Children.Clear();
         var preferred = model.PreferredSource(id);
         var choice = sources.Find(s => s.Action == Operation.Play &&
             string.Equals(s.Key, preferred, StringComparison.OrdinalIgnoreCase));
-        // 已选副本消失时，不能让下一次点击静默启动另一份游戏。
-        if (preferred != null && choice == null && sources[0].Action == Operation.Play)
-            Select(null);
-        else
-            Select(choice ?? sources[0]);
+        // 同步途中保留用户临时选中的安装入口，失效的启动偏好需要重新选择。
+        if (selected?.Action == Operation.Install && sources.Contains(selected))
+            choice = selected;
+        else if (preferred == null || sources[0].Action != Operation.Play)
+            choice = sources[0];
+
+        Select(choice);
+        foreach (var source in sources)
+            AddSource(id, source, sources.Count > 1 || choice == null);
     }
 
     private void Select(Source? source)
     {
         selected = source;
-        SourceTitle.Text = source?.Name ?? "原启动来源不可用";
-        SourcePath.Text = source?.Path ?? source?.Action switch
-        {
-            Operation.Play => "已安装",
-            Operation.Install => "未安装",
-            _ => ""
-        };
-        SourcePath.Visibility = Show(SourcePath.Text.Length > 0);
-        Folder.Visibility = Show(source?.Path != null);
-        SwitchButton.Visibility = Show(sources.Count > 1 && source != null);
+        Launch.IsEnabled = source != null;
         Store.Visibility = Show(source?.Action != Operation.Store);
         (ActionTitle.Text, ActionIcon.Glyph) = source?.Action switch
         {
@@ -148,39 +148,62 @@ public sealed partial class GameDetailsPage : UserControl
         };
     }
 
-    private void SwitchSource(object sender, RoutedEventArgs args)
+    private void AddSource(uint id, Source source, bool selectable)
     {
-        var list = new StackPanel { Spacing = 4, Width = Math.Clamp(Cards.ActualWidth - 64, 210, 380) };
-        var menu = new Flyout { Content = new ScrollViewer { Content = list, MaxHeight = 360 } };
-        foreach (var source in sources)
+        var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(0, 8, 0, 8) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        if (SourceList.Children.Count > 0)
         {
-            var label = source.Action == Operation.Install ? "Steam 版（未安装）" : source.Name;
-            var info = new StackPanel { Spacing = 3 };
-            info.Children.Add(new TextBlock { Text = selected == source ? "✓  " + label : label,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-            if (source.Path != null)
-                info.Children.Add(new TextBlock { Text = source.Path, FontSize = 13, Opacity = 0.8, TextWrapping = TextWrapping.Wrap });
-            var item = new Button
+            row.BorderBrush = LastBlock.BorderBrush;
+            row.BorderThickness = new Thickness(0, 1, 0, 0);
+        }
+
+        var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        info.Children.Add(new TextBlock
+        {
+            Text = source.Action == Operation.Install ? "Steam 版（未安装）" : source.Name,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
+        });
+        if (source.Path != null)
+        {
+            info.Children.Add(new TextBlock
+            {
+                Text = source.Path, FontSize = 13, Opacity = 0.76, TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = !selectable
+            });
+            var folder = new Button
+            {
+                Width = 36, Height = 36, Padding = new Thickness(0), CornerRadius = new CornerRadius(8),
+                Content = new FontIcon { Glyph = "\uE8B7", FontSize = 16 }
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(folder, "打开游戏目录 " + source.Path);
+            folder.Click += async (_, _) => await OpenFolderAsync(source.Path);
+            Grid.SetColumn(folder, 1);
+            row.Children.Add(folder);
+        }
+        if (selectable)
+        {
+            var option = new RadioButton
             {
                 Content = info, HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 8, 12, 8)
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, GroupName = "LaunchSource",
+                IsChecked = source == selected
             };
-            item.Click += (_, _) =>
+            option.Checked += (_, _) =>
             {
-                menu.Hide();
-                if (!sources.Contains(source) || DataContext is not LibraryTile tile) return;
                 Select(source);
-                if (source.Action == Operation.Play && !model.SelectSource(tile.Game.Appid, source.Key))
+                if (source.Action == Operation.Play && !model.SelectSource(id, source.Key))
                     warn("已切换启动来源，但无法保存选择。");
             };
-            list.Children.Add(item);
+            row.Children.Insert(0, option);
         }
-        menu.ShowAt((Button)sender);
+        else row.Children.Insert(0, info);
+        SourceList.Children.Add(row);
     }
 
-    private async void OpenFolder(object sender, RoutedEventArgs args)
+    private async Task OpenFolderAsync(string path)
     {
-        if (selected?.Path is not string path) return;
         try
         {
             var folder = await Windows.Storage.StorageFolder.GetFolderFromPathAsync(path);
@@ -196,11 +219,7 @@ public sealed partial class GameDetailsPage : UserControl
     private async void RunAction(object sender, RoutedEventArgs args)
     {
         if (DataContext is not LibraryTile tile) return;
-        if (selected is not { } source)
-        {
-            SwitchSource(sender, args);
-            return;
-        }
+        if (selected is not { } source) return;
         var id = tile.Game.Appid;
         Launch.IsEnabled = false;
         try
@@ -234,7 +253,7 @@ public sealed partial class GameDetailsPage : UserControl
             BetaLog.Write($"游戏操作失败 {id}", ex);
             warn(source.Local ? "无法启动本地游戏，请检查游戏文件并重新扫描。" : "操作失败，请检查 Steam 或默认浏览器。");
         }
-        finally { Launch.IsEnabled = true; }
+        finally { Launch.IsEnabled = selected != null; }
     }
     private void GoBack(object sender, RoutedEventArgs args) => back();
 

@@ -8,6 +8,7 @@ namespace KairosoftGameToolbox;
 
 public partial class App : Application
 {
+    private readonly long startedAt = Environment.TickCount64;
     private readonly ServiceProvider services;
     private EventWaitHandle? activation;
 
@@ -24,7 +25,6 @@ public partial class App : Application
             TaskScheduler.UnobservedTaskException += (_, e) => BetaLog.Write("未观察的异步异常", e.Exception);
         }
         CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("zh-CN");
-        BetaLog.Write("初始化应用资源");
         try { InitializeComponent(); }
         catch (Exception error)
         {
@@ -73,7 +73,7 @@ public partial class App : Application
         }
         try
         {
-            BetaLog.Write("创建主窗口");
+            BetaLog.Write($"创建主窗口（初始化耗时 {Environment.TickCount64 - startedAt} ms）");
             var window = services.GetRequiredService<MainWindow>();
             window.Closed += (_, _) => services.Dispose();
             ActivateWindow(window);

@@ -127,8 +127,20 @@ public sealed partial class MainWindow : Window
         covers.DownloadWarning += Warn;
         Library.Content = libraryPage;
         LocalHost.Content = new Views.LocalGamesPage(this, library, covers);
+        var openedAt = Environment.TickCount64;
         var monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-        monitor.Tick += async (_, _) => await library.PollSteamAsync();
+        monitor.Tick += async (_, _) =>
+        {
+            if (Environment.TickCount64 - openedAt >= TimeSpan.FromSeconds(604800).TotalMilliseconds)
+            {
+                monitor.Stop();
+                exiting = true;
+                Model.Save();
+                Close();
+                return;
+            }
+            await library.PollSteamAsync();
+        };
         monitor.Start();
         Closed += (_, _) => monitor.Stop();
         SettingsItem.Content = ShellText.Settings;

@@ -92,6 +92,8 @@
                                         Background="Transparent" Foreground="White" BorderThickness="0" CornerRadius="13"
                                         Padding="22,24" MinHeight="112" RequestedTheme="Dark">
                                     <Button.Resources>
+                                        <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#3009152B"/>
+                                        <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="White"/>
                                         <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#22FFFFFF"/>
                                         <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#36051228"/>
                                     </Button.Resources>

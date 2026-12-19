@@ -48,6 +48,29 @@ public sealed partial class MainWindow : Window
         var libraryPage = new Views.LibraryPage(library, covers);
         void Warn(string message) => Model.Notify(message, InfoBarSeverity.Warning);
         libraryPage.SyncWarning += Warn;
+        library.Runtime.Warning += Warn;
+        OverlappedPresenterState? restoreAfterPlay = null;
+        AppWindow.Changed += (_, _) =>
+        {
+            if (AppWindow.Presenter is OverlappedPresenter p && p.State != OverlappedPresenterState.Minimized)
+                restoreAfterPlay = null;
+        };
+        library.Runtime.Playing += playing =>
+        {
+            if (AppWindow.Presenter is not OverlappedPresenter presenter) return;
+            if (playing)
+            {
+                if (!Model.MinimizeOnPlay || presenter.State == OverlappedPresenterState.Minimized) return;
+                restoreAfterPlay = presenter.State;
+                presenter.Minimize();
+            }
+            else if (restoreAfterPlay is { } previous && presenter.State == OverlappedPresenterState.Minimized)
+            {
+                restoreAfterPlay = null;
+                if (previous == OverlappedPresenterState.Maximized) presenter.Maximize();
+                else presenter.Restore();
+            }
+        };
         covers.DownloadWarning += Warn;
         Library.Content = libraryPage;
         LocalHost.Content = new Views.LocalGamesPage(this, library, covers);

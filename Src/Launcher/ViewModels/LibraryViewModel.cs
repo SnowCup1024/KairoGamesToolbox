@@ -13,8 +13,11 @@ public sealed class LibraryViewModel : ObservableObject
     private readonly SettingsStore settings;
     public SteamLibrary Steam { get; }
 
-    public LibraryViewModel(CatalogService service, SteamLibrary steam, SettingsStore settings)
+    public Services.GameRuntime Runtime { get; }
+
+    public LibraryViewModel(CatalogService service, SteamLibrary steam, SettingsStore settings, Services.GameRuntime runtime)
     {
+        Runtime = runtime;
         this.settings = settings;
         sort = settings.LoadSort();
         this.service = service;

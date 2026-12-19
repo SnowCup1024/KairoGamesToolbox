@@ -4,7 +4,7 @@ namespace KairosoftGameToolbox.Core.Settings;
 
 public record WindowBounds(int X, int Y, int Width, int Height);
 public record Preferences(string Theme = "Default", bool RememberWindow = true, WindowBounds? Bounds = null,
-    string Backdrop = "Recommended");
+    string Backdrop = "Recommended", bool MinimizeOnPlay = true);
 
 public sealed class SettingsStore
 {

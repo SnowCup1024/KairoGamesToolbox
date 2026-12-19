@@ -37,6 +37,8 @@ public sealed partial class SettingsPage : UserControl
         ArrangePreview(MaterialRow, Materials);
         Storage.Configure("存储与缓存", "\uEDA2", false);
 
+        PlayPreferences.Configure("偏好", "\uE9E9", false);
+        PlayPreferences.ExpandInitially();
         SteamSection.Configure("Steam", null, false);
         void RefreshSteam()
         {
@@ -175,6 +177,8 @@ public sealed partial class SettingsPage : UserControl
     private async void ResetSettings(object sender, RoutedEventArgs e)
     {
         var changes = new List<SettingChange>();
+        if (!Model.MinimizeOnPlay)
+            changes.Add(new("启动后最小化", "关", "开"));
         if (Model.Theme != ElementTheme.Default)
             changes.Add(new("应用主题", Model.Theme == ElementTheme.Light ? "浅色" : "深色", "跟随系统"));
         if (Model.Backdrop != "Recommended")

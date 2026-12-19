@@ -15,6 +15,7 @@ public sealed class ShellViewModel : ObservableObject
     private ElementTheme theme;
     private string backdrop;
     private bool rememberWindow;
+    private bool minimizeOnPlay;
     private bool resetBoundsPending;
     private bool saveFailed;
 
@@ -25,6 +26,7 @@ public sealed class ShellViewModel : ObservableObject
         theme = saved.Theme switch { "Light" => ElementTheme.Light, "Dark" => ElementTheme.Dark, _ => ElementTheme.Default };
         backdrop = saved.Backdrop;
         rememberWindow = saved.RememberWindow;
+        minimizeOnPlay = saved.MinimizeOnPlay;
         Bounds = rememberWindow ? saved.Bounds : null;
     }
 
@@ -51,6 +53,12 @@ public sealed class ShellViewModel : ObservableObject
         }
     }
 
+    public bool MinimizeOnPlay
+    {
+        get => minimizeOnPlay;
+        set { if (SetProperty(ref minimizeOnPlay, value)) Save(); }
+    }
+
     public WindowBounds? Bounds
     {
         get => resetBoundsPending ? null : field;
@@ -70,8 +78,9 @@ public sealed class ShellViewModel : ObservableObject
         SetProperty(ref theme, ElementTheme.Default, nameof(Theme));
         SetProperty(ref backdrop, "Recommended", nameof(Backdrop));
         SetProperty(ref rememberWindow, true, nameof(RememberWindow));
+        SetProperty(ref minimizeOnPlay, true, nameof(MinimizeOnPlay));
         Save();
     }
 
-    public void Save() => SaveFailed = !store.Save(new(Theme.ToString(), RememberWindow, RememberWindow ? Bounds : null, Backdrop));
+    public void Save() => SaveFailed = !store.Save(new(Theme.ToString(), RememberWindow, RememberWindow ? Bounds : null, Backdrop, MinimizeOnPlay));
 }

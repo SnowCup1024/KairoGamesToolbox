@@ -71,6 +71,20 @@
             </StackPanel>
             <TextBlock Text="功能设置" Margin="0,12,0,0" FontSize="18" FontWeight="Bold"/>
             <StackPanel Spacing="6">
+                <views:SettingsSection x:Name="PlayPreferences">
+                    <views:SettingsSection.Body>
+                        <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
+                            <FontIcon Glyph="&#xE74A;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <TextBlock Text="启动游戏后最小化" TextWrapping="Wrap"/>
+                                <TextBlock Text="通过工具箱启动游戏后自动最小化，退出游戏后恢复窗口。" Style="{StaticResource StorageHint}"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind Model.MinimizeOnPlay, Mode=TwoWay}"
+                                          MinWidth="0" VerticalAlignment="Center" OnContent="开" OffContent="关"
+                                          AutomationProperties.Name="启动游戏后最小化，退出后恢复窗口"/>
+                        </Grid>
+                    </views:SettingsSection.Body>
+                </views:SettingsSection>
                 <views:SettingsSection x:Name="SteamSection">
                     <views:SettingsSection.HeaderIcon>
                         <Grid Width="20" Height="20">

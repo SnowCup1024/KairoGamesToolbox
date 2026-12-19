@@ -25,6 +25,7 @@ public sealed partial class GameDetailsPage : UserControl
     }
     private List<Source> sources = [];
     private Source? selected;
+    private bool requesting;
 
     public GameDetailsPage(CoverService covers, Action back, LibraryViewModel model, Action<string> warn)
     {
@@ -33,7 +34,13 @@ public sealed partial class GameDetailsPage : UserControl
         this.model = model;
         this.warn = warn;
         InitializeComponent();
-        Loaded += (_, _) => Back.Focus(FocusState.Programmatic);
+        Loaded += async (_, _) =>
+        {
+            Back.Focus(FocusState.Programmatic);
+            model.Runtime.Changed += UpdateAction;
+            await model.Runtime.RefreshAsync();
+        };
+        Unloaded += (_, _) => model.Runtime.Changed -= UpdateAction;
     }
 
     public async void Display(LibraryTile tile)
@@ -137,8 +144,21 @@ public sealed partial class GameDetailsPage : UserControl
     private void Select(Source? source)
     {
         selected = source;
-        Launch.IsEnabled = source != null;
         Store.Visibility = Show(source?.Action != Operation.Store);
+        UpdateAction();
+    }
+
+    private void UpdateAction()
+    {
+        var source = selected;
+        var state = source is { Action: Operation.Play, Path: { } path } ? model.Runtime.Status(path) : null;
+        Launch.IsEnabled = !requesting && source != null && state == null;
+        if (state != null)
+        {
+            ActionTitle.Text = state;
+            ActionIcon.Glyph = state == "启动中" ? "\uE895" : "\uE768";
+            return;
+        }
         (ActionTitle.Text, ActionIcon.Glyph) = source?.Action switch
         {
             Operation.Play => ("启动游戏", "\uE768"),
@@ -221,17 +241,35 @@ public sealed partial class GameDetailsPage : UserControl
         if (DataContext is not LibraryTile tile) return;
         if (selected is not { } source) return;
         var id = tile.Game.Appid;
-        Launch.IsEnabled = false;
+        requesting = true;
+        UpdateAction();
         try
         {
-            if (source.Local)
+            if (source.Action == Operation.Play)
             {
-                var file = await model.ResolveLaunchFileAsync(new(id, source.Path!));
-                if (!IsLoaded || selected != source) return;
-                using var process = Process.Start(new ProcessStartInfo(file)
+                if (source.Path == null)
                 {
-                    WorkingDirectory = source.Path!,
-                    UseShellExecute = false
+                    warn("尚未获取 Steam 安装目录，请同步游戏库后再试。");
+                    return;
+                }
+                var file = source.Local ? await model.ResolveLaunchFileAsync(new(id, source.Path))
+                    : Path.Combine(source.Path, "KairoGames.exe");
+                if (!IsLoaded || selected != source) return;
+                await model.Runtime.StartAsync(file, async () =>
+                {
+                    if (!IsLoaded || selected != source) throw new OperationCanceledException();
+                    if (source.Local)
+                    {
+                        using var process = Process.Start(new ProcessStartInfo(file)
+                        {
+                            WorkingDirectory = source.Path, UseShellExecute = false
+                        });
+                        return process?.Id ?? throw new InvalidOperationException();
+                    }
+                    if (!model.Steam.CurrentSession ||
+                        !await Windows.System.Launcher.LaunchUriAsync(new Uri($"steam://run/{id}")))
+                        throw new InvalidOperationException();
+                    return null;
                 });
                 return;
             }
@@ -242,18 +280,18 @@ public sealed partial class GameDetailsPage : UserControl
             }
             var uri = source.Action switch
             {
-                Operation.Play => new Uri($"steam://run/{id}"),
                 Operation.Install => new Uri($"steam://rungameid/{id}"),
                 _ => Store.NavigateUri
             };
             if (!await Windows.System.Launcher.LaunchUriAsync(uri)) warn("无法打开 Steam 或商店页面。");
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             BetaLog.Write($"游戏操作失败 {id}", ex);
             warn(source.Local ? "无法启动本地游戏，请检查游戏文件并重新扫描。" : "操作失败，请检查 Steam 或默认浏览器。");
         }
-        finally { Launch.IsEnabled = selected != null; }
+        finally { requesting = false; UpdateAction(); }
     }
     private void GoBack(object sender, RoutedEventArgs args) => back();
 

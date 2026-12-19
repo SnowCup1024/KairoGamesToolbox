@@ -36,6 +36,7 @@ public partial class App : Application
             .AddSingleton<ShellViewModel>()
             .AddSingleton<Core.Games.CatalogService>()
             .AddSingleton<ViewModels.SteamLibrary>()
+            .AddSingleton<Services.GameRuntime>()
             .AddSingleton<ViewModels.LibraryViewModel>()
             .AddSingleton<Services.CoverService>()
             .AddSingleton<MainWindow>()

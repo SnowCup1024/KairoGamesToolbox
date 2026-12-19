@@ -15,6 +15,8 @@ public sealed class LocalPlaytime : IDisposable
     private sealed record Active(uint Id, Process Process, int Index, long Origin);
     private readonly Dictionary<uint, List<Session>> history = [];
     private readonly List<Active> active = [];
+    private readonly Dictionary<uint, long> saveAt = [];
+    private static readonly long SaveInterval = TimeSpan.FromMinutes(2).Ticks;
     private readonly HashSet<uint> dirty = [];
     private readonly HashSet<uint> damaged = [];
     private readonly Lock gate = new();
@@ -46,6 +48,7 @@ public sealed class LocalPlaytime : IDisposable
             }
             var now = DateTimeOffset.UtcNow;
             sessions.Add(new(copy.Directory, now, 0, now));
+            saveAt.TryAdd(copy.AppId, origin + SaveInterval);
             active.Add(new(copy.AppId, process, sessions.Count - 1, origin));
             process.Exited += (_, _) => Sample();
             if (active.Count == 1) timer.Change(2000, 2000);
@@ -88,7 +91,7 @@ public sealed class LocalPlaytime : IDisposable
         }
     }
 
-    private void Sample()
+    private void Sample(bool flush = false)
     {
         lock (gate)
         {
@@ -108,6 +111,7 @@ public sealed class LocalPlaytime : IDisposable
                     {
                         refreshLibrary = true;
                         elapsed -= Math.Max(0, (DateTime.UtcNow - a.Process.ExitTime.ToUniversalTime()).Ticks);
+                        saveAt[a.Id] = 0;
                         active.Remove(a);
                         a.Process.Dispose();
                     }
@@ -126,6 +130,7 @@ public sealed class LocalPlaytime : IDisposable
                 }
                 foreach (var id in dirty.ToArray())
                 {
+                    if (!flush && now < saveAt[id]) continue;
                     try
                     {
                         var path = FileFor(id);
@@ -136,6 +141,8 @@ public sealed class LocalPlaytime : IDisposable
                             File.WriteAllText(temp, JsonSerializer.Serialize(history[id]));
                             File.Move(temp, path, true);
                             dirty.Remove(id);
+                            if (active.Any(a => a.Id == id)) saveAt[id] = now + SaveInterval;
+                            else saveAt.Remove(id);
                         }
                         finally { File.Delete(temp); }
                     }
@@ -161,7 +168,7 @@ public sealed class LocalPlaytime : IDisposable
         lock (gate)
         {
             if (disposed) return;
-            Sample();
+            Sample(flush: true);
             disposed = true;
             timer.Dispose();
             foreach (var a in active) a.Process.Dispose();

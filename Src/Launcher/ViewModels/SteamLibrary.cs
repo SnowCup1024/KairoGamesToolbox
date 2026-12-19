@@ -267,15 +267,23 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
             // 注册表仅用于提前唤起查询，安装状态和实际路径都由当前客户端确认。
             var nextCheck = Environment.TickCount64 + 4000;
             var interval = 6000;
-            var signaled = new HashSet<uint>();
+            var signals = new Dictionary<uint, int>();
             while (installations.Count > 0)
             {
                 await Task.Delay(2000, token);
-                if (session != owner || SteamSession.Current() != owner) break;
+                if (session != owner) break;
                 if (Scanning || inventory == null || snapshot == null) continue;
                 installations.RemoveWhere(id => Installed(id) && InstallDirectory(id) != null);
                 if (installations.Count == 0) break;
-                if (Environment.TickCount64 < nextCheck && !installations.Any(id => InstallSignal(id) && signaled.Add(id))) continue;
+                var check = Environment.TickCount64 >= nextCheck;
+                foreach (var id in installations)
+                {
+                    var signal = InstallSignal(id);
+                    check |= signal != signals.GetValueOrDefault(id);
+                    signals[id] = signal;
+                }
+                if (!check) continue;
+                if (SteamSession.Current() != owner) break;
                 var ids = installations.ToArray();
                 SteamSnapshot? result;
                 try { result = await SteamClient.QueryAsync(ids, token); }
@@ -295,9 +303,10 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 {
                     if (!result.Games[id].Installed || !result.InstallDirectories.TryGetValue(id, out var dir)
                         || !File.Exists(Path.Combine(dir, "KairoGames.exe"))
-                        || inventory.Games.GetValueOrDefault(id) is not { Owned: true } game) continue;
+                        || inventory.Games.GetValueOrDefault(id) is not { } game
+                        || !(game.Owned || result.Games[id].Owned)) continue;
                     snapshot.InstallDirectories[id] = dir;
-                    snapshot.Games[id] = inventory.Games[id] = game with { Installed = true };
+                    snapshot.Games[id] = inventory.Games[id] = new SteamGame(true, true);
                     installations.Remove(id);
                     changed = true;
                 }
@@ -317,16 +326,19 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         }
     }
 
-    private static bool InstallSignal(uint id)
+    private static int InstallSignal(uint id)
     {
         try
         {
             using var app = Microsoft.Win32.Registry.CurrentUser.OpenSubKey($@"Software\Valve\Steam\Apps\{id}");
-            return app?.GetValue("Installed") is 1;
+            // Windows 卸载项与 Steam 标记并不一定同时出现。任一变化都提前复查。
+            using var uninstall = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                $@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App {id}");
+            return (app?.GetValue("Installed") is 1 ? 1 : 0) | (uninstall != null ? 2 : 0);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            return false;
+            return 0;
         }
     }
 

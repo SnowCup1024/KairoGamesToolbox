@@ -134,7 +134,7 @@ public sealed partial class GameDetailsPage : UserControl
             sources.Add(new("Steam 版", model.Steam.InstallDirectory(id), Operation.Play));
         foreach (var copy in model.Copies(id))
             sources.Add(new("本地游戏", copy.Directory, Operation.Play, Local: true));
-        if (tile.SteamOwned && !model.Steam.Installed(id) && !tile.Game.Release.ComingSoon)
+        if ((tile.SteamOwned || tile.Local) && !model.Steam.Installed(id) && !tile.Game.Release.ComingSoon)
             sources.Add(new("Steam 版", null, Operation.Install));
         if (sources.Count == 0)
             sources.Add(new(tile.Game.Release.ComingSoon ? "即将推出" :
@@ -153,7 +153,7 @@ public sealed partial class GameDetailsPage : UserControl
 
         Select(choice);
         foreach (var source in sources)
-            AddSource(id, source, sources.Count > 1 || choice == null);
+            AddSource(id, source, source.Action != Operation.Store);
     }
 
     private void Select(Source? source)
@@ -233,6 +233,7 @@ public sealed partial class GameDetailsPage : UserControl
                 VerticalAlignment = VerticalAlignment.Center, GroupName = "LaunchSource",
                 IsChecked = source == selected
             };
+            option.IsTabStop = sources.Count > 1 || selected == null;
             option.Checked += (_, _) =>
             {
                 Select(source);

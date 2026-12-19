@@ -340,6 +340,31 @@ public sealed partial class MainWindow : Window
         return new(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FrameRect { public int Left, Top, Right, Bottom; }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out FrameRect rect, int size);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(nint hwnd, out FrameRect rect);
+
+    private FrameRect ResizeInsets()
+    {
+        const int extendedFrameBounds = 9;
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        if (!GetWindowRect(hwnd, out var outer) ||
+            DwmGetWindowAttribute(hwnd, extendedFrameBounds, out var visible, Marshal.SizeOf<FrameRect>()) != 0 ||
+            visible.Right <= visible.Left || visible.Bottom <= visible.Top) return default;
+        return new FrameRect
+        {
+            Left = Math.Max(0, visible.Left - outer.Left),
+            Top = Math.Max(0, visible.Top - outer.Top),
+            Right = Math.Max(0, outer.Right - visible.Right),
+            Bottom = Math.Max(0, outer.Bottom - visible.Bottom)
+        };
+    }
+
     private void FitWindow(WindowBounds saved)
     {
         var display = DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.Nearest);
@@ -351,6 +376,12 @@ public sealed partial class MainWindow : Window
             if (presenter.PreferredMinimumWidth != minWidth) presenter.PreferredMinimumWidth = minWidth;
             if (presenter.PreferredMinimumHeight != minHeight) presenter.PreferredMinimumHeight = minHeight;
         }
+        // 系统吸附时，窗口的透明缩放边框会延伸到工作区外。
+        var inset = ResizeInsets();
+        area.X -= inset.Left;
+        area.Y -= inset.Top;
+        area.Width += inset.Left + inset.Right;
+        area.Height += inset.Top + inset.Bottom;
         var width = Math.Clamp(saved.Width, minWidth, area.Width);
         var height = Math.Clamp(saved.Height, minHeight, area.Height);
         var x = Math.Clamp(saved.X, area.X, area.X + area.Width - width);

@@ -93,6 +93,6 @@
 | `Cache/Covers` | 按 AppID 与 URL 摘要分别保存竖版封面、详情横幅和徽标。启动和刷新时按竖版封面、横幅、徽标的顺序后台补齐缺失文件。每类失败汇总提示，完整失败 AppID 写入 Beta 日志。徽标优先按目录中的 `logo_url` 及其标准尺寸取图，缺少地址或返回 404 时依次尝试 Steam CDN 的 `logo_2x.png` 和 `logo.png`。独立徽标按自己的地址更新缓存。新图解码并保存后才删除旧图。详情页直接读取本地图片，缺图时优先请求并复用已开始的下载。竖版封面不限制缓存张数，低饱和度由原色和灰度叠加。隐藏至托盘五分钟后释放图片，恢复时按需加载。悬停卡片可预读本地横幅和徽标，内存保留最近使用的六张详情图片。 |
 | `Logs/Beta.log` | Beta 启动与异常日志，达到 1 MiB 后轮换并保留 `Beta.previous.log`。 |
 
-外观配置采用 UTF-8、两空格缩进和区分大小写的 camelCase 字段名。`theme` 取 Default、Light 或 Dark，`backdrop` 取 Recommended（默认）、Solid、Mica 或 Acrylic。推荐搭配按 [Windows 材质指南](https://learn.microsoft.com/windows/apps/design/signature-experiences/materials) 将主窗口设为云母，菜单沿用 WinUI 的亚克力。手动选择亚克力但系统不支持时尝试云母，云母不可用时使用纯色。`rememberWindow` 默认开启。`bounds` 为普通窗口的像素坐标和尺寸（x、y、width、height），关闭记忆或重置后为 null，下次居中启动。主窗口默认 1280 × 960 像素，最小 1080 × 900 像素。启动和移动、缩放结束后按所在显示器的工作区调整，工作区较小时以可用尺寸为限。
+外观配置采用 UTF-8、两空格缩进和区分大小写的 camelCase 字段名。`theme` 取 Default、Light 或 Dark，`backdrop` 取 Recommended（默认）、Solid、Mica 或 Acrylic。推荐搭配按 [Windows 材质指南](https://learn.microsoft.com/windows/apps/design/signature-experiences/materials) 将主窗口设为云母，菜单沿用 WinUI 的亚克力。手动选择亚克力但系统不支持时尝试云母，云母不可用时使用纯色。`rememberWindow` 默认开启。`bounds` 为普通窗口的像素坐标和尺寸（x、y、width、height），关闭记忆或重置后为 null，下次居中启动。主窗口默认 1280 × 960 像素，最小 1080 × 900 像素。启动和移动、缩放结束后按所在显示器的工作区校正可见窗口边界，允许透明缩放边框延伸到工作区外，工作区较小时以可用尺寸为限。
 
 设置页“日志与诊断”从当前及上一份日志读取记录。运行日志和异常记录分别显示最近 100 条匹配项，异常视图仅列出带错误码的记录。可复制当前列表的全部原文。日志记录启动阶段、异常类型、错误码、调用栈及 XAML 解析消息。只存本机，禁止写入账号、凭据和接口响应。原生进程直接终止时结合 Windows 应用程序事件排查。

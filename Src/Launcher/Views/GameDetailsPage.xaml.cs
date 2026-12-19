@@ -133,7 +133,6 @@ public sealed partial class GameDetailsPage : UserControl
         }
         var wash = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(.9, 1) };
         wash.GradientStops.Add(new GradientStop { Color = Tone(47, 1) });
-        wash.GradientStops.Add(new GradientStop { Offset = .57, Color = Tone(20, 1) });
         wash.GradientStops.Add(new GradientStop { Offset = 1, Color = Tone(0, 1) });
         SourceList.Background = wash;
         Stats.SetWash(wash);

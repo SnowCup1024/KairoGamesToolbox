@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.WindowsRuntime;
 using KairosoftGameToolbox.Services;
 using KairosoftGameToolbox.ViewModels;
 using Microsoft.UI.Xaml;
@@ -33,7 +34,30 @@ public sealed partial class PlaytimeCard : UserControl
         Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
     }
 
-    internal void SetWash(Brush wash) => Wash.Background = wash;
+    private static Microsoft.UI.Xaml.Media.Imaging.WriteableBitmap? grain;
+
+    internal void SetWash(Brush wash)
+    {
+        Wash.Background = wash;
+        // 共享静态微噪声，打散低透明度渐变中的量化边界，不随圆环动画重绘。
+        if (grain == null)
+        {
+            const int side = 640;
+            var pixels = new byte[side * side * 4];
+            var random = new Random(91);
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                var level = random.Next(-3, 4);
+                var value = (byte)Math.Max(0, level);
+                pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+                pixels[i + 3] = (byte)Math.Abs(level);
+            }
+            grain = new Microsoft.UI.Xaml.Media.Imaging.WriteableBitmap(side, side);
+            using (var stream = grain.PixelBuffer.AsStream()) stream.Write(pixels);
+            grain.Invalidate();
+        }
+        Dither.ImageSource = grain;
+    }
 
     private double? Amount(PlaySource s) => recent ? s.Recent : s.Seconds;
     private static string SourceName(PlaySource s) => s.Directory == null ? "Steam 版" : s.Alias ?? "本地游戏";

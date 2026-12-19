@@ -4,6 +4,7 @@
     <Grid Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="14"
           BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
         <Border x:Name="Wash" IsHitTestVisible="False"/>
+        <Border IsHitTestVisible="False"><Border.Background><ImageBrush x:Name="Dither" Stretch="Fill"/></Border.Background></Border>
         <StackPanel Padding="18,16,18,14" Spacing="10">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
                 <FontIcon Glyph="&#xE823;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>

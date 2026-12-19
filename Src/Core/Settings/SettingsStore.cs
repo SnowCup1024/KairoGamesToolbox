@@ -14,20 +14,21 @@ public sealed class SettingsStore
         WriteIndented = true
     };
 
-    private sealed record LibraryPreferences(int Sort = -1);
+    private sealed record LibraryPreferences(int Sort = -1, Dictionary<uint, string>? Sources = null);
+    private LibraryPreferences Library { get => field ??= ReadLibrary(); set; }
     private static string LibraryPath => Path.Combine(AppPaths.Root, "Settings", "library.json");
 
-    public int LoadSort()
+    private static LibraryPreferences ReadLibrary()
     {
         try
         {
             var saved = JsonSerializer.Deserialize<LibraryPreferences>(File.ReadAllText(LibraryPath), Format);
-            return saved is { Sort: >= -1 and <= 5 } ? saved.Sort : -1;
+            return saved ?? new();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            if (ex is not FileNotFoundException) BetaLog.Write("读取游戏库排序失败", ex);
-            return -1;
+            if (ex is not FileNotFoundException) BetaLog.Write("读取游戏库偏好失败", ex);
+            return new();
         }
     }
 
@@ -51,7 +52,21 @@ public sealed class SettingsStore
     }
 
     public bool Save(Preferences value) => Write(AppPaths.Settings, value);
-    public bool SaveSort(int sort) => Write(LibraryPath, new LibraryPreferences(sort));
+    public int LoadSort() => Library.Sort is >= -1 and <= 5 ? Library.Sort : -1;
+    public bool SaveSort(int sort) => SaveLibrary(Library with { Sort = sort });
+    public string? Source(uint id) => Library.Sources?.GetValueOrDefault(id);
+    public bool SaveSource(uint id, string source)
+    {
+        var sources = Library.Sources ?? new();
+        sources[id] = source;
+        return SaveLibrary(Library with { Sources = sources });
+    }
+
+    private bool SaveLibrary(LibraryPreferences value)
+    {
+        Library = value;
+        return Write(LibraryPath, value);
+    }
 
     private static bool Write<T>(string path, T value)
     {

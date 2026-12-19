@@ -56,7 +56,7 @@ public sealed partial class LibraryPage : UserControl
             {
                 var updated = rendered.FirstOrDefault(t => t.Game.Appid == selected.Game.Appid);
                 if (updated == null) ReturnToLibrary();
-                else if (updated != selected) details.Display(updated);
+                else details.Display(updated);
             }
 
             void Section(string label, StackPanel group, ItemsRepeater repeater)
@@ -206,7 +206,7 @@ public sealed partial class LibraryPage : UserControl
     private void ShowDetails(object sender, RoutedEventArgs args)
     {
         if (sender is not Button { DataContext: LibraryTile tile } || details != null) return;
-        details = new GameDetailsPage(covers, ReturnToLibrary);
+        details = new GameDetailsPage(covers, ReturnToLibrary, model, message => SyncWarning?.Invoke(message));
         details.Display(tile);
         LibraryGrid.Visibility = Visibility.Collapsed;
         DetailsHost.Children.Add(details);

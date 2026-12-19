@@ -78,6 +78,8 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
     public bool HasInventory => inventory != null;
     public ulong? SteamId => snapshot?.SteamId;
     public string? InstallDirectory(uint appId) => snapshot?.InstallDirectories.GetValueOrDefault(appId);
+    public bool Installed(uint appId) => inventory?.Games.GetValueOrDefault(appId)?.Installed == true;
+    public bool CurrentSession => snapshot != null && session == SteamSession.Current();
     public bool Scanning => pending != null;
     public event Action? Updated;
 

@@ -2,6 +2,23 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     KeyDown="HandleKey">
+    <UserControl.Resources>
+        <Style x:Key="DetailCard" TargetType="Grid">
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="DetailIcon" TargetType="FontIcon">
+            <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="18"/>
+        </Style>
+    </UserControl.Resources>
     <ScrollViewer HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch">
         <StackPanel SizeChanged="FitContent">
             <Grid>
@@ -37,49 +54,107 @@
                     </StackPanel>
                 </Button>
             </Grid>
-            <StackPanel MaxWidth="1088" Padding="32,24" Spacing="22">
-                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="24">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="{Binding Title}" Style="{ThemeResource TitleTextBlockStyle}"
-                                   FontWeight="Bold" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                        <TextBlock x:Name="English" Text="{Binding Game.English}" FontSize="16"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="Status" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                   FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <StackPanel x:Name="Metadata" Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Game.DateLabel}" TextWrapping="Wrap"/>
-                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True"><Run Text="Steam AppID  "/><Run Text="{Binding Game.Appid}"/></TextBlock>
-                        <HyperlinkButton x:Name="Store" Padding="0">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="在 Steam 商店查看"/>
-                                <FontIcon Glyph="&#xE8A7;" FontSize="12"/>
-                            </StackPanel>
-                        </HyperlinkButton>
-                    </StackPanel>
-                </Grid>
-                <Grid x:Name="Stats" ColumnDefinitions="*,1,*,1,1.5*" ColumnSpacing="12" Padding="16"
-                      Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12"
-                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="游戏时间" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Text="{Binding Total}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Border Grid.Column="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
-                    <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Text="近两周" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Text="{Binding Recent}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Border Grid.Column="3" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
-                    <StackPanel Grid.Column="4" Spacing="6">
-                        <TextBlock Text="最近运行时间" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <TextBlock Text="{Binding Last}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Grid>
-                <StackPanel x:Name="Introduction" Spacing="8">
-                    <TextBlock Text="游戏简介" FontSize="17" FontWeight="Bold"/>
-                    <TextBlock Text="{Binding Game.Description}" TextWrapping="Wrap" LineHeight="24" IsTextSelectionEnabled="True"/>
+            <StackPanel x:Name="Body" MaxWidth="1180" Padding="32,22,32,32" Spacing="18">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Title}" Style="{ThemeResource TitleTextBlockStyle}"
+                           FontWeight="Bold" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                    <TextBlock x:Name="English" Text="{Binding Game.English}" FontSize="16"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                 </StackPanel>
+                <Grid x:Name="Cards" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="16">
+                        <Grid Style="{StaticResource DetailCard}" Padding="0">
+                            <Grid.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FF4356AD" Offset="0"/>
+                                    <GradientStop Color="#FF28477C" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Grid.Background>
+                            <Border Opacity="0.16" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{Binding Source, ElementName=Hero}" Stretch="UniformToFill"/>
+                                </Border.Background>
+                            </Border>
+                            <Grid RowDefinitions="Auto,Auto" Padding="20" RowSpacing="14">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <StackPanel VerticalAlignment="Center" Spacing="3">
+                                        <TextBlock x:Name="SourceTitle" Style="{StaticResource CardTitle}" Foreground="White"/>
+                                        <TextBlock x:Name="SourcePath" TextTrimming="CharacterEllipsis" Foreground="#EBFFFFFF"
+                                                   IsTextSelectionEnabled="True" FontSize="13"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" RequestedTheme="Dark">
+                                        <Button x:Name="SwitchButton" Click="SwitchSource" Height="36" CornerRadius="8"
+                                                Background="#42000000" Foreground="White" AutomationProperties.Name="切换启动来源">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="切换"/>
+                                                <FontIcon Glyph="&#xE70D;" FontSize="12"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="Folder" Width="36" Height="36" Padding="0" CornerRadius="8"
+                                                Background="#42000000" Foreground="White" Click="OpenFolder" AutomationProperties.Name="打开游戏目录">
+                                            <FontIcon Glyph="&#xE8B7;" FontSize="16"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <Button x:Name="Launch" Grid.Row="1" HorizontalAlignment="Stretch" Height="46" CornerRadius="9"
+                                        RequestedTheme="Light" Background="White" Foreground="#FF192436" Click="RunAction">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon x:Name="ActionIcon" FontSize="16"/>
+                                        <TextBlock x:Name="ActionTitle" FontSize="16" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Grid>
+                        <Grid x:Name="Stats" Style="{StaticResource DetailCard}" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xE823;"/>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="游戏时间"/>
+                                <TextBlock Text="Steam" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </StackPanel>
+                            <Grid Grid.Row="1" x:Name="Durations" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel x:Name="TotalBlock" Spacing="3">
+                                    <TextBlock Text="累计游玩" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                    <TextBlock Text="{Binding Total}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                </StackPanel>
+                                <StackPanel x:Name="RecentBlock" Grid.Column="1" Spacing="3">
+                                    <TextBlock Text="近两周" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                    <TextBlock Text="{Binding Recent}" FontSize="23" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid x:Name="LastBlock" Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="8" Padding="0,12,0,0"
+                                  BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                                <TextBlock Text="最近运行" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Last}" HorizontalAlignment="Right" TextWrapping="Wrap"/>
+                            </Grid>
+                        </Grid>
+                    </StackPanel>
+                    <Grid x:Name="Introduction" Grid.Column="1" Style="{StaticResource DetailCard}" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xE8A5;"/>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="游戏简介"/>
+                        </StackPanel>
+                        <TextBlock x:Name="Description" Grid.Row="1" Text="{Binding Game.Description}" TextWrapping="Wrap"
+                                   FontSize="15" LineHeight="26" IsTextSelectionEnabled="True"/>
+                        <StackPanel Grid.Row="2" Spacing="10" Padding="0,14,0,0" BorderThickness="0,1,0,0"
+                                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE787;" FontSize="15"/>
+                                <TextBlock Text="{Binding Game.DateLabel}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE8EC;" FontSize="15"/>
+                                <TextBlock IsTextSelectionEnabled="True"><Run Text="Steam AppID  "/><Run Text="{Binding Game.Appid}"/></TextBlock>
+                            </StackPanel>
+                            <HyperlinkButton x:Name="Store" Padding="0,4">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="在 Steam 商店查看"/>
+                                    <FontIcon Glyph="&#xE8A7;" FontSize="12"/>
+                                </StackPanel>
+                            </HyperlinkButton>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

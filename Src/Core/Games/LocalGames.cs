@@ -122,6 +122,17 @@ public static class LocalGames
         return scan;
     }
 
+    public static string LaunchFile(LocalInstall install, Game[] catalog)
+    {
+        var folder = install.Directory;
+        var file = Path.Combine(folder, "KairoGames.exe");
+        AppPaths.CheckDirectory(folder);
+        if ((File.GetAttributes(file) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0 ||
+            Identify(folder, catalog) != install.AppId)
+            throw new InvalidDataException("本地游戏与已确认的记录不符。");
+        return file;
+    }
+
     private static uint Identify(string folder, Game[] catalog)
     {
         static string Name(string text) => text.Trim().Normalize(NormalizationForm.FormKC);

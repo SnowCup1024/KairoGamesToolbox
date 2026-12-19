@@ -27,13 +27,24 @@ public sealed class LibraryViewModel : ObservableObject
 
     public event Action<Game[]>? CatalogLoaded;
     private Catalog? catalog;
-    private HashSet<uint> localIds = [];
+    private LocalInstall[] local = [];
+    public IEnumerable<LocalInstall> Copies(uint id) => local.Where(item => item.AppId == id);
+    public string? PreferredSource(uint id) => settings.Source(id);
+    public bool SelectSource(uint id, string source) => settings.SaveSource(id, source);
+
+    public async Task<string> ResolveLaunchFileAsync(LocalInstall install)
+    {
+        var games = catalog?.Games ?? [];
+        var file = await Task.Run(() => LocalGames.LaunchFile(install, games));
+        if (!local.Contains(install)) throw new IOException("本地游戏已移除。");
+        return file;
+    }
     public event Action? ScanLocal;
     public void SetLocalGames(IEnumerable<LocalInstall> installs)
     {
-        var ids = installs.Select(g => g.AppId).ToHashSet();
-        if (localIds.SetEquals(ids)) return;
-        localIds = ids;
+        var copies = installs.OrderBy(g => g.Directory, StringComparer.OrdinalIgnoreCase).ToArray();
+        if (local.SequenceEqual(copies)) return;
+        local = copies;
         Filter();
     }
     private LibraryTile[] visible = [];
@@ -72,7 +83,7 @@ public sealed class LibraryViewModel : ObservableObject
             .Where(hit => hit.rank != Game.Match.None)
             .OrderBy(hit => hit.rank)
             .ThenBy(hit => hit.game.Appid)
-            .Select(hit => Steam.Tile(hit.game, localIds.Contains(hit.game.Appid)))
+            .Select(hit => Steam.Tile(hit.game, Copies(hit.game.Appid).Any()))
             .ToArray();
     }
 
@@ -82,7 +93,7 @@ public sealed class LibraryViewModel : ObservableObject
 
     private IEnumerable<LibraryTile> OrderedTiles(IEnumerable<Game> games)
     {
-        var items = games.Select(g => Steam.Tile(g, localIds.Contains(g.Appid)))
+        var items = games.Select(g => Steam.Tile(g, Copies(g.Appid).Any()))
             .OrderBy(tile => tile.Game.Release.ComingSoon);
         var ordered = Sort switch
         {

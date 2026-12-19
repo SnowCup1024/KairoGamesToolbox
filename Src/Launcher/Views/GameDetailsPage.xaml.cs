@@ -1,3 +1,6 @@
+using KairosoftGameToolbox.Core;
+using KairosoftGameToolbox.Core.Games;
+using System.Diagnostics;
 using KairosoftGameToolbox.Services;
 using KairosoftGameToolbox.ViewModels;
 using Microsoft.UI.Xaml;
@@ -12,10 +15,23 @@ public sealed partial class GameDetailsPage : UserControl
     private readonly CoverService covers;
     private readonly Action back;
 
-    public GameDetailsPage(CoverService covers, Action back)
+    private readonly LibraryViewModel model;
+    private readonly Action<string> warn;
+    private enum Operation { Play, Install, Store }
+    private sealed record Source(string Name, string? Path, Operation Action, bool Local = false)
+    {
+
+        public string Key => Local ? Path! : "Steam";
+    }
+    private readonly List<Source> sources = [];
+    private Source? selected;
+
+    public GameDetailsPage(CoverService covers, Action back, LibraryViewModel model, Action<string> warn)
     {
         this.covers = covers;
         this.back = back;
+        this.model = model;
+        this.warn = warn;
         InitializeComponent();
         Loaded += (_, _) => Back.Focus(FocusState.Programmatic);
     }
@@ -26,18 +42,14 @@ public sealed partial class GameDetailsPage : UserControl
         var previous = (DataContext as LibraryTile)?.Game;
         DataContext = tile;
         English.Visibility = game.English == game.Title ? Visibility.Collapsed : Visibility.Visible;
-        Introduction.Visibility = string.IsNullOrWhiteSpace(game.Description) ? Visibility.Collapsed : Visibility.Visible;
         Store.NavigateUri = new Uri($"https://store.steampowered.com/app/{game.Appid}/");
-
-        var labels = new List<string>();
-        if (tile.Section.Length > 0) labels.Add(tile.Section);
-        if (tile.SteamOwned) labels.Add("Steam 版");
-        if (tile.Local) labels.Add("本地游戏");
-        if (game.Release.ComingSoon) labels.Add("即将推出");
-        Status.Text = string.Join("   ·   ", labels);
-        Status.Visibility = labels.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        Stats.Visibility = tile.ShowPlaytime ? Visibility.Visible : Visibility.Collapsed;
-
+        Description.Visibility = Show(!string.IsNullOrWhiteSpace(game.Description));
+        Stats.Visibility = Show(tile.ShowPlaytime);
+        TotalBlock.Visibility = Show(tile.Playtime?.Minutes != null);
+        RecentBlock.Visibility = Show(tile.Playtime?.Fortnight != null);
+        Durations.Visibility = Show(tile.Playtime?.Minutes != null || tile.Playtime?.Fortnight != null);
+        LastBlock.Visibility = Show(tile.Playtime?.LastPlayed != null);
+        UpdateSources(tile);
         if (previous != null && previous.HeroUrl == game.HeroUrl && previous.LogoUrl == game.LogoUrl) return;
         if (previous?.HeroUrl != game.HeroUrl) Banner.Visibility = Visibility.Collapsed;
         Logo.Source = null;
@@ -78,11 +90,152 @@ public sealed partial class GameDetailsPage : UserControl
         Logo.Margin = new Thickness(Math.Clamp(width * 0.045, 18, 48), 0, 0, height * 0.06);
         Logo.Width = Math.Min(width * 0.28, 240);
         Logo.Height = height * 0.46;
-        Metadata.Margin = new Thickness(0, width < 640 ? 12 : 0, 0, 0);
-        Grid.SetColumn(Metadata, width < 640 ? 0 : 1);
-        Grid.SetRow(Metadata, width < 640 ? 1 : 0);
+        var narrow = width < 800;
+        Body.Padding = narrow ? new Thickness(16) : new Thickness(32, 22, 32, 32);
+        Cards.ColumnDefinitions[1].Width = new GridLength(narrow ? 0 : 1, GridUnitType.Star);
+        Cards.ColumnSpacing = narrow ? 0 : 16;
+        Cards.RowSpacing = narrow ? 16 : 0;
+        Grid.SetColumn(Introduction, narrow ? 0 : 1);
+        Grid.SetRow(Introduction, narrow ? 1 : 0);
     }
 
+    private static Visibility Show(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
+
+    private void UpdateSources(LibraryTile tile)
+    {
+        var id = tile.Game.Appid;
+        sources.Clear();
+        if (tile.SteamOwned && model.Steam.Installed(id))
+            sources.Add(new("Steam 版", model.Steam.InstallDirectory(id), Operation.Play));
+        foreach (var copy in model.Copies(id))
+            sources.Add(new("本地游戏", copy.Directory, Operation.Play, Local: true));
+        if (tile.SteamOwned && !model.Steam.Installed(id) && !tile.Game.Release.ComingSoon)
+            sources.Add(new("Steam 版", null, Operation.Install));
+        if (sources.Count == 0)
+            sources.Add(new(tile.Game.Release.ComingSoon ? "即将推出" :
+                tile.Section.Length == 0 ? "Steam 商店" : tile.Section, null, Operation.Store));
+
+        var preferred = model.PreferredSource(id);
+        var choice = sources.Find(s => s.Action == Operation.Play &&
+            string.Equals(s.Key, preferred, StringComparison.OrdinalIgnoreCase));
+        // 已选副本消失时，不能让下一次点击静默启动另一份游戏。
+        if (preferred != null && choice == null && sources[0].Action == Operation.Play)
+            Select(null);
+        else
+            Select(choice ?? sources[0]);
+    }
+
+    private void Select(Source? source)
+    {
+        selected = source;
+        SourceTitle.Text = source?.Name ?? "原启动来源不可用";
+        SourcePath.Text = source?.Path ?? source?.Action switch
+        {
+            Operation.Play => "已安装",
+            Operation.Install => "未安装",
+            _ => ""
+        };
+        SourcePath.Visibility = Show(SourcePath.Text.Length > 0);
+        Folder.Visibility = Show(source?.Path != null);
+        SwitchButton.Visibility = Show(sources.Count > 1 && source != null);
+        Store.Visibility = Show(source?.Action != Operation.Store);
+        (ActionTitle.Text, ActionIcon.Glyph) = source?.Action switch
+        {
+            Operation.Play => ("启动游戏", "\uE768"),
+            Operation.Install => ("安装游戏", "\uE896"),
+            Operation.Store => ("在 Steam 商店查看", "\uE8A7"),
+            _ => ("选择启动来源", "\uE8AB")
+        };
+    }
+
+    private void SwitchSource(object sender, RoutedEventArgs args)
+    {
+        var list = new StackPanel { Spacing = 4, Width = Math.Clamp(Cards.ActualWidth - 64, 210, 380) };
+        var menu = new Flyout { Content = new ScrollViewer { Content = list, MaxHeight = 360 } };
+        foreach (var source in sources)
+        {
+            var label = source.Action == Operation.Install ? "Steam 版（未安装）" : source.Name;
+            var info = new StackPanel { Spacing = 3 };
+            info.Children.Add(new TextBlock { Text = selected == source ? "✓  " + label : label,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            if (source.Path != null)
+                info.Children.Add(new TextBlock { Text = source.Path, FontSize = 13, Opacity = 0.8, TextWrapping = TextWrapping.Wrap });
+            var item = new Button
+            {
+                Content = info, HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 8, 12, 8)
+            };
+            item.Click += (_, _) =>
+            {
+                menu.Hide();
+                if (!sources.Contains(source) || DataContext is not LibraryTile tile) return;
+                Select(source);
+                if (source.Action == Operation.Play && !model.SelectSource(tile.Game.Appid, source.Key))
+                    warn("已切换启动来源，但无法保存选择。");
+            };
+            list.Children.Add(item);
+        }
+        menu.ShowAt((Button)sender);
+    }
+
+    private async void OpenFolder(object sender, RoutedEventArgs args)
+    {
+        if (selected?.Path is not string path) return;
+        try
+        {
+            var folder = await Windows.Storage.StorageFolder.GetFolderFromPathAsync(path);
+            if (!await Windows.System.Launcher.LaunchFolderAsync(folder)) warn("无法打开游戏目录。");
+        }
+        catch (Exception ex)
+        {
+            BetaLog.Write("打开游戏目录失败", ex);
+            warn("游戏目录不可用，请刷新游戏库。");
+        }
+    }
+
+    private async void RunAction(object sender, RoutedEventArgs args)
+    {
+        if (DataContext is not LibraryTile tile) return;
+        if (selected is not { } source)
+        {
+            SwitchSource(sender, args);
+            return;
+        }
+        var id = tile.Game.Appid;
+        Launch.IsEnabled = false;
+        try
+        {
+            if (source.Local)
+            {
+                var file = await model.ResolveLaunchFileAsync(new(id, source.Path!));
+                if (!IsLoaded || selected != source) return;
+                using var process = Process.Start(new ProcessStartInfo(file)
+                {
+                    WorkingDirectory = source.Path!,
+                    UseShellExecute = false
+                });
+                return;
+            }
+            if (source.Action != Operation.Store && !model.Steam.CurrentSession)
+            {
+                warn("请先登录 Steam 并等待游戏库同步后再试。");
+                return;
+            }
+            var uri = source.Action switch
+            {
+                Operation.Play => new Uri($"steam://run/{id}"),
+                Operation.Install => new Uri($"steam://rungameid/{id}"),
+                _ => Store.NavigateUri
+            };
+            if (!await Windows.System.Launcher.LaunchUriAsync(uri)) warn("无法打开 Steam 或商店页面。");
+        }
+        catch (Exception ex)
+        {
+            BetaLog.Write($"游戏操作失败 {id}", ex);
+            warn(source.Local ? "无法启动本地游戏，请检查游戏文件并重新扫描。" : "操作失败，请检查 Steam 或默认浏览器。");
+        }
+        finally { Launch.IsEnabled = true; }
+    }
     private void GoBack(object sender, RoutedEventArgs args) => back();
 
     private void HandleKey(object sender, KeyRoutedEventArgs args)

@@ -38,11 +38,6 @@ public sealed partial class LibraryPage : UserControl
                 SyncWarning?.Invoke(model.Status);
         };
         model.CatalogLoaded += covers.UpdateCatalog;
-        covers.Cleared += () =>
-        {
-            rendered = null;
-            Installed.ItemsSource = Owned.ItemsSource = Games.ItemsSource = Upcoming.ItemsSource = null;
-        };
         Loaded += FirstLoad;
     }
 
@@ -198,6 +193,14 @@ public sealed partial class LibraryPage : UserControl
         if (!ReferenceEquals(image.DataContext, tile)) return;
         image.Tag = key;
         if (!ReferenceEquals(image.Source, cover)) image.Source = cover;
+    }
+
+    private async void PrepareDetails(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args)
+    {
+        if (sender is not Button { DataContext: LibraryTile tile } button) return;
+        await Task.Delay(120);
+        if (details == null && button.IsPointerOver && ReferenceEquals(button.DataContext, tile))
+            covers.WarmDetails(tile.Game);
     }
 
     private void ShowDetails(object sender, RoutedEventArgs args)

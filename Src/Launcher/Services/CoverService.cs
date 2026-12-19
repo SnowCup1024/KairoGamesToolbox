@@ -21,8 +21,6 @@ public sealed partial class CoverService
     private readonly SemaphoreSlim slots = new(4);
     private readonly Dictionary<(string Url, CoverTone Tone), Task<ImageSource?>> images = [];
     private readonly Dictionary<uint, Game> current = [];
-    private CancellationTokenSource downloads = new();
-    public event Action? Cleared;
 
     private static string FileFor(Game game)
     {
@@ -38,14 +36,13 @@ public sealed partial class CoverService
         if (ReferenceEquals(activeBatch, games)) return;
         current.Clear();
         foreach (var game in games) current[game.Appid] = game;
-        if (downloads.IsCancellationRequested) return;
         activeBatch = games;
-        _ = PrefetchAsync(games, downloads.Token);
+        _ = PrefetchAsync(games);
     }
 
-    private async Task PrefetchAsync(Game[] games, CancellationToken token)
+    private async Task PrefetchAsync(Game[] games)
     {
-        bool Stopped() => token.IsCancellationRequested || !ReferenceEquals(activeBatch, games);
+        bool Stopped() => !ReferenceEquals(activeBatch, games);
         try
         {
             // 让可见卡片先发起请求。后台补齐整个目录，搜索和滚动不改变下载范围。
@@ -96,52 +93,10 @@ public sealed partial class CoverService
         }
     }
 
-    private static IEnumerable<string> Files()
-    {
-        AppPaths.CheckDirectory(AppPaths.Root);
-        AppPaths.CheckDirectory(Path.GetDirectoryName(Folder)!);
-        AppPaths.CheckDirectory(Folder);
-        return Directory.EnumerateFiles(Folder, "*.jpg").Concat(Directory.EnumerateFiles(Folder, "logo-*.png"));
-    }
-
-    public static (int Count, long Bytes) Usage()
-    {
-        int count = 0;
-        long bytes = 0;
-        foreach (var path in Files())
-        {
-            bytes += new FileInfo(path).Length;
-            count++;
-        }
-        return (count, bytes);
-    }
-
-    public async Task ClearAsync()
-    {
-        if (downloads.IsCancellationRequested) return;
-        downloads.Cancel();
-        try
-        {
-            await Task.WhenAll(images.Values.ToArray());
-            await Task.WhenAll(artwork.Values.ToArray());
-            images.Clear();
-            Cleared?.Invoke();
-            await Task.Run(() =>
-            {
-                foreach (var path in Files()) File.Delete(path);
-            });
-        }
-        finally
-        {
-            downloads.Dispose();
-            downloads = new();
-        }
-    }
-
     // UI 线程共享加载任务和解码结果，避免滚动回收卡片时反复读盘。
     public async Task<ImageSource?> GetAsync(Game game, CoverTone tone = CoverTone.Original)
     {
-        if (downloads.IsCancellationRequested || !Uri.TryCreate(game.CoverUrl, UriKind.Absolute, out var uri)
+        if (!Uri.TryCreate(game.CoverUrl, UriKind.Absolute, out var uri)
             || uri.Scheme != "https" || !uri.IsDefaultPort || uri.Host != "shared.akamai.steamstatic.com"
             || !uri.AbsolutePath.StartsWith($"/store_item_assets/steam/apps/{game.Appid}/", StringComparison.Ordinal))
             return null;
@@ -154,26 +109,25 @@ public sealed partial class CoverService
             var oldest = images.FirstOrDefault(pair => pair.Value.IsCompleted).Key;
             if (oldest.Url != null) images.Remove(oldest);
         }
-        task = images[key] = LoadAsync(game, uri, tone, loading, downloads.Token);
+        task = images[key] = LoadAsync(game, uri, tone, loading);
         var result = await task;
         if (result == null && images.GetValueOrDefault(key) == task) images.Remove(key);
         return result;
     }
 
-    private async Task<ImageSource?> LoadAsync(Game game, Uri uri, CoverTone tone, Task<ImageSource?>? loading, CancellationToken token)
+    private async Task<ImageSource?> LoadAsync(Game game, Uri uri, CoverTone tone, Task<ImageSource?>? loading)
     {
         if (loading != null) await loading;
         await slots.WaitAsync();
         try
         {
-            token.ThrowIfCancellationRequested();
             var file = FileFor(game);
             if (File.Exists(file))
             {
-                try { return await DecodeAsync(await File.ReadAllBytesAsync(file, token), tone); }
-                catch (Exception) when (!token.IsCancellationRequested) { /* 缓存损坏时重新获取。 */ }
+                try { return await DecodeAsync(await File.ReadAllBytesAsync(file), tone); }
+                catch (Exception) { /* 缓存损坏时重新获取。 */ }
             }
-            var bytes = await Client.GetByteArrayAsync(uri, token);
+            var bytes = await Client.GetByteArrayAsync(uri);
             var image = await DecodeAsync(bytes, tone);
             var temp = file + $".{Environment.ProcessId}.tmp";
             try
@@ -181,8 +135,7 @@ public sealed partial class CoverService
                 Directory.CreateDirectory(Folder);
                 try
                 {
-                    await File.WriteAllBytesAsync(temp, bytes, token);
-                    token.ThrowIfCancellationRequested();
+                    await File.WriteAllBytesAsync(temp, bytes);
                     if (current.GetValueOrDefault(game.Appid)?.CoverUrl != game.CoverUrl) return null;
                     File.Move(temp, file, true);
                 }
@@ -196,7 +149,7 @@ public sealed partial class CoverService
             }
             return image;
         }
-        catch (Exception) when (!token.IsCancellationRequested)
+        catch (Exception)
         {
             // 下载失败时仍可展示原图，但不把原图当作新 URL 的成功结果。
             images.Remove((game.CoverUrl!, tone));
@@ -204,12 +157,11 @@ public sealed partial class CoverService
             {
                 var previous = Directory.EnumerateFiles(Folder, $"{game.Appid}.*.jpg")
                     .FirstOrDefault(path => path != FileFor(game));
-                if (previous != null) return await DecodeAsync(await File.ReadAllBytesAsync(previous, token), tone);
+                if (previous != null) return await DecodeAsync(await File.ReadAllBytesAsync(previous), tone);
             }
             catch (Exception) { }
             return null;
         }
-        catch (Exception) when (token.IsCancellationRequested) { return null; }
         finally { slots.Release(); }
     }
 

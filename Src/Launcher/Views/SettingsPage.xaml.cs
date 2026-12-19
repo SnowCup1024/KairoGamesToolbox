@@ -13,15 +13,13 @@ public sealed partial class SettingsPage : UserControl
     public ShellViewModel Model { get; }
 
     private readonly ViewModels.LibraryViewModel library;
-    private readonly CoverService covers;
 
     private readonly Func<WindowBounds> defaultBounds;
 
-    public SettingsPage(ShellViewModel model, CoverService covers, Func<WindowBounds> defaultBounds, ViewModels.LibraryViewModel library)
+    public SettingsPage(ShellViewModel model, Func<WindowBounds> defaultBounds, ViewModels.LibraryViewModel library)
     {
         Model = model;
         this.library = library;
-        this.covers = covers;
         this.defaultBounds = defaultBounds;
         InitializeComponent();
         Themes.Configure(false, index =>
@@ -38,7 +36,6 @@ public sealed partial class SettingsPage : UserControl
         ArrangePreview(ThemeRow, Themes);
         ArrangePreview(MaterialRow, Materials);
         Storage.Configure("存储与缓存", "\uEDA2", false);
-        Storage.Opening += UpdateUsage;
 
         SteamSection.Configure("Steam", null, false);
         void RefreshSteam()
@@ -173,44 +170,6 @@ public sealed partial class SettingsPage : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { }
         Model.Notify("无法打开应用数据目录，请检查访问权限。", InfoBarSeverity.Error);
-    }
-
-    private void UpdateUsage()
-    {
-        try
-        {
-            var (count, bytes) = CoverService.Usage();
-            CacheSize.Text = bytes switch
-            {
-                0 => "0 B",
-                < 1024 => $"{bytes} B",
-                < 1048576 => $"{bytes / 1024d:0.#} KB",
-                _ => $"{bytes / 1048576d:0.#} MB"
-            };
-            CacheHint.Text = $"{count} 个文件，清理后将在浏览游戏时重新下载。";
-            ClearButton.IsEnabled = true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            CacheSize.Text = "";
-            CacheHint.Text = "无法读取缓存目录，请检查访问权限。";
-            ClearButton.IsEnabled = false;
-        }
-    }
-
-    private async void ClearCache(object sender, RoutedEventArgs e)
-    {
-        ClearButton.IsEnabled = false;
-        try
-        {
-            await covers.ClearAsync();
-            Model.Notify("已清理游戏封面，离线游戏目录已保留。");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Model.Notify("部分封面无法清理，请检查文件占用或目录权限。", InfoBarSeverity.Warning);
-        }
-        finally { UpdateUsage(); }
     }
 
     private async void ResetSettings(object sender, RoutedEventArgs e)

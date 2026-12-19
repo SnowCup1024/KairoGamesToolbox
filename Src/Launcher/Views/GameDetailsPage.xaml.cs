@@ -39,16 +39,24 @@ public sealed partial class GameDetailsPage : UserControl
         Stats.Visibility = tile.ShowPlaytime ? Visibility.Visible : Visibility.Collapsed;
 
         if (previous != null && previous.HeroUrl == game.HeroUrl) return;
-        var banner = covers.GetArtworkAsync(game, logo: false);
-        var logo = covers.GetArtworkAsync(game, logo: true);
-        var art = await banner;
-        if ((DataContext as LibraryTile)?.Game.HeroUrl != game.HeroUrl) return;
-        Hero.Source = art?.Image;
-        Blur.Source = art?.Background;
-        var mark = await logo;
-        if ((DataContext as LibraryTile)?.Game.HeroUrl != game.HeroUrl) return;
-        Logo.Source = mark?.Image;
-        Fallback.Visibility = mark == null ? Visibility.Visible : Visibility.Collapsed;
+        Fallback.Visibility = Visibility.Collapsed;
+        await Task.WhenAll(LoadAsync(false), LoadAsync(true));
+
+        async Task LoadAsync(bool logo)
+        {
+            var art = await covers.GetArtworkAsync(game, logo);
+            if ((DataContext as LibraryTile)?.Game.HeroUrl != game.HeroUrl) return;
+            if (logo)
+            {
+                Logo.Source = art?.Image;
+                Fallback.Visibility = art == null ? Visibility.Visible : Visibility.Collapsed;
+            }
+            else
+            {
+                Hero.Source = art?.Image;
+                Blur.Source = art?.Background;
+            }
+        }
     }
 
     private void FitContent(object sender, SizeChangedEventArgs args)

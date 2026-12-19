@@ -10,13 +10,11 @@ public sealed partial class SettingsSection : UserControl
 {
     private bool open;
     private Storyboard? motion;
-    public event Action? Opening;
     public event Action<bool>? ExpansionChanged;
 
     public void ExpandInitially()
     {
         open = true;
-        Opening?.Invoke();
         AutomationProperties.SetItemStatus(HeaderButton, "已展开");
         HeaderButton.CornerRadius = new CornerRadius(11, 11, 0, 0);
         Finish();
@@ -78,7 +76,6 @@ public sealed partial class SettingsSection : UserControl
         motion?.Stop();
         open = !open;
         ExpansionChanged?.Invoke(open);
-        if (open) Opening?.Invoke();
         AutomationProperties.SetItemStatus(HeaderButton, open ? "已展开" : "已收起");
         // 标题和内容相接时只保留上圆角，完全收起后再恢复下圆角。
         HeaderButton.CornerRadius = new CornerRadius(11, 11, 0, 0);

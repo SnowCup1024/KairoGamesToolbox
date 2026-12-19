@@ -20,7 +20,7 @@
                 </Border>
                 <Grid x:Name="Brand" HorizontalAlignment="Left" VerticalAlignment="Bottom">
                     <Image x:Name="Logo" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
-                    <Border x:Name="Fallback" Background="#B0192332" CornerRadius="8" Padding="14,8">
+                    <Border x:Name="Fallback" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="#B0192332" CornerRadius="8" Padding="14,8">
                         <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="22"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
                     </Border>

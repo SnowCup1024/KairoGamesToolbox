@@ -136,19 +136,8 @@
                                     </StackPanel>
                                     <Button Grid.Column="2" Content="打开目录" Style="{StaticResource StorageButton}" Click="OpenFolder"/>
                                 </Grid>
-                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1"
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0"
                                       BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                                    <FontIcon Glyph="&#xEB9F;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <TextBlock Text="游戏封面缓存"/>
-                                            <TextBlock x:Name="CacheSize" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="CacheHint" Style="{StaticResource StorageHint}"/>
-                                    </StackPanel>
-                                    <Button x:Name="ClearButton" Grid.Column="2" Content="清理缓存" Style="{StaticResource StorageButton}" Click="ClearCache"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
                                     <FontIcon Glyph="&#xE777;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                         <TextBlock Text="恢复默认设置"/>

@@ -82,7 +82,7 @@ public sealed partial class MainWindow : Window
             {
                 try
                 {
-                    SettingsHost.Content = new Views.SettingsPage(Model, covers, DefaultBounds, library);
+                    SettingsHost.Content = new Views.SettingsPage(Model, DefaultBounds, library);
                 }
                 catch (Exception error)
                 {

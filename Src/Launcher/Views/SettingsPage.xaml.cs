@@ -292,7 +292,7 @@ public sealed partial class SettingsPage : UserControl
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot, RequestedTheme = ActualTheme,
-            Title = "恢复默认设置？",
+            Title = DialogDesign.Heading("恢复默认设置？", "\uE777"), CornerRadius = new(16),
             Content = new StackPanel
             {
                 Spacing = 8,

@@ -125,7 +125,7 @@ public sealed partial class LocalGamesPage : UserControl
         }
         var panel = new StackPanel { Spacing = 12 };
         var hint = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var list = new StackPanel { Spacing = 4 };
+        var list = new StackPanel { Spacing = 8, Padding = new Thickness(0, 0, 10, 0) };
         panel.Children.Add(hint);
         panel.Children.Add(new ScrollViewer
         {
@@ -134,7 +134,7 @@ public sealed partial class LocalGamesPage : UserControl
         });
         var dialog = Dialog("合并计时", panel, "确认合并");
         dialog.Resources["ContentDialogMaxWidth"] = Math.Min(680d, window.Content.ActualSize.X - 48);
-        var boxes = new Dictionary<LocalInstall, CheckBox>();
+        var boxes = new Dictionary<LocalInstall, (CheckBox Box, Border Card)>();
         var selected = new HashSet<LocalInstall>();
         var historical = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var history = new StackPanel { Spacing = 6, Visibility = Visibility.Collapsed };
@@ -149,9 +149,9 @@ public sealed partial class LocalGamesPage : UserControl
         void Update()
         {
             var first = selected.FirstOrDefault();
-            foreach (var (copy, box) in boxes)
+            foreach (var (copy, (box, card)) in boxes)
             {
-                box.Visibility = first == null || first.AppId == copy.AppId ? Visibility.Visible : Visibility.Collapsed;
+                card.Visibility = first == null || first.AppId == copy.AppId ? Visibility.Visible : Visibility.Collapsed;
                 box.IsChecked = selected.Contains(copy);
             }
             if (target != first?.AppId)
@@ -185,8 +185,9 @@ public sealed partial class LocalGamesPage : UserControl
                 else selected.ExceptWith(group);
                 Update();
             };
-            boxes.Add(copy, box);
-            list.Children.Add(box);
+            var card = DialogDesign.Choice(box, dialog.RequestedTheme);
+            boxes.Add(copy, (box, card));
+            list.Children.Add(card);
         }
         list.Children.Add(history);
         showHistory.Click += async (_, _) =>
@@ -224,7 +225,7 @@ public sealed partial class LocalGamesPage : UserControl
                         else historical.Remove(group.Key);
                         Update();
                     };
-                    rows.Children.Add(box);
+                    rows.Children.Add(DialogDesign.Choice(box, dialog.RequestedTheme));
                 }
             }
             catch (Exception ex)
@@ -267,11 +268,17 @@ public sealed partial class LocalGamesPage : UserControl
     private async void Add_Click(object sender, RoutedEventArgs args) => await RunAsync(() => PickAsync(null));
     private async void Rescan_Click(object sender, RoutedEventArgs args) => await RunAsync(() => ScanAsync(roots));
 
-    private ContentDialog Dialog(string title, object content, string action) => new()
+    private ContentDialog Dialog(string title, object content, string action)
     {
-        XamlRoot = window.Content.XamlRoot, RequestedTheme = ((FrameworkElement)window.Content).ActualTheme,
-        Title = title, Content = content, PrimaryButtonText = action, CloseButtonText = "取消"
-    };
+        var glyph = title switch
+        {
+            "合并计时" or "取消路径合并？" => "\uE823",
+            "管理屏蔽" => "\uE711",
+            "解除游戏关联？" or "移除游戏目录？" => "\uE74D",
+            _ => "\uE8B7"
+        };
+        return DialogDesign.Create((FrameworkElement)window.Content, title, glyph, content, action);
+    }
 
     private async Task PickAsync(LocalRoot? previous)
     {
@@ -328,11 +335,7 @@ public sealed partial class LocalGamesPage : UserControl
     {
         if (root.Blocked.Length == 0)
         {
-            await new ContentDialog
-            {
-                XamlRoot = window.Content.XamlRoot, RequestedTheme = ((FrameworkElement)window.Content).ActualTheme,
-                Title = "管理屏蔽", Content = "此目录暂无屏蔽的游戏。", CloseButtonText = "关闭"
-            }.ShowAsync();
+            await Dialog("管理屏蔽", "此目录暂无屏蔽的游戏。", "").ShowAsync();
             return;
         }
         var removed = await ChooseAsync(root.Blocked, managing: true);
@@ -388,7 +391,7 @@ public sealed partial class LocalGamesPage : UserControl
 
     private async Task<HashSet<LocalInstall>> ChooseAsync(LocalInstall[] candidates, bool managing = false)
     {
-        var list = new StackPanel { Spacing = 4 };
+        var list = new StackPanel { Spacing = 8, Padding = new Thickness(0, 0, 10, 0) };
         var dialog = Dialog(managing ? "管理屏蔽" : "发现新的本地游戏", new ScrollViewer
         {
             MaxHeight = Math.Clamp(window.Content.ActualSize.Y * .55, 200, 480),
@@ -396,7 +399,8 @@ public sealed partial class LocalGamesPage : UserControl
         }, managing ? "移除屏蔽" : "添加所选");
         dialog.CloseButtonText = managing ? "取消" : "暂不添加";
         dialog.IsPrimaryButtonEnabled = false;
-        var all = new CheckBox { Content = "全选" };
+        dialog.Resources["ContentDialogMaxWidth"] = Math.Min(680d, window.Content.ActualSize.X - 48);
+        var all = new CheckBox { Content = $"全选    0 / {candidates.Length}" };
         list.Children.Add(all);
         var boxes = new List<CheckBox>();
         HashSet<LocalInstall> selected = [];
@@ -411,17 +415,20 @@ public sealed partial class LocalGamesPage : UserControl
             {
                 if (box.IsChecked == true) selected.Add(game);
                 else selected.Remove(game);
-                all.IsChecked = selected.Count == candidates.Length;
+                all.IsChecked = selected.Count == 0 ? false : selected.Count == candidates.Length ? true : null;
+                all.Content = $"全选    {selected.Count} / {candidates.Length}";
                 dialog.IsPrimaryButtonEnabled = selected.Count > 0;
             };
             boxes.Add(box);
-            list.Children.Add(box);
+            list.Children.Add(DialogDesign.Choice(box, dialog.RequestedTheme));
         }
         all.Click += (_, _) =>
         {
+            all.IsChecked = selected.Count != candidates.Length;
             foreach (var box in boxes) box.IsChecked = all.IsChecked;
             selected.Clear();
             if (all.IsChecked == true) selected.UnionWith(candidates);
+            all.Content = $"全选    {selected.Count} / {candidates.Length}";
             dialog.IsPrimaryButtonEnabled = selected.Count > 0;
         };
         try
@@ -447,12 +454,16 @@ public sealed partial class LocalGamesPage : UserControl
         var mark = (Image)row.FindName("Mark");
         if (compact)
         {
-            preview.Width = 120;
-            preview.Height = 46;
+            var label = (TextBlock)row.FindName("NameLabel");
+            label.FontSize = 15;
+            if (library.CopyName(item.AppId, item.Directory) is { } alias) label.Text += $" · {alias}";
+            ((TextBlock)row.FindName("PathLabel")).FontSize = 12;
+            preview.Width = 108;
+            preview.Height = 44;
             preview.CornerRadius = new CornerRadius(6);
             mark.Width = 54;
             mark.Height = 36;
-            row.MinHeight = 58;
+            row.MinHeight = 54;
         }
         else
         {

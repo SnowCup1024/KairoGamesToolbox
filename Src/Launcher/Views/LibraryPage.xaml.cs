@@ -374,8 +374,8 @@ public sealed partial class LibraryPage : UserControl
     private void ShowLaunchMenu(Button card, Microsoft.UI.Xaml.Input.ContextRequestedEventArgs args,
         uint id, List<Source> versions, Func<bool> current)
     {
-        var panel = new StackPanel { Spacing = 3, MinWidth = 208, MaxWidth = 320 };
-        var flyout = new Flyout { Content = panel };
+        var panel = new StackPanel { Spacing = 1, MinWidth = 164, MaxWidth = 202 };
+        var flyout = new Flyout { Content = panel, FlyoutPresenterStyle = (Style)Resources["CompactMenu"] };
         Button Command(string label, string glyph, Action click)
         {
             var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
@@ -383,7 +383,7 @@ public sealed partial class LibraryPage : UserControl
             line.Children.Add(new TextBlock { Text = label });
             var button = new Button
             {
-                Content = line, HorizontalAlignment = HorizontalAlignment.Stretch,
+                Content = line, Padding = new Thickness(9, 5, 9, 5), CornerRadius = new(7), HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Style = (Style)Application.Current.Resources["SubtleButtonStyle"]
             };
@@ -408,12 +408,13 @@ public sealed partial class LibraryPage : UserControl
         });
         var picker = new ComboBox
         {
-            Header = "游戏版本", HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = new Thickness(8, 4, 8, 8), IsEnabled = versions.Count > 1
+            PlaceholderText = "选择游戏版本", CornerRadius = new(8), HorizontalAlignment = HorizontalAlignment.Stretch,
+            Margin = new Thickness(4, 3, 4, 4), IsEnabled = versions.Count > 1
         };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(picker, "游戏版本");
         foreach (var version in versions)
         {
-            var item = new ComboBoxItem { Content = version.Name };
+            var item = new ComboBoxItem { Content = version.Name, CornerRadius = new(6) };
             if (version.Local) ToolTipService.SetToolTip(item, version.Path);
             picker.Items.Add(item);
             if (version == choice) picker.SelectedItem = item;

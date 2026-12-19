@@ -176,7 +176,8 @@
                                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Spacing="8">
                                     <TextBlock Text="Steam Web API Key"/>
                                     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-                                        <PasswordBox x:Name="ApiKey" PasswordRevealMode="Hidden" Height="34" CornerRadius="8"
+                                        <PasswordBox x:Name="ApiKey" PasswordRevealMode="Hidden" Height="36" CornerRadius="10" Padding="12,6,8,6"
+                                                     Background="{ThemeResource ControlFillColorSecondaryBrush}"
                                                      AutomationProperties.Name="Steam Web API Key"/>
                                         <Button x:Name="SaveKeyButton" Grid.Column="1" Height="34" MinWidth="64" CornerRadius="8"
                                                 Style="{StaticResource AccentButtonStyle}" Click="SaveKey"/>

@@ -2,6 +2,11 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
+        <Style x:Key="CompactMenu" TargetType="FlyoutPresenter" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
+            <Setter Property="Padding" Value="5"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="CornerRadius" Value="12"/>
+        </Style>
         <DataTemplate x:Key="Tile">
             <Grid PointerEntered="RevealQuick" PointerExited="HideQuick" Unloaded="TileUnloaded" DataContextChanged="TileChanged" ContextRequested="CardMenu">
                 <Button Click="ShowDetails" Loaded="TileLoaded" PointerEntered="PrepareDetails" Padding="0" CornerRadius="10" BorderThickness="0"
@@ -83,7 +88,7 @@
             </StackPanel>
             <Grid x:Name="Tools" MaxWidth="486" HorizontalAlignment="Right" Grid.Column="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
                 <Grid HorizontalAlignment="Stretch">
-                    <TextBox x:Name="Search" CornerRadius="9" Height="36" Padding="34,6,8,6" PlaceholderText="搜索游戏"/>
+                    <TextBox x:Name="Search" CornerRadius="12" Background="{ThemeResource ControlFillColorSecondaryBrush}" Height="36" Padding="34,6,8,6" PlaceholderText="搜索游戏"/>
                     <FontIcon Glyph="&#xE721;" FontSize="15" Margin="11,0,0,0" HorizontalAlignment="Left"
                               IsHitTestVisible="False" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </Grid>
@@ -93,14 +98,14 @@
                         <TextBlock x:Name="FilterLabel" Text="筛选"/>
                     </StackPanel>
                     <Button.Flyout>
-                        <Flyout>
-                            <StackPanel MinWidth="158" Spacing="4">
+                        <Flyout FlyoutPresenterStyle="{StaticResource CompactMenu}">
+                            <StackPanel MinWidth="166" Padding="9,7" Spacing="4">
                                 <TextBlock Text="游戏来源" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                                <CheckBox x:Name="SteamFilter" Content="Steam 版" Click="FilterChanged"/>
+                                <CheckBox x:Name="SteamFilter" HorizontalAlignment="Stretch" Content="Steam 版" Click="FilterChanged"/>
                                 <CheckBox x:Name="LocalFilter" Content="本地游戏" Click="FilterChanged"/>
                                 <Border Height="1" Margin="0,4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
                                 <CheckBox x:Name="NewFilter" Content="尚未游玩" Click="FilterChanged"/>
-                                <Button HorizontalAlignment="Stretch" Content="清除筛选" Click="ClearFilters" Margin="0,6,0,0"/>
+                                <Button HorizontalAlignment="Stretch" CornerRadius="8" Content="清除筛选" Click="ClearFilters" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>

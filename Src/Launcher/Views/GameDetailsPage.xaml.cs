@@ -300,20 +300,45 @@ public sealed partial class GameDetailsPage : UserControl
 
     private async Task RenameAsync(uint id, string path)
     {
+        if (DataContext is not LibraryTile current) return;
         var input = new TextBox
         {
-            Header = "副本名称", MaxLength = 32, Text = model.CopyName(id, path) ?? "",
-            PlaceholderText = "留空恢复默认名称", MinWidth = 260
+            MaxLength = 32, Text = model.CopyName(id, path) ?? "", CornerRadius = new(10),
+            PlaceholderText = "输入副本名称", Padding = new Thickness(12, 9, 12, 9), FontSize = 16
         };
-        var panel = new StackPanel { Spacing = 12 };
-        panel.Children.Add(new TextBlock { Text = path, TextWrapping = TextWrapping.Wrap, Opacity = .75 });
-        panel.Children.Add(input);
-        var dialog = new ContentDialog
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(input, "副本名称");
+        var panel = new StackPanel { Spacing = 12, Width = Math.Clamp(XamlRoot.Size.Width - 96, 220, 382) };
+        var preview = new Grid { CornerRadius = new(12), MinHeight = 86, Padding = new Thickness(16, 14, 16, 14),
+            Background = LaunchSurface.Background };
+        if (Hero.Source != null)
         {
-            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = "重命名本地游戏",
-            Content = panel, PrimaryButtonText = "保存", CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
-        };
+            preview.Background = new ImageBrush { ImageSource = Hero.Source, Stretch = Stretch.UniformToFill };
+            preview.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(155, 8, 14, 22)),
+                Margin = new Thickness(-16, -14, -16, -14) });
+        }
+        var white = new SolidColorBrush(Microsoft.UI.Colors.White);
+        preview.Children.Add(new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center, Spacing = 5,
+            Children =
+            {
+                new TextBlock { Text = current.Game.Title, Foreground = white, FontSize = 18,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = path, Foreground = white, FontSize = 12, Opacity = .9, TextWrapping = TextWrapping.Wrap }
+            }
+        });
+        panel.Children.Add(preview);
+        var count = new TextBlock { FontSize = 12, Opacity = .65, HorizontalAlignment = HorizontalAlignment.Right,
+            Text = $"{input.Text.Length} / 32" };
+        input.TextChanged += (_, _) => count.Text = $"{input.Text.Length} / 32";
+        panel.Children.Add(new Grid { Margin = new Thickness(0, 4, 0, -6), Children =
+        {
+            new TextBlock { Text = "副本名称", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold }, count
+        } });
+        panel.Children.Add(input);
+        panel.Children.Add(new TextBlock { Text = "留空可恢复默认名称，游戏目录保持不变。", FontSize = 12, Opacity = .72, TextWrapping = TextWrapping.Wrap });
+        var dialog = DialogDesign.Create(this, "重命名本地游戏", "\uE70F", panel, "保存");
+        dialog.DefaultButton = ContentDialogButton.Primary;
         dialog.Opened += (_, _) => { input.Focus(FocusState.Programmatic); input.SelectAll(); };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || !IsLoaded ||
             DataContext is not LibraryTile tile || tile.Game.Appid != id) return;

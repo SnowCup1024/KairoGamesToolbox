@@ -13,14 +13,11 @@ namespace KairosoftGameToolbox.Views;
 public sealed partial class PlaytimeCard : UserControl
 {
     private List<PlaySource> data = [];
-    private readonly List<(Button Row, TextBlock Time, TextBlock Percent)> rows = [];
-    private readonly List<(double Start, double End, int Index)> spans = [];
-    private readonly DispatcherTimer animation = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private readonly List<(SolidColorBrush Tint, TextBlock Time, TextBlock Percent)> rows = [];
+    private readonly List<Slice> arcs = [];
     private int selected = -1, hover = -1;
     private bool recent;
     private long started;
-    private double[] from = [], target = [];
-    private double progress = 1;
     private static readonly (uint A, uint B)[] palette =
     [
         (0x26D3F5, 0x5269FC), (0x9262FA, 0xEE71C2), (0x10B69C, 0x71E2BC),
@@ -30,14 +27,8 @@ public sealed partial class PlaytimeCard : UserControl
     public PlaytimeCard()
     {
         InitializeComponent();
-        animation.Tick += (_, _) =>
-        {
-            var t = Math.Clamp((Environment.TickCount64 - started) / 480d, 0, 1);
-            progress = 1 - Math.Pow(1 - t, 3);
-            Draw();
-            if (t >= 1) animation.Stop();
-        };
-        Unloaded += (_, _) => animation.Stop();
+        Loaded += (_, _) => StartAnimation();
+        Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
     }
 
     private double? Amount(PlaySource s) => recent ? s.Recent : s.Seconds;
@@ -62,6 +53,8 @@ public sealed partial class PlaytimeCard : UserControl
             selected = hover = -1;
             Rows.Children.Clear();
             rows.Clear();
+            arcs.Clear();
+            Ring.Children.Clear();
             for (int i = 0; i < data.Count; i++) AddRow(i);
         }
         Update(rebuild);
@@ -70,7 +63,12 @@ public sealed partial class PlaytimeCard : UserControl
     private void AddRow(int i)
     {
         var s = data[i];
-        var grid = new Grid { ColumnSpacing = 10 };
+        var arc = new Slice(ColorIndex(i));
+        arcs.Add(arc);
+        Ring.Children.Add(arc.Path);
+        var tint = new SolidColorBrush(Blend(ColorIndex(i), .45)) { Opacity = 0 };
+        var grid = new Grid { ColumnSpacing = 10, Background = tint, CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(8, 9, 8, 9) };
         foreach (var width in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(52) })
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
         var dot = new Ellipse { Width = 11, Height = 11, Fill = new SolidColorBrush(Blend(ColorIndex(i), .45)) };
@@ -90,14 +88,14 @@ public sealed partial class PlaytimeCard : UserControl
         var button = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Content = grid, Padding = new Thickness(8, 9, 8, 9), CornerRadius = new CornerRadius(9),
+            Content = grid, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), Padding = new Thickness(0), CornerRadius = new CornerRadius(9),
             BorderThickness = new Thickness(0)
         };
         button.Click += (_, _) => Choose(i);
         button.PointerEntered += (_, _) => Highlight(i);
         button.PointerExited += Leave;
         Rows.Children.Add(button);
-        rows.Add((button, time, share));
+        rows.Add((tint, time, share));
     }
 
     private void Period(object sender, RoutedEventArgs e)
@@ -110,9 +108,9 @@ public sealed partial class PlaytimeCard : UserControl
 
     private void Update(bool animate)
     {
-        from = target.Length == data.Count ? target : new double[data.Count];
-        target = data.Select(s => Math.Max(0, Amount(s) ?? 0)).ToArray();
+        var target = data.Select(s => Math.Max(0, Amount(s) ?? 0)).ToArray();
         var total = target.Sum();
+        SetShares(target, total);
         for (int i = 0; i < data.Count; i++)
         {
             var percent = total > 0 ? target[i] / total : 0;
@@ -120,23 +118,30 @@ public sealed partial class PlaytimeCard : UserControl
             rows[i].Percent.Text = total == 0 || Amount(data[i]) == null ? "" :
                 percent is > 0 and < .001 ? "<0.1%" : $"{percent * 100:0.#}%";
         }
-        var last = selected < 0 ? data.Max(s => s.Last) : data[selected].Last;
+        var last = selected < 0 ? data.Select(s => s.Last).Max() : data[selected].Last;
         Footer.Visibility = last == null ? Visibility.Collapsed : Visibility.Visible;
         Last.Text = last?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "";
-        if (animate && new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+        ShowFocus();
+        if (animate) StartAnimation();
+        else FinishAnimation();
+    }
+
+    private void StartAnimation()
+    {
+        CompositionTarget.Rendering -= OnFrame;
+        if (!IsLoaded) return;
+        if (!arcs.Any(a => a.Current != a.Share) || !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
         {
-            progress = 0;
-            started = Environment.TickCount64;
-            animation.Start();
+            FinishAnimation();
+            return;
         }
-        else { animation.Stop(); progress = 1; }
-        Draw();
+        started = System.Diagnostics.Stopwatch.GetTimestamp();
+        CompositionTarget.Rendering += OnFrame;
     }
 
     private void Choose(int i)
     {
         selected = selected == i ? -1 : i;
-        hover = -1;
         Update(false);
     }
 
@@ -144,6 +149,7 @@ public sealed partial class PlaytimeCard : UserControl
     {
         if (hover == i) return;
         hover = i;
+        ShowFocus();
         Draw();
     }
 
@@ -154,72 +160,116 @@ public sealed partial class PlaytimeCard : UserControl
     {
         var x = p.X - 121;
         var y = p.Y - 121;
-        if (x * x + y * y < 88 * 88) return -1;
+        if (x * x + y * y < 88 * 88 || x * x + y * y > 114 * 114) return -1;
         var angle = (Math.Atan2(x, -y) + Math.Tau) % Math.Tau;
-        foreach (var arc in spans)
-            if (angle >= arc.Start && angle < arc.End) return arc.Index;
+        for (var i = 0; i < arcs.Count; i++)
+            if (angle >= arcs[i].Start && angle < arcs[i].End) return i;
         return -1;
+    }
+
+    private void ShowFocus()
+    {
+        var focus = hover < 0 ? selected : hover;
+        for (int i = 0; i < rows.Count; i++) rows[i].Tint.Opacity = focus == i ? .16 : 0;
+        var seconds = focus < 0 ? data.Sum(s => Amount(s) ?? 0) : Amount(data[focus]) ?? 0;
+        var unknown = focus < 0 ? data.All(s => Amount(s) == null) : Amount(data[focus]) == null;
+        Label.Text = focus < 0 ? recent ? "近两周" : "累计游玩" : SourceName(data[focus]);
+        Value.FontSize = unknown || seconds <= 0 ? 21 : 42;
+        Value.Text = unknown ? "暂无数据" : seconds <= 0 ? recent ? "暂无记录" : "尚未游玩" :
+            seconds < 60 ? $"{(int)seconds}" : seconds < 3600 ? $"{(int)(seconds / 60)}" : $"{seconds / 3600:0.#}";
+        Unit.Text = unknown || seconds <= 0 ? "" : seconds < 60 ? "秒" : seconds < 3600 ? "分钟" : "小时";
     }
 
     private void Draw()
     {
         var focus = hover < 0 ? selected : hover;
-        var values = target.Select((v, i) => from[i] + (v - from[i]) * progress).ToArray();
-        var sum = values.Sum();
-        var seconds = focus < 0 ? sum : values[focus];
-        var unknown = focus < 0 ? data.All(s => Amount(s) == null) : Amount(data[focus]) == null;
-        Label.Text = focus < 0 ? recent ? "近两周" : "累计游玩" : SourceName(data[focus]);
-        Value.Text = unknown ? "暂无数据" : seconds <= 0 ? recent ? "暂无记录" : "尚未游玩" :
-            seconds < 60 ? $"{(int)seconds}" : seconds < 3600 ? $"{(int)(seconds / 60)}" : $"{seconds / 3600:0.#}";
-        Unit.Text = unknown || seconds <= 0 ? "" : seconds < 60 ? "秒" : seconds < 3600 ? "分钟" : "小时";
-        Ring.Children.Clear();
-        spans.Clear();
+        var highlight = focus >= 0 && arcs[focus].Share > 0;
         double pos = 0;
-        var sweep = Math.Tau * (from.Sum() == 0 ? progress : target.Sum() == 0 ? 1 - progress : 1);
-        for (int i = 0; i < values.Length; i++)
+        for (int i = 0; i < arcs.Count; i++)
         {
-            var color = ColorIndex(i);
-            var tint = Blend(color, .45);
-            tint.A = (byte)(focus == i ? 36 : 0);
-            rows[i].Row.Background = new SolidColorBrush(tint);
-            if (values[i] <= 0) continue;
-            var length = sweep * values[i] / sum;
-            spans.Add((pos, pos + length, i));
-            var width = focus == i ? 21 : 17;
-            var gap = Math.Min(length * .13, (width + 5) / 202d);
-            var rounded = gap >= width / 202d;
-            if (!rounded) gap = Math.Min(.018, length * .08);
-            var opacity = focus < 0 || focus == i ? 1 : .32;
-            Arc(color, pos + gap, length - 2 * gap, width, rounded, opacity);
-            pos += length;
+            var arc = arcs[i];
+            var length = Math.Tau * arc.Current;
+            var active = focus == i;
+            var width = active ? 21 : 17;
+            arc.Start = pos;
+            arc.End = pos += length;
+            // 弧长包含两个圆端和间隔。退场的最后几帧同时收细线条。
+            var thickness = Math.Min(width, length * 101 * .62);
+            var inset = (thickness + Math.Min(5, length * 101 * .14)) / 202;
+            arc.Path.Visibility = length > .0001 ? Visibility.Visible : Visibility.Collapsed;
+            if (length <= .0001) continue;
+            arc.Path.Opacity = highlight && !active ? .32 : 1;
+            arc.Path.StrokeThickness = thickness;
+            arc.Figure.StartPoint = At(arc.Start + inset);
+            arc.Segment.Point = At(arc.End - inset);
+            arc.Segment.IsLargeArc = length - 2 * inset > Math.PI;
         }
     }
 
     private static Point At(double angle) => new(121 + 101 * Math.Sin(angle), 121 - 101 * Math.Cos(angle));
 
-    private void Arc(int color, double start, double length, double width, bool round, double opacity)
+    private sealed class Slice
     {
-        // 每段不超过四分之一圈，渐变沿圆弧方向连续衔接。
-        int count = Math.Max(1, (int)Math.Ceiling(length / (Math.PI / 2)));
-        for (int k = 0; k < count; k++)
+        public double Start, End, From, Current, Share;
+        public readonly ArcSegment Segment = new() { Size = new Size(101, 101), SweepDirection = SweepDirection.Clockwise };
+        public readonly PathFigure Figure = new() { IsClosed = false };
+        public readonly Microsoft.UI.Xaml.Shapes.Path Path = new()
         {
-            var a = (double)k / count;
-            var b = (double)(k + 1) / count;
-            var p = At(start + length * a);
-            var q = At(start + length * b);
-            var figure = new PathFigure { StartPoint = p, IsClosed = false };
-            figure.Segments.Add(new ArcSegment { Point = q, Size = new Size(101, 101), SweepDirection = SweepDirection.Clockwise });
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+            Stretch = Stretch.None
+        };
+
+        public Slice(int color)
+        {
+            Figure.Segments.Add(Segment);
             var geometry = new PathGeometry();
-            geometry.Figures.Add(figure);
-            var brush = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = p, EndPoint = q };
-            brush.GradientStops.Add(new GradientStop { Offset = 0, Color = Blend(color, a) });
-            brush.GradientStops.Add(new GradientStop { Offset = 1, Color = Blend(color, b) });
-            Ring.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
-            {
-                Data = geometry, Stroke = brush, StrokeThickness = width, Opacity = opacity,
-                StrokeStartLineCap = round && k == 0 ? PenLineCap.Round : PenLineCap.Flat,
-                StrokeEndLineCap = round && k == count - 1 ? PenLineCap.Round : PenLineCap.Flat
-            });
+            geometry.Figures.Add(Figure);
+            Path.Data = geometry;
+            // 一整段共用同一渐变，避免多段描边的抗锯齿接缝。
+            var brush = new LinearGradientBrush { StartPoint = new(.85, .12), EndPoint = new(.15, .88) };
+            brush.GradientStops.Add(new GradientStop { Offset = 0, Color = Blend(color, 0) });
+            brush.GradientStops.Add(new GradientStop { Offset = 1, Color = Blend(color, 1) });
+            Path.Stroke = brush;
         }
+    }
+
+    private void SetShares(double[] seconds, double total)
+    {
+        // 只为图形分配最小弧长。明细、合计和百分比始终使用原始秒数。
+        var visible = new List<int>();
+        for (int i = 0; i < seconds.Length; i++)
+        {
+            arcs[i].From = arcs[i].Current;
+            arcs[i].Share = 0;
+            if (total > 0 && seconds[i] >= total * .005) visible.Add(i);
+        }
+        if (visible.Count == 0) return;
+        visible.Sort((a, b) => seconds[a].CompareTo(seconds[b]));
+        var minimum = Math.Min(.065, 1d / visible.Count);
+        double space = 1, remaining = visible.Sum(i => seconds[i]);
+        foreach (var i in visible)
+        {
+            var share = Math.Max(minimum, space * seconds[i] / remaining);
+            arcs[i].Share = share;
+            space -= share;
+            remaining -= seconds[i];
+        }
+    }
+
+    private void OnFrame(object? sender, object args)
+    {
+        var t = Math.Min(1, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds / 560);
+        var progress = t * t * (3 - 2 * t);
+        foreach (var arc in arcs)
+            arc.Current = arc.From + (arc.Share - arc.From) * progress;
+        if (t >= 1) CompositionTarget.Rendering -= OnFrame;
+        Draw();
+    }
+
+    private void FinishAnimation()
+    {
+        CompositionTarget.Rendering -= OnFrame;
+        foreach (var arc in arcs) arc.Current = arc.Share;
+        Draw();
     }
 }

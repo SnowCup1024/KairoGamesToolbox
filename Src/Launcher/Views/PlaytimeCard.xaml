@@ -24,7 +24,7 @@
             </Grid>
             <Viewbox MaxWidth="242" MaxHeight="242" HorizontalAlignment="Center">
                 <Grid Width="242" Height="242" Background="Transparent" Tapped="TapRing" PointerMoved="HoverRing" PointerExited="Leave">
-                    <Ellipse Width="202" Height="202" Stroke="{ThemeResource DividerStrokeColorDefaultBrush}" StrokeThickness="16"/>
+                    <Ellipse Width="218" Height="218" Stroke="{ThemeResource DividerStrokeColorDefaultBrush}" StrokeThickness="16"/>
                     <Canvas x:Name="Ring" Width="242" Height="242" IsHitTestVisible="False"/>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="162" IsHitTestVisible="False">
                         <TextBlock x:Name="Label" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>

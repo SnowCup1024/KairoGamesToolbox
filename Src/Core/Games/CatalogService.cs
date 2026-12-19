@@ -51,7 +51,8 @@ public sealed class CatalogService
         var bytes = await Client.GetByteArrayAsync(Endpoint, token).ConfigureAwait(false);
         using var stream = new MemoryStream(bytes);
         var remote = Parse(stream);
-        if (remote.UpdatedAt < current.UpdatedAt) throw new InvalidDataException("远端目录早于本地版本。");
+        // CDN 可能暂时返回发布前的目录。保留较新的本地数据和同步状态，不覆盖缓存。
+        if (remote.UpdatedAt < current.UpdatedAt) return (current, true);
         if (remote.UpdatedAt == current.UpdatedAt && remote.Sync == current.Sync) return (current, true);
 
         var temp = Cache + "." + Environment.ProcessId + ".tmp";

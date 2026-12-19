@@ -1,6 +1,4 @@
-using KairosoftGameToolbox.Core;
 using KairosoftGameToolbox.Core.Games;
-using System.Diagnostics;
 using KairosoftGameToolbox.Services;
 using KairosoftGameToolbox.ViewModels;
 using Microsoft.UI.Xaml;
@@ -19,12 +17,7 @@ public sealed partial class GameDetailsPage : UserControl
 
     private readonly LibraryViewModel model;
     private readonly Action<string> warn;
-    private enum Operation { Play, Install, Store }
-    private sealed record Source(string Name, string? Path, Operation Action, bool Local = false)
-    {
-
-        public string Key => Local ? Path! : "Steam";
-    }
+    private readonly GameActions actions;
     private List<Source> sources = [];
     private Source? selected;
     private bool requesting;
@@ -35,6 +28,7 @@ public sealed partial class GameDetailsPage : UserControl
         this.back = back;
         this.model = model;
         this.warn = warn;
+        actions = new(model, warn);
         InitializeComponent();
         Motion.Feedback(Launch, ActionDisc, 1.075f);
         Motion.Feedback(Back);
@@ -163,17 +157,7 @@ public sealed partial class GameDetailsPage : UserControl
     {
         var id = tile.Game.Appid;
         var previous = sources;
-        sources = [];
-        if (tile.SteamOwned && model.Steam.Installed(id))
-            sources.Add(new("Steam 版", model.Steam.InstallDirectory(id), Operation.Play));
-        foreach (var copy in model.Copies(id))
-            sources.Add(new("本地游戏", copy.Directory, Operation.Play, Local: true));
-        if ((tile.SteamOwned || tile.Local) && !model.Steam.Installed(id) && !tile.Game.Release.ComingSoon)
-            sources.Add(new("Steam 版", null, Operation.Install));
-        if (sources.Count == 0)
-            sources.Add(new(tile.Game.Release.ComingSoon ? "即将推出" :
-                tile.Section.Length == 0 ? "Steam 商店" : tile.Section, null, Operation.Store));
-
+        sources = actions.Options(tile);
         if (previous.SequenceEqual(sources)) return;
         SourceList.Children.Clear();
         var preferred = model.PreferredSource(id);
@@ -256,7 +240,7 @@ public sealed partial class GameDetailsPage : UserControl
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(folder, "打开游戏目录 " + source.Path);
             if (!source.Local) ToolTipService.SetToolTip(folder, source.Path);
             Motion.Feedback(folder);
-            folder.Click += async (_, _) => await OpenFolderAsync(source.Path);
+            folder.Click += async (_, _) => await actions.OpenFolderAsync(source.Path);
             Grid.SetColumn(folder, 1);
             row.Children.Add(folder);
         }
@@ -290,43 +274,9 @@ public sealed partial class GameDetailsPage : UserControl
         SourceList.Children.Add(row);
     }
 
-    private async Task OpenFolderAsync(string path)
-    {
-        try
-        {
-            var folder = await Windows.Storage.StorageFolder.GetFolderFromPathAsync(path);
-            if (!await Windows.System.Launcher.LaunchFolderAsync(folder)) warn("无法打开游戏目录。");
-        }
-        catch (Exception ex)
-        {
-            BetaLog.Write("打开游戏目录失败", ex);
-            warn("游戏目录不可用，请刷新游戏库。");
-        }
-    }
-
     private async void OpenStore(object sender, RoutedEventArgs args)
     {
-        if (DataContext is LibraryTile tile) await OpenStoreAsync(tile.Game.Appid);
-    }
-
-    private async Task OpenStoreAsync(uint id)
-    {
-        var client = new Uri($"steam://store/{id}");
-        try
-        {
-            var support = await Windows.System.Launcher.QueryUriSupportAsync(client, LaunchQuerySupportType.Uri);
-            if (support == LaunchQuerySupportStatus.Available &&
-                await Windows.System.Launcher.LaunchUriAsync(client)) return;
-        }
-        catch (Exception ex) { BetaLog.Write($"Steam 商店协议调用失败 {id}", ex); }
-
-        try
-        {
-            var web = new Uri($"https://store.steampowered.com/app/{id}/");
-            if (await Windows.System.Launcher.LaunchUriAsync(web)) return;
-        }
-        catch (Exception ex) { BetaLog.Write($"浏览器打开 Steam 商店失败 {id}", ex); }
-        warn("无法打开商店页面，请检查 Steam 客户端或默认浏览器。");
+        if (DataContext is LibraryTile tile) await actions.OpenStoreAsync(tile.Game.Appid);
     }
 
     private async void RunAction(object sender, RoutedEventArgs args)
@@ -336,61 +286,7 @@ public sealed partial class GameDetailsPage : UserControl
         var id = tile.Game.Appid;
         requesting = true;
         UpdateAction();
-        try
-        {
-            if (source.Action == Operation.Play)
-            {
-                if (source.Path == null)
-                {
-                    warn("尚未获取 Steam 安装目录，请同步游戏库后再试。");
-                    return;
-                }
-                var file = source.Local ? await model.ResolveLaunchFileAsync(new(id, source.Path))
-                    : Path.Combine(source.Path, "KairoGames.exe");
-                if (!IsLoaded || selected != source) return;
-                await model.Runtime.StartAsync(file, async () =>
-                {
-                    if (!IsLoaded || selected != source) throw new OperationCanceledException();
-                    if (source.Local)
-                    {
-                        var process = Process.Start(new ProcessStartInfo(file)
-                        {
-                            WorkingDirectory = source.Path, UseShellExecute = false
-                        });
-                        var pid = process?.Id ?? throw new InvalidOperationException();
-                        if (model.IsSteamDirectory(id, source.Path))
-                            process.Dispose();
-                        else
-                            model.Clock.Track(new(id, source.Path), process);
-                        return pid;
-                    }
-                    if (!model.Steam.CurrentSession ||
-                        !await Windows.System.Launcher.LaunchUriAsync(new Uri($"steam://run/{id}")))
-                        throw new InvalidOperationException();
-                    return null;
-                });
-                return;
-            }
-            if (source.Action == Operation.Store)
-            {
-                await OpenStoreAsync(id);
-                return;
-            }
-            if (!model.Steam.CurrentSession)
-            {
-                warn("请先登录 Steam 并等待游戏库同步后再试。");
-                return;
-            }
-            var uri = new Uri($"steam://install/{id}");
-            if (!await Windows.System.Launcher.LaunchUriAsync(uri)) warn("无法打开 Steam 安装界面。");
-            else model.Steam.WatchInstall(id);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            BetaLog.Write($"游戏操作失败 {id}", ex);
-            warn(source.Local ? "无法启动本地游戏，请检查游戏文件并重新扫描。" : "操作失败，请检查 Steam 客户端。");
-        }
+        try { await actions.ExecuteAsync(id, source, () => IsLoaded && selected == source); }
         finally { requesting = false; UpdateAction(); }
     }
     private void GoBack(object sender, RoutedEventArgs args) => back();

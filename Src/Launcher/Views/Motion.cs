@@ -59,6 +59,19 @@ internal static class Motion
         element.StartAnimation(move);
     }
 
+    public static ImplicitAnimationCollection CardMovement(UIElement board)
+    {
+        var compositor = ElementCompositionPreview.GetElementVisual(board).Compositor;
+        var move = compositor.CreateVector3KeyFrameAnimation();
+        move.Target = nameof(Visual.Offset);
+        move.Duration = TimeSpan.FromMilliseconds(425);
+        move.InsertExpressionKeyFrame(1, "this.FinalValue",
+            compositor.CreateCubicBezierEasingFunction(new(.24f, .08f), new(.2f, 1)));
+        var animations = compositor.CreateImplicitAnimationCollection();
+        animations[move.Target] = move;
+        return animations;
+    }
+
     public static void Swap(FrameworkElement list, FrameworkElement page, FrameworkElement host, Vector2 anchor, float compact, bool opening, Action finished)
     {
         var back = ElementCompositionPreview.GetElementVisual(list);

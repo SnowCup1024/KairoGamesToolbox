@@ -3,7 +3,7 @@ using KairosoftGameToolbox.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using System.Collections.ObjectModel;
+using Microsoft.UI.Xaml.Hosting;
 
 namespace KairosoftGameToolbox.Views;
 
@@ -95,27 +95,7 @@ public sealed partial class LibraryPage : UserControl
 
             var results = filtering ? rendered.Where(Matches).ToArray() : rendered;
             hasResults = results.Length > 0;
-            void Section(string label, StackPanel group, ItemsRepeater repeater)
-            {
-                var rows = results.Where(t => (model.IsFavorite(t.Game.Appid) ? "我的收藏" : t.Game.Release.ComingSoon ? "即将推出" : t.Section) == label).ToArray();
-                if (repeater.ItemsSource is ObservableCollection<LibraryTile> current &&
-                    current.Count == rows.Length)
-                {
-                    for (var i = 0; i < rows.Length; i++)
-                        if (current[i] != rows[i]) current[i] = rows[i];
-                }
-                else repeater.ItemsSource = new ObservableCollection<LibraryTile>(rows);
-                group.Visibility = rows.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            }
-            Section("我的收藏", FavoritesGroup, Favorites);
-            Section("已安装", InstalledGroup, Installed);
-            Section("未安装", OwnedGroup, Owned);
-            Section(model.Steam.HasInventory ? "未拥有" : "", GamesGroup, Games);
-            Section("即将推出", UpcomingGroup, Upcoming);
-            GamesHeader.Visibility = model.Steam.HasInventory || FavoritesGroup.Visibility == Visibility.Visible || InstalledGroup.Visibility == Visibility.Visible ||
-                UpcomingGroup.Visibility == Visibility.Visible
-                ? Visibility.Visible : Visibility.Collapsed;
-            ((TextBlock)GamesHeader.Children[0]).Text = model.Steam.HasInventory ? "未拥有" : "其他游戏";
+            UpdateBoard(results);
         }
         var loading = model.Busy && model.Visible.Length == 0 && string.IsNullOrWhiteSpace(model.Query);
         Progress.IsIndeterminate = loading;
@@ -148,26 +128,66 @@ public sealed partial class LibraryPage : UserControl
         Tools.Margin = new Thickness(0, narrow ? 12 : 0, 0, 0);
     }
 
-    private void ResizeViewport(object sender, SizeChangedEventArgs args)
+    private readonly Dictionary<uint, Grid> cards = [];
+    private readonly List<(Grid Header, Grid[] Items)> sections = [];
+    private Microsoft.UI.Composition.ImplicitAnimationCollection? movement;
+
+    private void UpdateBoard(LibraryTile[] results)
     {
-        if (args.NewSize.Height == args.PreviousSize.Height) return;
-        foreach (var grid in new[] { Favorites, Installed, Owned, Games, Upcoming })
-            if (grid != null) ArrangeTiles(grid, grid.ActualWidth, args.NewSize.Height);
+        var ids = results.Select(t => t.Game.Appid).ToHashSet();
+        foreach (var id in cards.Keys.Where(id => !ids.Contains(id)).ToArray())
+        {
+            Board.Children.Remove(cards[id]);
+            cards.Remove(id);
+        }
+
+        sections.Clear();
+        var index = 0;
+        void Section(string label, Grid header)
+        {
+            var items = new List<Grid>();
+            foreach (var tile in results)
+            {
+                var id = tile.Game.Appid;
+                var section = model.IsFavorite(id) ? "我的收藏" : tile.Game.Release.ComingSoon ? "即将推出" : tile.Section;
+                if (section != label) continue;
+                if (!cards.TryGetValue(id, out var card))
+                {
+                    card = (Grid)((DataTemplate)Resources["Tile"]).LoadContent();
+                    cards.Add(id, card);
+                    card.DataContext = tile;
+                    Board.Children.Add(card);
+                }
+                else if (card.DataContext as LibraryTile != tile) card.DataContext = tile;
+                Canvas.SetZIndex(card, card.Tag is Grid previous && previous != header ? 2 : 1);
+                card.Tag = header;
+                ((Button)card.Children[0]).TabIndex = index++;
+                LoadCover(card);
+                items.Add(card);
+            }
+            header.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (items.Count > 0) sections.Add((header, items.ToArray()));
+        }
+        Section("我的收藏", FavoritesHeader);
+        Section("已安装", InstalledHeader);
+        Section("未安装", OwnedHeader);
+        Section(model.Steam.HasInventory ? "未拥有" : "", GamesHeader);
+        Section("即将推出", UpcomingHeader);
+        if (!model.Steam.HasInventory && sections.Count == 1) GamesHeader.Visibility = Visibility.Collapsed;
+        ((TextBlock)GamesHeader.Children[0]).Text = model.Steam.HasInventory ? "未拥有" : "其他游戏";
+        RefreshQuick();
+        ArrangeTiles(true);
     }
 
-    private void ResizeGrid(object sender, SizeChangedEventArgs args)
-    {
-        if (args.NewSize.Width != args.PreviousSize.Width)
-            ArrangeTiles((ItemsRepeater)sender, args.NewSize.Width, Scroller.ActualHeight);
-    }
+    private void ResizeViewport(object sender, SizeChangedEventArgs args) => ArrangeTiles(false);
 
-    private static void ArrangeTiles(ItemsRepeater grid, double width, double height)
+    private void ArrangeTiles(bool animate)
     {
+        var width = Scroller.ActualWidth - 16;
+        var height = Scroller.ActualHeight;
         if (width <= 0) return;
-        var tiles = (UniformGridLayout)grid.Layout;
         var gap = width < 850 ? 12 : 16;
-        tiles.MinColumnSpacing = gap;
-        tiles.MinRowSpacing = gap + 4;
+        Board.ColumnSpacing = gap;
         var target = Math.Clamp(145 * Math.Sqrt(width / 760), 126, 280);
         var columns = Math.Max(1, (int)Math.Round((width + gap) / (target + gap)));
         // 给分区标题留出高度，短窗口优先完整展示第一行，同时保证文字可读。
@@ -176,10 +196,42 @@ public sealed partial class LibraryPage : UserControl
         var limit = Math.Max(1, (int)((width + gap) / (128 + gap)));
         columns = Math.Clamp(Math.Max(columns, fit), 1, limit);
         var tile = (width + gap) / columns - gap;
-        tiles.MaximumRowsOrColumns = columns;
-        // 为 WinUI 按列计算间距及像素取整留余量，剩余宽度由 Fill 均分。
-        tiles.MinItemWidth = Math.Max(1, Math.Floor(width / columns) - gap - 1);
-        tiles.MinItemHeight = Math.Round(tile * 1.5);
+        while (Board.ColumnDefinitions.Count > columns) Board.ColumnDefinitions.RemoveAt(columns);
+        while (Board.ColumnDefinitions.Count < columns) Board.ColumnDefinitions.Add(new ColumnDefinition());
+        var row = 0;
+        void Row(GridLength size)
+        {
+            if (row == Board.RowDefinitions.Count) Board.RowDefinitions.Add(new RowDefinition());
+            Board.RowDefinitions[row++].Height = size;
+        }
+
+        // 保持卡片在同一视觉树中，合成器可从当前偏移连续移动到新的布局位置。
+        foreach (var (header, items) in sections)
+        {
+            if (row > 0) Row(new GridLength(24));
+            if (header.Visibility == Visibility.Visible)
+            {
+                Grid.SetRow(header, row);
+                Grid.SetColumnSpan(header, columns);
+                Row(GridLength.Auto);
+                Row(new GridLength(12));
+            }
+            for (var i = 0; i < items.Length; i++)
+            {
+                if (i % columns == 0)
+                {
+                    if (i > 0) Row(new GridLength(gap + 4));
+                    Row(new GridLength(Math.Round(tile * 1.5)));
+                }
+                var card = items[i];
+                ElementCompositionPreview.GetElementVisual(card).ImplicitAnimations =
+                    animate && Motion.Enabled && card.IsLoaded && card.ActualWidth > 0 && details == null
+                        ? (movement ??= Motion.CardMovement(Board)) : null;
+                Grid.SetRow(card, row - 1);
+                Grid.SetColumn(card, i % columns);
+            }
+        }
+        while (Board.RowDefinitions.Count > row) Board.RowDefinitions.RemoveAt(row);
     }
 
     private void CaptionLoaded(object sender, RoutedEventArgs args) => FormatCaption((StackPanel)sender);
@@ -213,61 +265,52 @@ public sealed partial class LibraryPage : UserControl
         row.Visibility = tile.SteamOwned || tile.Local || tile.Game.Release.ComingSoon ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private readonly HashSet<Grid> surfaces = [];
-
-    private void CoverLoaded(object sender, RoutedEventArgs args)
-    {
-        var surface = (Grid)sender;
-        surfaces.Add(surface);
-        LoadCover(surface);
-    }
-
-    private void CoverUnloaded(object sender, RoutedEventArgs args)
-    {
-        var surface = (Grid)sender;
-        surfaces.Remove(surface);
-        ClearCover(surface);
-    }
-
-    private static void ClearCover(Grid surface)
-    {
-        foreach (Image layer in surface.Children) layer.Source = null;
-        surface.Tag = null;
-    }
+    private static Grid Layers(Grid card) => (Grid)card.FindName("CoverLayers");
 
     internal void SuspendImages()
     {
-        foreach (var surface in surfaces) ClearCover(surface);
+        foreach (var card in cards.Values)
+        {
+            var surface = Layers(card);
+            surface.Tag = null;
+            foreach (Image layer in surface.Children) layer.Source = null;
+        }
         details?.SuspendImages();
     }
 
     internal void ResumeImages()
     {
-        foreach (var surface in surfaces) LoadCover(surface);
+        foreach (var card in cards.Values) LoadCover(card);
         if (details?.DataContext is LibraryTile tile) details.Display(tile, true);
     }
 
-    private void CoverChanged(FrameworkElement sender, DataContextChangedEventArgs args)
-    {
-        if (sender.IsLoaded) LoadCover((Grid)sender);
-    }
+    private sealed record CoverRequest(string? Url, CoverTone Tone);
 
-    private async void LoadCover(Grid surface)
+    private async void LoadCover(Grid card)
     {
-        if (covers.Suspended || surface.DataContext is not LibraryTile tile) return;
-        var key = (tile.Game.CoverUrl, tile.Tone);
-        if (!Equals(surface.Tag, key)) ClearCover(surface);
-        var request = covers.GetAsync(tile.Game, tile.Tone);
-        var cached = request.IsCompleted;
-        var cover = await request;
-        if (covers.Suspended || !surface.IsLoaded || !ReferenceEquals(surface.DataContext, tile)) return;
+        if (covers.Suspended || card.DataContext is not LibraryTile tile) return;
+        var surface = Layers(card);
+        var key = new CoverRequest(tile.Game.CoverUrl, tile.Tone);
+        if (Equals(surface.Tag, key)) return;
         surface.Tag = key;
-        ((Image)surface.Children[0]).Source = cover;
-        if (cover != null && !cached) Motion.Enter(surface, 0, 370, 0);
+        // 同游戏的统计刷新可以替换 tile。只在图片请求被替代或释放后丢弃结果。
+        var primary = (Image)surface.Children[0];
+        var overlay = (Image)surface.Children[1];
+        var request = covers.GetAsync(tile.Game, tile.Tone);
+        var fade = primary.Source == null && !request.IsCompleted;
+        var cover = await request;
+        if (covers.Suspended || !ReferenceEquals(surface.Tag, key)) return;
+        if (cover == null)
+        {
+            surface.Tag = null;
+            return;
+        }
+        primary.Source = cover;
+        overlay.Source = null;
+        if (fade) Motion.Enter(surface, 0, 370, 0);
         if (tile.Tone != CoverTone.Muted) return;
         var color = await covers.GetAsync(tile.Game);
-        if (!covers.Suspended && surface.IsLoaded && ReferenceEquals(surface.DataContext, tile))
-            ((Image)surface.Children[1]).Source = color;
+        if (!covers.Suspended && ReferenceEquals(surface.Tag, key)) overlay.Source = color;
     }
 
     private void TileLoaded(object sender, RoutedEventArgs args)

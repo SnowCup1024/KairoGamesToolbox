@@ -129,6 +129,7 @@ public sealed partial class LocalGamesPage : UserControl
         uint? target = null;
         var revision = 0;
         string Key(LocalInstall item) => library.Groups.Key(item.AppId, item.Directory);
+        string[] Active(uint id) => copies.Where(c => c.AppId == id).Select(c => c.Directory).ToArray();
         void Update()
         {
             var first = selected.FirstOrDefault();
@@ -148,6 +149,8 @@ public sealed partial class LocalGamesPage : UserControl
             }
             var count = selected.Select(Key).Distinct(StringComparer.OrdinalIgnoreCase).Count();
             dialog.IsPrimaryButtonEnabled = count > 1 || historical.Count > 0;
+            dialog.SecondaryButtonText = first != null && count == 1 && historical.Count == 0 &&
+                library.Groups.CanSplit(first.AppId, Key(first), Active(first.AppId)) ? "取消路径合并" : "";
             hint.Text = first == null ? "选择一个本地副本，再勾选同一游戏的其他副本。"
                 : $"已选 {selected.Count} 个副本。合并后共用一条时间明细，启动和游戏文件互不影响。";
         }
@@ -217,10 +220,15 @@ public sealed partial class LocalGamesPage : UserControl
             }
         };
         Update();
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary || selected.Count == 0) return;
+        var result = await dialog.ShowAsync();
+        if (result == ContentDialogResult.None || selected.Count == 0) return;
         lifetime.Token.ThrowIfCancellationRequested();
-        library.MergeTime(selected.First().AppId, selected.Select(c => c.Directory).Concat(historical));
-        window.Model.Notify("已合并本地游戏时间。", InfoBarSeverity.Success);
+        var id = selected.First().AppId;
+        var split = result == ContentDialogResult.Secondary;
+        if (split && await Dialog("取消路径合并？", "各副本将分别显示游戏时间，已经关联的历史数据仍与原目标一起统计。", "确认取消合并")
+            .ShowAsync() != ContentDialogResult.Primary) return;
+        library.ChangeGroup(id, selected.Select(c => c.Directory).ToArray(), historical, Active(id), split);
+        window.Model.Notify(split ? "已取消路径合并。" : "已合并本地游戏时间。", InfoBarSeverity.Success);
     }
 
     private static bool Obsolete(LocalInstall copy, Game[] games)

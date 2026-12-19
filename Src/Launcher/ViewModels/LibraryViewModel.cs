@@ -15,9 +15,10 @@ public sealed class LibraryViewModel : ObservableObject
 
     internal Services.PlaytimeGroups Groups { get; } = new();
 
-    internal void MergeTime(uint id, IEnumerable<string> directories)
+    internal void ChangeGroup(uint id, string[] selected, HashSet<string> history, string[] active, bool split)
     {
-        Groups.Merge(id, directories);
+        if (split) Groups.Split(id, Groups.Key(id, selected[0]), active);
+        else Groups.Merge(id, selected, history, active);
         Filter();
     }
 
@@ -132,9 +133,11 @@ public sealed class LibraryViewModel : ObservableObject
         return sources;
     }
 
+    private Dictionary<uint, int>? order;
     private void Filter()
     {
         if (catalog is null) return;
+        order = null;
         var key = Game.Normalize(Query);
         if (key.Length == 0)
         {
@@ -151,7 +154,7 @@ public sealed class LibraryViewModel : ObservableObject
     }
 
     // 本地目录跟随游戏库排序，但不受搜索框过滤。
-    public Dictionary<uint, int> LocalOrder() => OrderedTiles(catalog?.Games ?? [])
+    public Dictionary<uint, int> LocalOrder() => order ??= (string.IsNullOrEmpty(Game.Normalize(Query)) ? Visible : OrderedTiles(catalog?.Games ?? []).ToArray())
         .Select((tile, index) => (tile.Game.Appid, index)).ToDictionary(x => x.Appid, x => x.index);
 
     private IEnumerable<LibraryTile> OrderedTiles(IEnumerable<Game> games)
@@ -182,7 +185,16 @@ public sealed class LibraryViewModel : ObservableObject
             var initial = catalog is null;
             if (catalog is null)
             {
-                catalog = await Task.Run(service.Local, token);
+                catalog = await Task.Run(() =>
+                {
+                    var localCatalog = service.Local();
+                    foreach (var game in localCatalog.Games)
+                    {
+                        Clock.Sources(game.Appid);
+                        Groups.Warm(game.Appid);
+                    }
+                    return localCatalog;
+                }, token);
                 Steam.Restore(catalog.Games);
             }
             CatalogLoaded?.Invoke(catalog.Games);

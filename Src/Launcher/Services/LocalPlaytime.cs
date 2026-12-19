@@ -19,6 +19,8 @@ public sealed class LocalPlaytime : IDisposable
     private static readonly long SaveInterval = TimeSpan.FromMinutes(2).Ticks;
     private readonly HashSet<uint> dirty = [];
     private readonly HashSet<uint> damaged = [];
+    private readonly Lock writer = new();
+    private readonly Dictionary<uint, (long Minute, PlaySource[] Rows)> totals = [];
     private readonly Lock gate = new();
     private readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     private readonly Timer timer;
@@ -47,10 +49,11 @@ public sealed class LocalPlaytime : IDisposable
                 return;
             }
             var now = DateTimeOffset.UtcNow;
+            totals.Remove(copy.AppId);
             sessions.Add(new(copy.Directory, now, 0, now));
             saveAt.TryAdd(copy.AppId, origin + SaveInterval);
             active.Add(new(copy.AppId, process, sessions.Count - 1, origin));
-            process.Exited += (_, _) => Sample();
+            process.Exited += (_, _) => ThreadPool.QueueUserWorkItem(_ => Sample());
             if (active.Count == 1) timer.Change(2000, 2000);
             process.EnableRaisingEvents = true;
         }
@@ -83,54 +86,65 @@ public sealed class LocalPlaytime : IDisposable
     {
         lock (gate)
         {
+            var minute = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;
+            if (totals.TryGetValue(id, out var cached) && cached.Minute == minute) return cached.Rows;
             var cutoff = DateTimeOffset.UtcNow.AddDays(-14);
-            return Load(id).GroupBy(s => s.Directory, StringComparer.OrdinalIgnoreCase)
+            var rows = Load(id).GroupBy(s => s.Directory, StringComparer.OrdinalIgnoreCase)
                 .Select(g => new PlaySource(g.Key, g.Sum(s => TimeSpan.FromTicks(s.Ticks).TotalSeconds),
                     g.Sum(s => Math.Max(0, TimeSpan.FromTicks(s.Ticks).TotalSeconds -
                         Math.Max(0, (cutoff - s.Start).TotalSeconds))), g.Max(s => s.Launched))).ToArray();
+            totals[id] = (minute, rows);
+            return rows;
         }
     }
 
     private void Sample(bool flush = false)
     {
-        lock (gate)
+        lock (writer)
         {
             if (disposed) return;
             try
             {
                 if (!QueryUnbiasedInterruptTime(out var now)) return;
-                var changed = active.Count > 0;
-                var refreshLibrary = false;
-                foreach (var a in active.ToArray())
+                List<(uint Id, Session[] Rows)> pending = [];
+                lock (gate)
                 {
-                    var rows = history[a.Id];
-                    var row = rows[a.Index];
-                    var elapsed = now - a.Origin;
-                    refreshLibrary |= row.Ticks == 0 || elapsed / TimeSpan.TicksPerMinute != row.Ticks / TimeSpan.TicksPerMinute;
-                    if (a.Process.HasExited)
+                    var changed = active.Count > 0;
+                    var refreshLibrary = false;
+                    foreach (var a in active.ToArray())
                     {
-                        refreshLibrary = true;
-                        elapsed -= Math.Max(0, (DateTime.UtcNow - a.Process.ExitTime.ToUniversalTime()).Ticks);
-                        saveAt[a.Id] = 0;
-                        active.Remove(a);
-                        a.Process.Dispose();
-                    }
-                    // 休眠或系统时间跳变后另起时间段，近两周窗口按实际游玩区间裁切。
-                    else if (Math.Abs((DateTimeOffset.UtcNow - row.Start).Ticks - elapsed) > 5 * TimeSpan.TicksPerSecond)
-                    {
-                        var delta = Math.Max(0, elapsed - row.Ticks);
-                        active.Remove(a);
-                        active.Add(a with { Index = rows.Count, Origin = now - delta });
-                        rows.Add(new(row.Directory, DateTimeOffset.UtcNow.AddTicks(-delta), delta, row.Launched));
+                        totals.Remove(a.Id);
+                        var rows = history[a.Id];
+                        var row = rows[a.Index];
+                        var elapsed = now - a.Origin;
+                        refreshLibrary |= row.Ticks == 0 || elapsed / TimeSpan.TicksPerMinute != row.Ticks / TimeSpan.TicksPerMinute;
+                        if (a.Process.HasExited)
+                        {
+                            refreshLibrary = true;
+                            elapsed -= Math.Max(0, (DateTime.UtcNow - a.Process.ExitTime.ToUniversalTime()).Ticks);
+                            saveAt[a.Id] = 0;
+                            active.Remove(a);
+                            a.Process.Dispose();
+                        }
+                        // 休眠或系统时间跳变后另起时间段，近两周窗口按实际游玩区间裁切。
+                        else if (Math.Abs((DateTimeOffset.UtcNow - row.Start).Ticks - elapsed) > 5 * TimeSpan.TicksPerSecond)
+                        {
+                            var delta = Math.Max(0, elapsed - row.Ticks);
+                            active.Remove(a);
+                            active.Add(a with { Index = rows.Count, Origin = now - delta });
+                            rows.Add(new(row.Directory, DateTimeOffset.UtcNow.AddTicks(-delta), delta, row.Launched));
+                            dirty.Add(a.Id);
+                            continue;
+                        }
+                        rows[a.Index] = row with { Ticks = Math.Max(row.Ticks, elapsed) };
                         dirty.Add(a.Id);
-                        continue;
                     }
-                    rows[a.Index] = row with { Ticks = Math.Max(row.Ticks, elapsed) };
-                    dirty.Add(a.Id);
+                    foreach (var id in dirty.ToArray())
+                        if (flush || now >= saveAt[id]) pending.Add((id, history[id].ToArray()));
+                    if (changed) queue.TryEnqueue(() => { if (!disposed) Updated?.Invoke(refreshLibrary); });
                 }
-                foreach (var id in dirty.ToArray())
+                foreach (var (id, snapshot) in pending)
                 {
-                    if (!flush && now < saveAt[id]) continue;
                     try
                     {
                         var path = FileFor(id);
@@ -138,18 +152,21 @@ public sealed class LocalPlaytime : IDisposable
                         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                         try
                         {
-                            File.WriteAllText(temp, JsonSerializer.Serialize(history[id]));
+                            File.WriteAllText(temp, JsonSerializer.Serialize(snapshot));
                             File.Move(temp, path, true);
                             dirty.Remove(id);
-                            if (active.Any(a => a.Id == id)) saveAt[id] = now + SaveInterval;
-                            else saveAt.Remove(id);
+                            lock (gate)
+                            {
+                                if (active.Any(a => a.Id == id)) saveAt[id] = now + SaveInterval;
+                                else saveAt.Remove(id);
+                            }
                         }
                         finally { File.Delete(temp); }
                     }
                     catch (Exception e) { Report("本地游戏时间保存失败，将自动重试。", e); }
                 }
-                if (active.Count == 0 && dirty.Count == 0) timer.Change(Timeout.Infinite, Timeout.Infinite);
-                if (changed) queue.TryEnqueue(() => { if (!disposed) Updated?.Invoke(refreshLibrary); });
+                lock (gate)
+                    if (active.Count == 0 && dirty.Count == 0) timer.Change(Timeout.Infinite, Timeout.Infinite);
             }
             catch (Exception e) { Report("本地游戏计时异常。", e); }
         }
@@ -165,6 +182,7 @@ public sealed class LocalPlaytime : IDisposable
 
     public void Dispose()
     {
+        lock (writer)
         lock (gate)
         {
             if (disposed) return;

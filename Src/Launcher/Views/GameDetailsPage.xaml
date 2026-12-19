@@ -127,7 +127,7 @@
                                 <FontIcon Glyph="&#xE8EC;" FontSize="15"/>
                                 <TextBlock IsTextSelectionEnabled="True"><Run Text="Steam AppID  "/><Run Text="{Binding Game.Appid}"/></TextBlock>
                             </StackPanel>
-                            <HyperlinkButton x:Name="Store" Padding="0,4">
+                            <HyperlinkButton x:Name="Store" Padding="0,4" Click="OpenStore">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="在 Steam 商店查看"/>
                                     <FontIcon Glyph="&#xE8A7;" FontSize="12"/>

@@ -60,7 +60,6 @@ public sealed partial class GameDetailsPage : UserControl
         var previous = (DataContext as LibraryTile)?.Game;
         DataContext = tile;
         English.Visibility = game.English == game.Title ? Visibility.Collapsed : Visibility.Visible;
-        Store.NavigateUri = new Uri($"https://store.steampowered.com/app/{game.Appid}/");
         Description.Visibility = Show(!string.IsNullOrWhiteSpace(game.Description));
         Stats.Display(model.Sources(tile), tile.Section == "已安装");
         UpdateSources(tile);
@@ -243,6 +242,31 @@ public sealed partial class GameDetailsPage : UserControl
         }
     }
 
+    private async void OpenStore(object sender, RoutedEventArgs args)
+    {
+        if (DataContext is LibraryTile tile) await OpenStoreAsync(tile.Game.Appid);
+    }
+
+    private async Task OpenStoreAsync(uint id)
+    {
+        var client = new Uri($"steam://store/{id}");
+        try
+        {
+            var support = await Windows.System.Launcher.QueryUriSupportAsync(client, LaunchQuerySupportType.Uri);
+            if (support == LaunchQuerySupportStatus.Available &&
+                await Windows.System.Launcher.LaunchUriAsync(client)) return;
+        }
+        catch (Exception ex) { BetaLog.Write($"Steam 商店协议调用失败 {id}", ex); }
+
+        try
+        {
+            var web = new Uri($"https://store.steampowered.com/app/{id}/");
+            if (await Windows.System.Launcher.LaunchUriAsync(web)) return;
+        }
+        catch (Exception ex) { BetaLog.Write($"浏览器打开 Steam 商店失败 {id}", ex); }
+        warn("无法打开商店页面，请检查 Steam 客户端或默认浏览器。");
+    }
+
     private async void RunAction(object sender, RoutedEventArgs args)
     {
         if (DataContext is not LibraryTile tile) return;
@@ -285,23 +309,24 @@ public sealed partial class GameDetailsPage : UserControl
                 });
                 return;
             }
-            if (source.Action != Operation.Store && !model.Steam.CurrentSession)
+            if (source.Action == Operation.Store)
+            {
+                await OpenStoreAsync(id);
+                return;
+            }
+            if (!model.Steam.CurrentSession)
             {
                 warn("请先登录 Steam 并等待游戏库同步后再试。");
                 return;
             }
-            var uri = source.Action switch
-            {
-                Operation.Install => new Uri($"steam://rungameid/{id}"),
-                _ => Store.NavigateUri
-            };
-            if (!await Windows.System.Launcher.LaunchUriAsync(uri)) warn("无法打开 Steam 或商店页面。");
+            var uri = new Uri($"steam://rungameid/{id}");
+            if (!await Windows.System.Launcher.LaunchUriAsync(uri)) warn("无法打开 Steam 安装界面。");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             BetaLog.Write($"游戏操作失败 {id}", ex);
-            warn(source.Local ? "无法启动本地游戏，请检查游戏文件并重新扫描。" : "操作失败，请检查 Steam 或默认浏览器。");
+            warn(source.Local ? "无法启动本地游戏，请检查游戏文件并重新扫描。" : "操作失败，请检查 Steam 客户端。");
         }
         finally { requesting = false; UpdateAction(); }
     }

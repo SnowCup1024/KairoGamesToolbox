@@ -4,9 +4,12 @@ using KairosoftGameToolbox.Core;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using System.Runtime.InteropServices;
 using Windows.Graphics;
+using Windows.System;
+using Windows.UI.Core;
 
 namespace KairosoftGameToolbox;
 
@@ -71,6 +74,32 @@ public sealed partial class MainWindow : Window
             (_, _) => UpdatePaneToggle());
         UpdatePaneToggle();
         AboutItem.Content = ShellText.About;
+        // 首次激活可能把键盘焦点落在首个导航项。只在启动时隐藏它的焦点框。
+        LibraryItem.UseSystemFocusVisuals = false;
+        Root.PreviewKeyDown += RestoreFocusVisuals;
+        LibraryItem.LostFocus += RestoreFocusVisuals;
+        void RestoreFocusVisuals(object sender, RoutedEventArgs args)
+        {
+            Root.PreviewKeyDown -= RestoreFocusVisuals;
+            LibraryItem.LostFocus -= RestoreFocusVisuals;
+            LibraryItem.ClearValue(UIElement.UseSystemFocusVisualsProperty);
+        }
+
+        // 侧栏内逐项移动，离开首尾时交回 WinUI 处理页面焦点。
+        NavigationViewItem[] paneItems = [LibraryItem, LocalItem, AboutItem, SettingsItem, PaneToggle];
+        Root.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != VirtualKey.Tab || IsDown(VirtualKey.Control) || IsDown(VirtualKey.Menu)) return;
+            if (FocusManager.GetFocusedElement(Root.XamlRoot) is not NavigationViewItem current) return;
+            int index = Array.IndexOf(paneItems, current);
+            if (index < 0) return;
+            int next = index + (IsDown(VirtualKey.Shift) ? -1 : 1);
+            if (next >= 0 && next < paneItems.Length)
+                args.Handled = paneItems[next].Focus(FocusState.Keyboard);
+        };
+        static bool IsDown(VirtualKey key) =>
+            (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key) & CoreVirtualKeyStates.Down) != 0;
+
         Nav.SelectedItem = LibraryItem;
         Nav.SelectionChanged += (_, args) =>
         {

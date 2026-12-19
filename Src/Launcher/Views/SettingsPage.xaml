@@ -73,6 +73,7 @@
             <StackPanel Spacing="6">
                 <views:SettingsSection x:Name="PlayPreferences">
                     <views:SettingsSection.Body>
+                        <StackPanel>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
                             <FontIcon Glyph="&#xE74A;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                             <StackPanel Grid.Column="1" Spacing="3">
@@ -83,6 +84,27 @@
                                           MinWidth="0" VerticalAlignment="Center" OnContent="开" OffContent="关"
                                           AutomationProperties.Name="启动游戏后最小化，退出后恢复窗口"/>
                         </Grid>
+                        <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                            <FontIcon Glyph="&#xE896;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <TextBlock Text="最小化到系统托盘" TextWrapping="Wrap"/>
+                                <TextBlock Text="最小化时隐藏任务栏窗口，单击托盘图标恢复。" Style="{StaticResource StorageHint}"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind Model.MinimizeToTray, Mode=TwoWay}"
+                                          MinWidth="0" VerticalAlignment="Center" OnContent="开" OffContent="关"
+                                          AutomationProperties.Name="最小化到系统托盘"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                            <FontIcon Glyph="&#xE8BB;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <TextBlock Text="关闭时最小化" TextWrapping="Wrap"/>
+                                <TextBlock Text="关闭窗口后继续运行。右键单击托盘图标可退出工具箱。" Style="{StaticResource StorageHint}"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind Model.CloseToMinimize, Mode=TwoWay}"
+                                          MinWidth="0" VerticalAlignment="Center" OnContent="开" OffContent="关"
+                                          AutomationProperties.Name="关闭时最小化"/>
+                        </Grid>
+                        </StackPanel>
                     </views:SettingsSection.Body>
                 </views:SettingsSection>
                 <views:SettingsSection x:Name="SteamSection">
@@ -149,6 +171,24 @@
                                         <TextBlock Text="查看工具箱的配置文件和本地数据。" Style="{StaticResource StorageHint}"/>
                                     </StackPanel>
                                     <Button Grid.Column="2" Content="打开目录" Style="{StaticResource StorageButton}" Click="OpenFolder"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0"
+                                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                    <FontIcon Glyph="&#xE9F9;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="运行日志"/>
+                                        <TextBlock Text="查看工具箱启动、同步和运行记录。" Style="{StaticResource StorageHint}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="查看日志" Style="{StaticResource StorageButton}" Click="ViewLog" Tag="All"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0"
+                                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                    <FontIcon Glyph="&#xE7BA;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="异常记录"/>
+                                        <TextBlock Text="查看运行日志中的异常类型、错误码和调用栈。" Style="{StaticResource StorageHint}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="查看异常" Style="{StaticResource StorageButton}" Click="ViewLog" Tag="Errors"/>
                                 </Grid>
                                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0"
                                       BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">

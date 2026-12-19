@@ -16,6 +16,24 @@ namespace KairosoftGameToolbox;
 public sealed partial class MainWindow : Window
 {
     public ShellViewModel Model { get; }
+    private Services.TrayIcon? tray;
+    private bool exiting;
+    private bool hidden;
+    private bool wasMaximized;
+
+    internal void ShowToolbox()
+    {
+        if (exiting) return;
+        if (hidden) AppWindow.Show();
+        hidden = false;
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p)
+        {
+            if (wasMaximized) p.Maximize();
+            else p.Restore();
+        }
+        if (!Model.CloseToMinimize) tray?.Hide();
+        Activate();
+    }
 
     public MainWindow(ShellViewModel model, ViewModels.LibraryViewModel library, Services.CoverService covers)
     {
@@ -33,6 +51,11 @@ public sealed partial class MainWindow : Window
         Model.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(Model.Backdrop)) ApplyBackdrop();
+            if (args.PropertyName == nameof(Model.CloseToMinimize) && !hidden)
+            {
+                if (Model.CloseToMinimize) tray?.Show();
+                else tray?.Hide();
+            }
         };
 
         RestoreWindow();
@@ -42,7 +65,14 @@ public sealed partial class MainWindow : Window
                 AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored })
                 RememberBounds();
         };
-        AppWindow.Closing += (_, _) => Model.Save();
+        AppWindow.Closing += (_, args) =>
+        {
+            Model.Save();
+            if (exiting || !Model.CloseToMinimize || AppWindow.Presenter is not OverlappedPresenter p) return;
+            if (tray?.Show() != true) return;
+            args.Cancel = true;
+            p.Minimize();
+        };
 
         LibraryItem.Content = ShellText.Library;
         var libraryPage = new Views.LibraryPage(library, covers);
@@ -53,7 +83,10 @@ public sealed partial class MainWindow : Window
         AppWindow.Changed += (_, _) =>
         {
             if (AppWindow.Presenter is OverlappedPresenter p && p.State != OverlappedPresenterState.Minimized)
+            {
+                wasMaximized = p.State == OverlappedPresenterState.Maximized;
                 restoreAfterPlay = null;
+            }
         };
         library.Runtime.Playing += playing =>
         {
@@ -67,6 +100,9 @@ public sealed partial class MainWindow : Window
             else if (restoreAfterPlay is { } previous && presenter.State == OverlappedPresenterState.Minimized)
             {
                 restoreAfterPlay = null;
+                if (hidden) AppWindow.Show();
+                hidden = false;
+                if (!Model.CloseToMinimize) tray?.Hide();
                 if (previous == OverlappedPresenterState.Maximized) presenter.Maximize();
                 else presenter.Restore();
             }
@@ -181,8 +217,22 @@ public sealed partial class MainWindow : Window
         const uint WM_SETICON = 0x0080;
         if (small != 0) SendMessageW(hwnd, WM_SETICON, 0, small);
         if (large != 0) SendMessageW(hwnd, WM_SETICON, 1, large);
+        tray = new Services.TrayIcon(hwnd, small != 0 ? small : large,
+            () => DispatcherQueue.TryEnqueue(ShowToolbox),
+            () => DispatcherQueue.TryEnqueue(() => { exiting = true; Model.Save(); Close(); }));
+        tray.Minimized += () => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (exiting || hidden || !Model.MinimizeToTray ||
+                AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized }) return;
+            if (!tray.Show()) return;
+            hidden = true;
+            AppWindow.Hide();
+        });
+        if (Model.CloseToMinimize) tray.Show();
         Closed += (_, _) =>
         {
+            exiting = true;
+            tray.Dispose();
             if (small != 0) DestroyIcon(small);
             if (large != 0 && large != small) DestroyIcon(large);
         };

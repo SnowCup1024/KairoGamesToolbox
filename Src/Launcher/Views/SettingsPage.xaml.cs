@@ -174,9 +174,45 @@ public sealed partial class SettingsPage : UserControl
         Model.Notify("无法打开应用数据目录，请检查访问权限。", InfoBarSeverity.Error);
     }
 
+    private bool readingLog;
+    private async void ViewLog(object sender, RoutedEventArgs e)
+    {
+        if (readingLog) return;
+        readingLog = true;
+        try
+        {
+            var errors = sender is Button { Tag: "Errors" };
+            var text = await Task.Run(() => BetaLog.Recent(errors));
+            if (!IsLoaded) return;
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot, RequestedTheme = ActualTheme,
+                Title = errors ? "异常记录" : "运行日志", CloseButtonText = "关闭",
+                Content = new ScrollViewer
+                {
+                    MaxHeight = Math.Max(120, XamlRoot.Size.Height * 0.55),
+                    Content = new TextBlock
+                    {
+                        Text = text.Length > 0 ? text : errors ? "暂无异常记录。" : "暂无运行日志。",
+                        TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = 13
+                    }
+                }
+            };
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            BetaLog.Write("查看日志失败", ex);
+            Model.Notify("无法显示日志，请检查日志目录。", InfoBarSeverity.Error);
+        }
+        finally { readingLog = false; }
+    }
+
     private async void ResetSettings(object sender, RoutedEventArgs e)
     {
         var changes = new List<SettingChange>();
+        if (!Model.MinimizeToTray) changes.Add(new("最小化到托盘", "关", "开"));
+        if (Model.CloseToMinimize) changes.Add(new("关闭时最小化", "开", "关"));
         if (!Model.MinimizeOnPlay)
             changes.Add(new("启动后最小化", "关", "开"));
         if (Model.Theme != ElementTheme.Default)

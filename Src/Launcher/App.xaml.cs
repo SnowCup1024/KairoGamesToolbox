@@ -93,6 +93,7 @@ public partial class App : Application
             queue.TryEnqueue(() =>
             {
                 if (activation == null) return;
+                if (window is MainWindow main) { main.ShowToolbox(); return; }
                 if (window.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter
                     { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } presenter)
                     presenter.Restore();

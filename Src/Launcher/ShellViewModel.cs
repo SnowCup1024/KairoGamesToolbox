@@ -16,6 +16,7 @@ public sealed class ShellViewModel : ObservableObject
     private string backdrop;
     private bool rememberWindow;
     private bool minimizeOnPlay;
+    private bool minimizeToTray, closeToMinimize;
     private bool resetBoundsPending;
     private bool saveFailed;
 
@@ -27,6 +28,8 @@ public sealed class ShellViewModel : ObservableObject
         backdrop = saved.Backdrop;
         rememberWindow = saved.RememberWindow;
         minimizeOnPlay = saved.MinimizeOnPlay;
+        minimizeToTray = saved.MinimizeToTray;
+        closeToMinimize = saved.CloseToMinimize;
         Bounds = rememberWindow ? saved.Bounds : null;
     }
 
@@ -59,6 +62,18 @@ public sealed class ShellViewModel : ObservableObject
         set { if (SetProperty(ref minimizeOnPlay, value)) Save(); }
     }
 
+    public bool MinimizeToTray
+    {
+        get => minimizeToTray;
+        set { if (SetProperty(ref minimizeToTray, value)) Save(); }
+    }
+
+    public bool CloseToMinimize
+    {
+        get => closeToMinimize;
+        set { if (SetProperty(ref closeToMinimize, value)) Save(); }
+    }
+
     public WindowBounds? Bounds
     {
         get => resetBoundsPending ? null : field;
@@ -79,8 +94,11 @@ public sealed class ShellViewModel : ObservableObject
         SetProperty(ref backdrop, "Recommended", nameof(Backdrop));
         SetProperty(ref rememberWindow, true, nameof(RememberWindow));
         SetProperty(ref minimizeOnPlay, true, nameof(MinimizeOnPlay));
+        SetProperty(ref minimizeToTray, true, nameof(MinimizeToTray));
+        SetProperty(ref closeToMinimize, false, nameof(CloseToMinimize));
         Save();
     }
 
-    public void Save() => SaveFailed = !store.Save(new(Theme.ToString(), RememberWindow, RememberWindow ? Bounds : null, Backdrop, MinimizeOnPlay));
+    public void Save() => SaveFailed = !store.Save(new(Theme.ToString(), RememberWindow, RememberWindow ? Bounds : null,
+        Backdrop, MinimizeOnPlay, MinimizeToTray, CloseToMinimize));
 }

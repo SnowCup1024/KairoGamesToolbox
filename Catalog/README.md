@@ -9,7 +9,7 @@
 | 任务 | GitHub Actions | 本地命令（仓库根目录） |
 | --- | --- | --- |
 | 从 Steam 采集并应用人工修正 | 每天北京时间 04:17 调度，或在 `main` 选择 Run workflow | `python Catalog/update.py` |
-| 仅应用人工修正 | 向 `main` 推送对 `Catalog/overrides.json` 的修改 | `python Catalog/update.py --apply-overrides` |
+| 仅应用人工修正 | 向 `main` 推送对 `Catalog/overrides.json` 或 `Catalog/logo-paths.json` 的修改 | `python Catalog/update.py --apply-overrides` |
 
 本地需要 Python 3.10 或更高版本，仅使用标准库。[工作流](../.github/workflows/steam-catalog.yml) 只在 `main` 上执行，用 GitHub 自带令牌写回变更的 `Catalog/games.json`。仓库规则须允许该工作流推送 `main`。
 
@@ -27,6 +27,10 @@
 - 撤销时删除对应语言，最后一项移除后删掉该 AppID，空规则文件保留 `{}`。
 - 仅应用人工修正时需要已有的 `games.json`。生成器从 `steam_names` 还原已保存的原名，再应用现有规则。此操作不访问 Steam，不改变采集状态或确认时间。只有游戏内容变化才更新 `updated_at`。
 
+## 徽标路径
+
+Steam 的横幅与徽标可能使用不同的资源子目录。商店详情未给出徽标路径时，按 AppID 在 [logo-paths.json](logo-paths.json) 中维护已核实的相对路径。取 Steam 应用元数据 `common.library_assets_full.library_logo` 中的 `image2x` 或 `image`，优先简中，其次英文。在 Steam CDN 确认返回 PNG 后录入。采集时发现横幅带独立子目录且没有徽标记录，会输出核对提醒。
+
 ## JSON 格式 1
 
 `games` 按数字 AppID 排序。名称默认来自 Steam 商店，按上述规则修正。游戏数据的语言与工具箱界面语言无关。
@@ -36,6 +40,7 @@
 - `release.coming_soon` 区分计划与已发行。仅公开完整日期时提供 `timestamp`，采用 Steam 的 `steam_release_date` 原始 Unix 秒数，客户端按当地时区转换。计划日期可能调整，不承诺精确解锁时刻。若只公布季度、年份或待定，则时间戳为 null，保留展示类型 `display` 和可选文本 `message`。不得把占位时间显示成确定日期。
 - `cover_url` 仅保存 Steam CDN 的 HTTPS 高清竖版封面地址。复用简体中文和英文详情请求，优先取简体中文的 `library_capsule_2x`，缺失或路径无效时用英文同规格资源。保留 Steam 的资源目录及版本参数。两者都不可用时记录警告，沿用同一 AppID 上次有效的地址，没有则为 null。
 - `hero_url` 保存 Steam 库横幅的 HTTPS 地址。先查简体中文，再查英文，每种语言优先选 `library_hero_2x`，缺失时选 `library_hero`。保留资源子目录和版本参数。获取失败时沿用同一游戏上次的有效横幅地址。
+- 可选的 `logo_url` 是独立的 Steam CDN 徽标地址，由生成器按 AppID 与已核实的相对路径合成。
 - 仓库禁止存储游戏封面、横幅、徽标图片或其编码数据。采集器和工作流只处理元数据，不下载图片。目录不收录发行商、开发商、标签、价格或评价。
 
 ## 同步与异常

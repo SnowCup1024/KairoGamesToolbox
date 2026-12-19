@@ -5,7 +5,7 @@
     "confirmed_at": "2026-12-16T16:05:40+00:00",
     "failed_since": null
   },
-  "updated_at": "2026-12-19T05:12:14+00:00",
+  "updated_at": "2026-12-19T05:33:36+00:00",
   "games": [
     {
       "appid": 1823710,
@@ -1599,7 +1599,8 @@
         7,
         10
       ],
-      "additional_languages": []
+      "additional_languages": [],
+      "logo_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3334710/5a1c5e56d15cdb84586eb4c17462a4e21916ccaa/logo_2x.png"
     },
     {
       "appid": 3601190,
@@ -1624,7 +1625,8 @@
         7,
         10
       ],
-      "additional_languages": []
+      "additional_languages": [],
+      "logo_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3601190/6ff707a6c7b898ce2147e70c77aaedc0f2460bd9/logo_2x.png"
     },
     {
       "appid": 3905010,
@@ -1656,7 +1658,8 @@
         22,
         27
       ],
-      "additional_languages": []
+      "additional_languages": [],
+      "logo_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3905010/02052fde05fd46e5bdb06c82127013c9fc557dc6/logo_schinese_2x.png"
     },
     {
       "appid": 3936590,
@@ -1681,7 +1684,8 @@
         7,
         10
       ],
-      "additional_languages": []
+      "additional_languages": [],
+      "logo_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3936590/dcc9a4d4d6b7aa952240be034f8608a06d0f0a95/logo_2x.png"
     },
     {
       "appid": 4201590,
@@ -1705,7 +1709,8 @@
         7,
         10
       ],
-      "additional_languages": []
+      "additional_languages": [],
+      "logo_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4201590/44d87cf582f006563978aa328b9b7490e1aef30c/logo_schinese_2x.png"
     },
     {
       "appid": 4212210,
@@ -1730,7 +1735,8 @@
         7,
         10
       ],
-      "additional_languages": []
+      "additional_languages": [],
+      "logo_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4212210/d70614a2198a47a273913e0f377aa5bef88e55c9/logo_2x.png"
     },
     {
       "appid": 4424950,
@@ -1755,7 +1761,8 @@
         7,
         10
       ],
-      "additional_languages": []
+      "additional_languages": [],
+      "logo_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4424950/446f7c3973884b435cc48ab147f973a63c3dae2b/logo_2x.png"
     },
     {
       "appid": 5282060,
@@ -1780,7 +1787,8 @@
         7,
         10
       ],
-      "additional_languages": []
+      "additional_languages": [],
+      "logo_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5282060/6729f8c906184b2f69a5715fc490cdc8bdd58f45/logo_2x.png"
     }
   ]
 }

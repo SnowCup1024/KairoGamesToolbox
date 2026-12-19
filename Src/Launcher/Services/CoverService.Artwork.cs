@@ -1,3 +1,4 @@
+using KairosoftGameToolbox.Core;
 using KairosoftGameToolbox.Core.Games;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System.Runtime.InteropServices.WindowsRuntime;
@@ -12,43 +13,47 @@ public sealed partial class CoverService
     public sealed record Artwork(BitmapSource Image, BitmapSource? Background = null);
     private readonly Dictionary<string, Task<Artwork?>> artwork = [];
 
-    private static string ArtworkFile(uint appid, Uri hero, bool logo)
+    private static string ArtworkFile(uint appid, Uri asset, bool logo)
     {
-        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hero.AbsoluteUri)));
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(asset.AbsoluteUri)));
         return Path.Combine(Folder, logo ? $"logo-{appid}.{key}.png" : $"hero-{appid}.{key}.jpg");
     }
 
     // 只保留最近浏览的少量解码结果。后台批量下载不进入此缓存。
     private readonly List<(string File, Artwork Value)> recent = [];
 
-    private static Uri? HeroUri(Game game) =>
-        Uri.TryCreate(game.HeroUrl, UriKind.Absolute, out var hero) &&
-        hero.Scheme == "https" && hero.IsDefaultPort && hero.Host == "shared.akamai.steamstatic.com" &&
-        hero.AbsolutePath.StartsWith($"/store_item_assets/steam/apps/{game.Appid}/", StringComparison.Ordinal)
-            ? hero : null;
+    private static Uri? AssetUri(Game game, bool logo) =>
+        Uri.TryCreate(logo ? game.LogoUrl ?? game.HeroUrl : game.HeroUrl, UriKind.Absolute, out var asset) &&
+        asset.Scheme == "https" && asset.IsDefaultPort && asset.Host == "shared.akamai.steamstatic.com" &&
+        asset.AbsolutePath.StartsWith($"/store_item_assets/steam/apps/{game.Appid}/", StringComparison.Ordinal)
+            ? asset : null;
+
+    private bool IsCurrent(uint appid, Uri uri, bool logo) =>
+        current.TryGetValue(appid, out var game) && AssetUri(game, logo) == uri;
 
     public void WarmDetails(Game game)
     {
-        if (HeroUri(game) is not { } hero) return;
         // 悬停只预读磁盘，不抢占网络。
-        if (File.Exists(ArtworkFile(game.Appid, hero, false))) _ = GetArtworkAsync(game, false);
-        if (File.Exists(ArtworkFile(game.Appid, hero, true))) _ = GetArtworkAsync(game, true);
+        if (AssetUri(game, false) is { } banner && File.Exists(ArtworkFile(game.Appid, banner, false)))
+            _ = GetArtworkAsync(game, false);
+        if (AssetUri(game, true) is { } mark && File.Exists(ArtworkFile(game.Appid, mark, true)))
+            _ = GetArtworkAsync(game, true);
     }
 
     private async Task<bool> CacheArtworkAsync(Game game, bool logo)
     {
-        if (HeroUri(game) is not { } hero) return false;
-        var file = ArtworkFile(game.Appid, hero, logo);
+        if (AssetUri(game, logo) is not { } asset) return false;
+        var file = ArtworkFile(game.Appid, asset, logo);
         if (File.Exists(file)) return true;
 
         // 后台取得下载名额后才登记请求，排队中的图片可由详情页先发起。
         await slots.WaitAsync();
         try
         {
-            if (current.GetValueOrDefault(game.Appid)?.HeroUrl != game.HeroUrl) return false;
+            if (!IsCurrent(game.Appid, asset, logo)) return false;
             if (File.Exists(file)) return true;
             if (artwork.TryGetValue(file, out var pending)) await pending;
-            else await RequestAsync(game, hero, file, logo, cacheOnly: true);
+            else await RequestAsync(game, asset, file, logo, cacheOnly: true);
             return File.Exists(file);
         }
         finally { slots.Release(); }
@@ -56,8 +61,8 @@ public sealed partial class CoverService
 
     public async Task<Artwork?> GetArtworkAsync(Game game, bool logo)
     {
-        if (HeroUri(game) is not { } hero) return null;
-        var file = ArtworkFile(game.Appid, hero, logo);
+        if (AssetUri(game, logo) is not { } asset) return null;
+        var file = ArtworkFile(game.Appid, asset, logo);
         var index = recent.FindIndex(entry => entry.File == file);
         if (index >= 0)
         {
@@ -74,12 +79,12 @@ public sealed partial class CoverService
             if (!File.Exists(file)) return await PreviousAsync(game.Appid, logo, file);
             if (artwork.TryGetValue(file, out var reading) && reading != pending) return await reading;
         }
-        return await RequestAsync(game, hero, file, logo, cacheOnly: false);
+        return await RequestAsync(game, asset, file, logo, cacheOnly: false);
     }
 
-    private async Task<Artwork?> RequestAsync(Game game, Uri hero, string file, bool logo, bool cacheOnly)
+    private async Task<Artwork?> RequestAsync(Game game, Uri asset, string file, bool logo, bool cacheOnly)
     {
-        var task = artwork[file] = LoadArtworkAsync(hero, game.Appid, file, logo, cacheOnly);
+        var task = artwork[file] = LoadArtworkAsync(asset, game.Appid, file, logo, cacheOnly);
         try
         {
             var result = await task;
@@ -106,7 +111,27 @@ public sealed partial class CoverService
         return null;
     }
 
-    private async Task<Artwork?> LoadArtworkAsync(Uri hero, uint appid, string file, bool logo, bool cacheOnly)
+    private static async Task<byte[]> DownloadLogoAsync(uint appid, Uri asset)
+    {
+        // 新版资源的徽标和横幅各有独立目录，旧式资源使用 AppID 根目录。
+        var root = new Uri(asset, $"/store_item_assets/steam/apps/{appid}/");
+        var candidates = new List<Uri>();
+        if (asset.AbsolutePath.EndsWith(".png", StringComparison.Ordinal))
+        {
+            candidates.Add(asset);
+            if (asset.AbsolutePath.EndsWith("_2x.png", StringComparison.Ordinal))
+                candidates.Add(new Uri(asset, asset.AbsolutePath.Replace("_2x.png", ".png") + asset.Query));
+        }
+        candidates.Add(new Uri(root, "logo_2x.png" + asset.Query));
+        candidates.Add(new Uri(root, "logo.png" + asset.Query));
+        for (int i = 0; ; i++)
+        {
+            try { return await Client.GetByteArrayAsync(candidates[i]); }
+            catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound && i + 1 < candidates.Count) { }
+        }
+    }
+
+    private async Task<Artwork?> LoadArtworkAsync(Uri asset, uint appid, string file, bool logo, bool cacheOnly)
     {
         try
         {
@@ -115,17 +140,7 @@ public sealed partial class CoverService
                 try { return await DecodeArtworkAsync(await File.ReadAllBytesAsync(file), logo); }
                 catch (Exception) { /* 损坏时重新下载。 */ }
             }
-            byte[] bytes;
-            if (logo)
-            {
-                var root = new Uri(hero, $"/store_item_assets/steam/apps/{appid}/");
-                try { bytes = await Client.GetByteArrayAsync(new Uri(root, "logo_2x.png" + hero.Query)); }
-                catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
-                {
-                    bytes = await Client.GetByteArrayAsync(new Uri(root, "logo.png" + hero.Query));
-                }
-            }
-            else bytes = await Client.GetByteArrayAsync(hero);
+            var bytes = logo ? await DownloadLogoAsync(appid, asset) : await Client.GetByteArrayAsync(asset);
             // 预下载只解码缩略图验证文件，避免为整个目录创建全分辨率位图。
             Artwork? result = null;
             if (cacheOnly)
@@ -145,7 +160,7 @@ public sealed partial class CoverService
                 try
                 {
                     await File.WriteAllBytesAsync(temp, bytes);
-                    if (current.GetValueOrDefault(appid)?.HeroUrl != hero.OriginalString) return null;
+                    if (!IsCurrent(appid, asset, logo)) return null;
                     File.Move(temp, file, true);
                 }
                 finally { File.Delete(temp); }
@@ -155,8 +170,11 @@ public sealed partial class CoverService
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             return result;
         }
-        catch (Exception)
+        catch (Exception error)
         {
+            var kind = logo ? "徽标" : "横幅";
+            var reason = error is HttpRequestException { StatusCode: { } code } ? $"HTTP {(int)code}" : error.GetType().Name;
+            BetaLog.Write($"{kind}加载失败 AppID {appid} · {reason}");
             return cacheOnly ? null : await PreviousAsync(appid, logo, file);
         }
     }

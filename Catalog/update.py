@@ -156,11 +156,22 @@ def refresh(previous):
 
 
 def apply_overrides(games, overrides):
+    logos = json.loads(OUTPUT.with_name("logo-paths.json").read_text(encoding="utf-8"))
+    for appid, path in logos.items():
+        if not re.fullmatch(r"[1-9][0-9]*", appid) or not re.fullmatch(
+                r"[a-f0-9]{40}/logo(?:_schinese)?(?:_2x)?\.png", path):
+            raise ValueError(f"Invalid Steam logo path for {appid}")
     # Restore the latest Steam values before projecting the current manual rules.
     result = []
     unmatched = set(overrides)
     for game in games:
         item = game.copy()
+        appid = str(game["appid"])
+        item.pop("logo_url", None)
+        if appid in logos:
+            item["logo_url"] = f"{COVER_ROOT}{appid}/{logos[appid]}"
+        elif re.search(r"/[a-f0-9]{40}/", game.get("hero_url") or ""):
+            print(f"::warning::Check library_logo path for AppID {appid}")
         originals = game["names"] | item.pop("steam_names", {})
         source = {lang: originals[lang] for lang in LANGUAGES}
         manual = overrides.get(str(game["appid"]), {})

@@ -9,6 +9,7 @@ public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseI
     string? CoverUrl, [property: JsonPropertyName("description_zh_cn")] string? Description)
 {
     public string? HeroUrl { get; init; }
+    public string? LogoUrl { get; init; }
 
     [JsonPropertyName("steam_names")]
     public Dictionary<string, string>? SteamNames { get; init; }

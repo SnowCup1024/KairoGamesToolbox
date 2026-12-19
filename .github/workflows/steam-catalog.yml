@@ -3,7 +3,7 @@ name: Steam catalog
 on:
   push:
     branches: [main]
-    paths: [Catalog/overrides.json]
+    paths: [Catalog/overrides.json, Catalog/logo-paths.json]
   schedule:
     - cron: '17 20 * * *'
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
         with:
           sparse-checkout: Catalog
 
-      - name: Apply manual names without contacting Steam
+      - name: Apply catalog overrides without contacting Steam
         if: github.event_name == 'push'
         run: python3 Catalog/update.py --apply-overrides
 

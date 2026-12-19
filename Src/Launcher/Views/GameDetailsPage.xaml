@@ -4,36 +4,37 @@
     KeyDown="HandleKey">
     <ScrollViewer HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch">
         <StackPanel SizeChanged="FitContent">
-            <Grid x:Name="Banner" Height="260" Background="#FF26364A">
-                <Grid.Clip><RectangleGeometry x:Name="BannerClip"/></Grid.Clip>
-                <Image x:Name="Blur" Stretch="Fill"/>
-                <Canvas><Image x:Name="Hero" Stretch="UniformToFill"/></Canvas>
-                <Border>
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Offset="0" Color="#3009121F"/>
-                            <GradientStop Offset="0.26" Color="#0009121F"/>
-                            <GradientStop Offset="0.65" Color="#0009121F"/>
-                            <GradientStop Offset="1" Color="#5209121F"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                </Border>
-                <Grid x:Name="Brand" HorizontalAlignment="Left" VerticalAlignment="Bottom">
-                    <Image x:Name="Logo" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
-                    <Border x:Name="Fallback" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="#B0192332" CornerRadius="8" Padding="14,8">
-                        <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="22"
-                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+            <Grid>
+                <Grid x:Name="Banner" Visibility="Collapsed" Height="260" Background="#FF26364A">
+                    <Grid.Clip><RectangleGeometry x:Name="BannerClip"/></Grid.Clip>
+                    <Image x:Name="Blur" Stretch="Fill"/>
+                    <Canvas><Image x:Name="Hero" Stretch="UniformToFill"/></Canvas>
+                    <Border>
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#3009121F"/>
+                                <GradientStop Offset="0.26" Color="#0009121F"/>
+                                <GradientStop Offset="0.65" Color="#0009121F"/>
+                                <GradientStop Offset="1" Color="#5209121F"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
                     </Border>
+                    <Image x:Name="Logo" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+                    <Border Height="1" VerticalAlignment="Bottom" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
                 </Grid>
-                <Button x:Name="Back" Height="36" Margin="16" Padding="12,0" CornerRadius="9"
-                        VerticalAlignment="Top" Click="GoBack" RequestedTheme="Dark" Background="#C0192332">
+                <Button x:Name="Back" Height="36" Margin="16,16,16,0" Padding="12,0" CornerRadius="9"
+                        VerticalAlignment="Top" HorizontalAlignment="Left" Click="GoBack"
+                        RequestedTheme="Dark" Background="#D0192332" Foreground="White">
+                    <Button.Resources>
+                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#EB304158"/>
+                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#F0151F2F"/>
+                    </Button.Resources>
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <FontIcon Glyph="&#xE72B;" FontSize="14"/>
                         <TextBlock Text="游戏库"/>
                     </StackPanel>
                 </Button>
             </Grid>
-            <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
             <StackPanel MaxWidth="1088" Padding="32,24" Spacing="22">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="24">
                     <StackPanel Spacing="6">

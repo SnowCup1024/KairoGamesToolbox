@@ -1,4 +1,3 @@
-using KairosoftGameToolbox.Core.Games;
 using KairosoftGameToolbox.Services;
 using KairosoftGameToolbox.ViewModels;
 using Microsoft.UI.Xaml;
@@ -13,7 +12,7 @@ public sealed partial class LibraryPage : UserControl
     private readonly LibraryViewModel model;
     private readonly CoverService covers;
     private LibraryTile[]? rendered;
-    private ContentDialog? details;
+    private GameDetailsPage? details;
 
     public LibraryPage(LibraryViewModel model, CoverService covers)
     {
@@ -32,13 +31,6 @@ public sealed partial class LibraryPage : UserControl
         Refresh.Click += async (_, _) => await model.RefreshAsync(default);
         model.PropertyChanged += (_, _) => Render();
         model.CatalogLoaded += covers.UpdateCatalog;
-        model.Steam.Updated += () =>
-        {
-            if (details?.Content is not FrameworkElement { DataContext: Game game } content) return;
-            var tile = rendered?.FirstOrDefault(t => t.Game.Appid == game.Appid);
-            if (tile == null) details.Hide();
-            else ShowStats(content, tile);
-        };
         covers.Cleared += () =>
         {
             rendered = null;
@@ -58,6 +50,13 @@ public sealed partial class LibraryPage : UserControl
         if (!ReferenceEquals(rendered, model.Visible))
         {
             rendered = model.Visible;
+            if (details?.DataContext is LibraryTile selected)
+            {
+                var updated = rendered.FirstOrDefault(t => t.Game.Appid == selected.Game.Appid);
+                if (updated == null) ReturnToLibrary();
+                else if (updated != selected) details.Display(updated);
+            }
+
             void Section(string label, StackPanel group, ItemsRepeater repeater)
             {
                 var rows = rendered.Where(t => t.Section == label).ToArray();
@@ -181,42 +180,30 @@ public sealed partial class LibraryPage : UserControl
 
     private async void LoadCover(Image image)
     {
-        var source = image.DataContext;
-        var game = (source as LibraryTile)?.Game ?? source as Game;
-        if (game == null) return;
-        var tone = source is LibraryTile tile ? tile.Tone : CoverTone.Original;
-        var key = (game.CoverUrl, tone);
-        var request = covers.GetAsync(game, tone);
+        if (image.DataContext is not LibraryTile tile) return;
+        var key = (tile.Game.CoverUrl, tile.Tone);
+        var request = covers.GetAsync(tile.Game, tile.Tone);
         if (!request.IsCompleted && !Equals(image.Tag, key)) image.Source = null;
         var cover = await request;
-        if (!ReferenceEquals(image.DataContext, source)) return;
+        if (!ReferenceEquals(image.DataContext, tile)) return;
         image.Tag = key;
         if (!ReferenceEquals(image.Source, cover)) image.Source = cover;
     }
 
-    private static void ShowStats(FrameworkElement content, LibraryTile tile)
+    private void ShowDetails(object sender, RoutedEventArgs args)
     {
-        var stats = (Grid)content.FindName("Stats");
-        stats.DataContext = tile;
-        stats.Visibility = tile.ShowPlaytime ? Visibility.Visible : Visibility.Collapsed;
+        if (sender is not Button { DataContext: LibraryTile tile } || details != null) return;
+        details = new GameDetailsPage(covers, ReturnToLibrary);
+        details.Display(tile);
+        LibraryGrid.Visibility = Visibility.Collapsed;
+        DetailsHost.Children.Add(details);
     }
 
-    private async void ShowDetails(object sender, RoutedEventArgs args)
+    public void ReturnToLibrary()
     {
-        if (sender is not Button { DataContext: LibraryTile tile }) return;
-        var game = tile.Game;
-        var content = (FrameworkElement)((DataTemplate)Resources["GameDetails"]).LoadContent();
-        content.DataContext = game;
-        ShowStats(content, tile);
-        ((HyperlinkButton)content.FindName("Store")).NavigateUri =
-            new Uri($"https://store.steampowered.com/app/{game.Appid}/");
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = game.Title,
-            CloseButtonText = "关闭", Content = content
-        };
-        details = dialog;
-        try { await dialog.ShowAsync(); }
-        finally { details = null; }
+        if (details == null) return;
+        DetailsHost.Children.Clear();
+        details = null;
+        LibraryGrid.Visibility = Visibility.Visible;
     }
 }

@@ -8,9 +8,9 @@
                     <FontIcon Glyph="&#xE7FC;" FontSize="16"/>
                     <Image x:Name="Cover" Stretch="UniformToFill"/>
                 </Grid>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                    <TextBlock x:Name="NameLabel" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="PathLabel" TextWrapping="Wrap" FontSize="12"
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                    <TextBlock x:Name="NameLabel" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="PathLabel" TextWrapping="Wrap" FontSize="13"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </StackPanel>
             </Grid>
@@ -18,7 +18,7 @@
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,16,*">
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,16,0">
-            <TextBlock Text="游戏目录" FontWeight="Bold" FontSize="17" VerticalAlignment="Center"/>
+            <TextBlock Text="游戏目录" FontWeight="Normal" FontSize="17" VerticalAlignment="Center"/>
             <Button x:Name="Rescan" Grid.Column="1" Width="112" Height="36" CornerRadius="9" Padding="0"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="Rescan_Click">
                 <Grid ColumnDefinitions="16,Auto" ColumnSpacing="8">

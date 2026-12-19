@@ -58,6 +58,7 @@ public sealed partial class MainWindow : Window
         }
         Nav.ItemInvoked += (_, args) =>
         {
+            if (ReferenceEquals(args.InvokedItemContainer, LibraryItem)) libraryPage.ReturnToLibrary();
             if (!ReferenceEquals(args.InvokedItemContainer, PaneToggle)) return;
             // 紧凑模式会在菜单调用结束时自动关闭侧栏，等它处理完再应用用户选择。
             var open = !Nav.IsPaneOpen;

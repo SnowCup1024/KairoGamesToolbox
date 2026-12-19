@@ -46,6 +46,7 @@ public sealed partial class GameDetailsPage : UserControl
         };
         Unloaded += (_, _) =>
         {
+            artwork?.Cancel();
             model.Runtime.Changed -= UpdateAction;
             model.Clock.Updated -= RefreshTime;
         };
@@ -64,7 +65,15 @@ public sealed partial class GameDetailsPage : UserControl
             Stats.Display(model.Sources(tile), tile.Section == "已安装");
     }
 
-    public async void Display(LibraryTile tile)
+    private CancellationTokenSource? artwork;
+
+    internal void SuspendImages()
+    {
+        artwork?.Cancel();
+        Hero.Source = Blur.Source = Logo.Source = null;
+    }
+
+    public async void Display(LibraryTile tile, bool reload = false)
     {
         var game = tile.Game;
         var previous = (DataContext as LibraryTile)?.Game;
@@ -73,14 +82,21 @@ public sealed partial class GameDetailsPage : UserControl
         Description.Visibility = Show(!string.IsNullOrWhiteSpace(game.Description));
         Stats.Display(model.Sources(tile), tile.Section == "已安装");
         UpdateSources(tile);
-        if (previous != null && previous.HeroUrl == game.HeroUrl && previous.LogoUrl == game.LogoUrl) return;
+        if (covers.Suspended) return;
+        if (!reload && previous != null && previous.HeroUrl == game.HeroUrl && previous.LogoUrl == game.LogoUrl) return;
         if (previous?.HeroUrl != game.HeroUrl) Banner.Visibility = Visibility.Collapsed;
         Logo.Source = null;
-        await Task.WhenAll(LoadAsync(false), LoadAsync(true));
+        artwork?.Cancel();
+        using var request = new CancellationTokenSource();
+        artwork = request;
+        try { await Task.WhenAll(LoadAsync(false), LoadAsync(true)); }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        finally { if (artwork == request) artwork = null; }
 
         async Task LoadAsync(bool logo)
         {
-            var art = await covers.GetArtworkAsync(game, logo);
+            var art = await covers.GetArtworkAsync(game, logo, request.Token);
+            if (request.IsCancellationRequested || covers.Suspended) return;
             if (DataContext is not LibraryTile current || current.Game.HeroUrl != game.HeroUrl ||
                 current.Game.LogoUrl != game.LogoUrl) return;
             if (logo)

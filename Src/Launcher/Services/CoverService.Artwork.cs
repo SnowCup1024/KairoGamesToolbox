@@ -31,13 +31,48 @@ public sealed partial class CoverService
     private bool IsCurrent(uint appid, Uri uri, bool logo) =>
         current.TryGetValue(appid, out var game) && AssetUri(game, logo) == uri;
 
-    public void WarmDetails(Game game)
+    private readonly SemaphoreSlim warming = new(1);
+    private readonly SemaphoreSlim foreground = new(3);
+    private CancellationTokenSource? hover;
+    internal bool Suspended { get; private set; }
+
+    public void CancelWarmup() => hover?.Cancel();
+
+    public void Trim(bool deep)
     {
-        // 悬停只预读磁盘，不抢占网络。
-        if (AssetUri(game, false) is { } banner && File.Exists(ArtworkFile(game.Appid, banner, false)))
-            _ = GetArtworkAsync(game, false);
-        if (AssetUri(game, true) is { } mark && File.Exists(ArtworkFile(game.Appid, mark, true)))
-            _ = GetArtworkAsync(game, true);
+        CancelWarmup();
+        recent.Clear();
+        if (!deep) return;
+        Suspended = true;
+        thumbnails.Clear();
+        foreach (var key in images.Where(p => p.Value.IsCompleted).Select(p => p.Key).ToArray())
+            images.Remove(key);
+    }
+
+    public void Resume() => Suspended = false;
+
+    public async Task WarmDetailsAsync(Game game)
+    {
+        CancelWarmup();
+        using var request = new CancellationTokenSource();
+        hover = request;
+        try
+        {
+            await Task.Delay(120, request.Token);
+            await warming.WaitAsync(request.Token);
+            try
+            {
+                foreach (var logo in new[] { false, true })
+                {
+                    if (request.IsCancellationRequested || Suspended) return;
+                    if (AssetUri(game, logo) is { } uri && File.Exists(ArtworkFile(game.Appid, uri, logo)))
+                        await GetArtworkAsync(game, logo, request.Token);
+                }
+            }
+            finally { warming.Release(); }
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        finally { if (hover == request) hover = null; }
     }
 
     private async Task<bool> CacheArtworkAsync(Game game, bool logo)
@@ -90,7 +125,7 @@ public sealed partial class CoverService
         }
     }
 
-    public async Task<Artwork?> GetArtworkAsync(Game game, bool logo)
+    public async Task<Artwork?> GetArtworkAsync(Game game, bool logo, CancellationToken token = default)
     {
         if (AssetUri(game, logo) is not { } asset) return null;
         var file = ArtworkFile(game.Appid, asset, logo);
@@ -110,7 +145,16 @@ public sealed partial class CoverService
             if (!File.Exists(file)) return await PreviousAsync(game.Appid, logo, file);
             if (artwork.TryGetValue(file, out var reading) && reading != pending) return await reading;
         }
-        return await RequestAsync(game, asset, file, logo, cacheOnly: false);
+        await foreground.WaitAsync(token);
+        try
+        {
+            if (Suspended || token.IsCancellationRequested) return null;
+            if (artwork.TryGetValue(file, out var shared) && await shared is { } loaded) return loaded;
+            token.ThrowIfCancellationRequested();
+            if (recent.FindLast(entry => entry.File == file).Value is { } cached) return cached;
+            return await RequestAsync(game, asset, file, logo, cacheOnly: false);
+        }
+        finally { foreground.Release(); }
     }
 
     private async Task<Artwork?> RequestAsync(Game game, Uri asset, string file, bool logo, bool cacheOnly)
@@ -119,7 +163,7 @@ public sealed partial class CoverService
         try
         {
             var result = await task;
-            if (result != null && !cacheOnly && File.Exists(file))
+            if (result != null && !Suspended && !cacheOnly && File.Exists(file))
             {
                 if (recent.Count >= 6) recent.RemoveAt(0);
                 recent.Add((file, result));

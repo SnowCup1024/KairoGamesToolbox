@@ -34,7 +34,7 @@ public sealed partial class LocalGamesPage : UserControl
         {
             if (ReferenceEquals(catalog, games)) return;
             catalog = games;
-            RefreshOrder();
+            if (ready) Render();
         };
         library.PropertyChanged += (_, args) =>
         {
@@ -451,13 +451,40 @@ public sealed partial class LocalGamesPage : UserControl
         return row;
     }
 
+    private bool visible;
+    private bool needsRender;
+    private LocalInstall[] displayed = [];
+
+    internal void SetVisible(bool show, bool release = false)
+    {
+        visible = show;
+        if (release)
+        {
+            Folders.Children.Clear();
+            needsRender = true;
+        }
+        if (visible && needsRender) Render();
+    }
+
     private void RefreshOrder()
     {
-        if (Folders.Children.Count > 0 && !lifetime.IsCancellationRequested) Render();
+        if (lifetime.IsCancellationRequested || roots.Any(r => !scans.ContainsKey(r.Path))) return;
+        if (!visible) { needsRender = true; return; }
+        var order = library.LocalOrder();
+        if (!displayed.SequenceEqual(roots.SelectMany(r => Ordered(r, order)))) Render();
     }
+
+    private IEnumerable<LocalInstall> Ordered(LocalRoot root, Dictionary<uint, int> order) =>
+        scans[root.Path].Found.Intersect(root.Games)
+            .OrderBy(game => order.GetValueOrDefault(game.AppId, int.MaxValue))
+            .ThenBy(game => game.Directory, StringComparer.OrdinalIgnoreCase);
 
     private void Render()
     {
+        if (roots.Any(r => !scans.ContainsKey(r.Path))) return;
+        library.SetLocalGames(roots.SelectMany(r => scans[r.Path].Found.Intersect(r.Games)));
+        needsRender = !visible || covers.Suspended;
+        if (needsRender) return;
         collapsed.IntersectWith(roots.Select(root => root.Path));
         var order = library.LocalOrder();
         Folders.Children.Clear();
@@ -465,9 +492,7 @@ public sealed partial class LocalGamesPage : UserControl
         foreach (var root in roots)
         {
             var scan = scans[root.Path];
-            var active = scan.Found.Intersect(root.Games)
-                .OrderBy(game => order.GetValueOrDefault(game.AppId, int.MaxValue))
-                .ThenBy(game => game.Directory, StringComparer.OrdinalIgnoreCase).ToArray();
+            var active = Ordered(root, order).ToArray();
             installed.AddRange(active);
             var pending = scan.Found.Count(g => !root.IsBlocked(g) && !root.Games.Contains(g));
             var menu = new MenuFlyout();
@@ -534,6 +559,6 @@ public sealed partial class LocalGamesPage : UserControl
             if (!collapsed.Contains(root.Path)) section.ExpandInitially();
             Folders.Children.Add(section);
         }
-        library.SetLocalGames(installed);
+        displayed = installed.ToArray();
     }
 }

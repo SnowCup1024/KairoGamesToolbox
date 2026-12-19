@@ -181,27 +181,61 @@ public sealed partial class LibraryPage : UserControl
         row.Visibility = tile.SteamOwned || tile.Local || tile.Game.Release.ComingSoon ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void CoverLoaded(object sender, RoutedEventArgs args) => LoadCover((Image)sender);
+    private readonly HashSet<Grid> surfaces = [];
+
+    private void CoverLoaded(object sender, RoutedEventArgs args)
+    {
+        var surface = (Grid)sender;
+        surfaces.Add(surface);
+        LoadCover(surface);
+    }
+
+    private void CoverUnloaded(object sender, RoutedEventArgs args)
+    {
+        var surface = (Grid)sender;
+        surfaces.Remove(surface);
+        ClearCover(surface);
+    }
+
+    private static void ClearCover(Grid surface)
+    {
+        foreach (Image layer in surface.Children) layer.Source = null;
+        surface.Tag = null;
+    }
+
+    internal void SuspendImages()
+    {
+        foreach (var surface in surfaces) ClearCover(surface);
+        details?.SuspendImages();
+    }
+
+    internal void ResumeImages()
+    {
+        foreach (var surface in surfaces) LoadCover(surface);
+        if (details?.DataContext is LibraryTile tile) details.Display(tile, true);
+    }
 
     private void CoverChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
-        var image = (Image)sender;
-        if (image.IsLoaded) LoadCover(image);
+        if (sender.IsLoaded) LoadCover((Grid)sender);
     }
 
-    private async void LoadCover(Image image)
+    private async void LoadCover(Grid surface)
     {
-        if (image.DataContext is not LibraryTile tile) return;
+        if (covers.Suspended || surface.DataContext is not LibraryTile tile) return;
         var key = (tile.Game.CoverUrl, tile.Tone);
+        if (!Equals(surface.Tag, key)) ClearCover(surface);
         var request = covers.GetAsync(tile.Game, tile.Tone);
         var cached = request.IsCompleted;
-        if (!cached && !Equals(image.Tag, key)) image.Source = null;
         var cover = await request;
-        if (!ReferenceEquals(image.DataContext, tile)) return;
-        image.Tag = key;
-        if (ReferenceEquals(image.Source, cover)) return;
-        image.Source = cover;
-        if (cover != null && !cached) Motion.Enter(image, 0, 240, 0);
+        if (covers.Suspended || !surface.IsLoaded || !ReferenceEquals(surface.DataContext, tile)) return;
+        surface.Tag = key;
+        ((Image)surface.Children[0]).Source = cover;
+        if (cover != null && !cached) Motion.Enter(surface, 0, 240, 0);
+        if (tile.Tone != CoverTone.Muted) return;
+        var color = await covers.GetAsync(tile.Game);
+        if (!covers.Suspended && surface.IsLoaded && ReferenceEquals(surface.DataContext, tile))
+            ((Image)surface.Children[1]).Source = color;
     }
 
     private void TileLoaded(object sender, RoutedEventArgs args)
@@ -214,9 +248,7 @@ public sealed partial class LibraryPage : UserControl
     private async void PrepareDetails(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args)
     {
         if (sender is not Button { DataContext: LibraryTile tile } button) return;
-        await Task.Delay(120);
-        if (details == null && button.IsPointerOver && ReferenceEquals(button.DataContext, tile))
-            covers.WarmDetails(tile.Game);
+        if (details == null) await covers.WarmDetailsAsync(tile.Game);
     }
 
     private Source? QuickAction(LibraryTile tile)
@@ -240,6 +272,7 @@ public sealed partial class LibraryPage : UserControl
 
     private void SetQuick(Grid grid, bool visible)
     {
+        if (!visible) covers.CancelWarmup();
         var button = (Button)grid.Children[1];
         if (!visible || grid.DataContext is not LibraryTile tile)
         {
@@ -344,6 +377,7 @@ public sealed partial class LibraryPage : UserControl
     private void OpenDetails(object sender)
     {
         if (sender is not Button { DataContext: LibraryTile tile } button || details != null) return;
+        covers.CancelWarmup();
         var point = button.TransformToVisual(DetailsHost).TransformPoint(new(button.ActualWidth / 2, button.ActualHeight / 2));
         origin = new((float)point.X, (float)point.Y, 0);
         var page = new GameDetailsPage(covers, ReturnToLibrary, model, message => SyncWarning?.Invoke(message));

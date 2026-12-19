@@ -35,6 +35,8 @@ public sealed partial class CoverService
     {
         if (ReferenceEquals(activeBatch, games)) return;
         current.Clear();
+        var urls = games.Select(g => g.CoverUrl).ToHashSet();
+        foreach (var key in images.Keys.Where(k => !urls.Contains(k.Url)).ToArray()) images.Remove(key);
         thumbnails.Clear();
         foreach (var game in games) current[game.Appid] = game;
         activeBatch = games;
@@ -97,6 +99,7 @@ public sealed partial class CoverService
     // UI 线程共享加载任务和解码结果，避免滚动回收卡片时反复读盘。
     public async Task<ImageSource?> GetAsync(Game game, CoverTone tone = CoverTone.Original)
     {
+        if (tone == CoverTone.Muted) tone = CoverTone.Gray;
         if (!Uri.TryCreate(game.CoverUrl, UriKind.Absolute, out var uri)
             || uri.Scheme != "https" || !uri.IsDefaultPort || uri.Host != "shared.akamai.steamstatic.com"
             || !uri.AbsolutePath.StartsWith($"/store_item_assets/steam/apps/{game.Appid}/", StringComparison.Ordinal))
@@ -105,11 +108,6 @@ public sealed partial class CoverService
         if (images.TryGetValue(key, out var task)) return await task;
         // 同一 URL 的不同显示状态共用磁盘原图，等待正在写入的下载完成。
         var loading = images.FirstOrDefault(p => p.Key.Url == game.CoverUrl && !p.Value.IsCompleted).Value;
-        if (images.Count >= 72)
-        {
-            var oldest = images.FirstOrDefault(pair => pair.Value.IsCompleted).Key;
-            if (oldest.Url != null) images.Remove(oldest);
-        }
         task = images[key] = LoadAsync(game, uri, tone, loading);
         var result = await task;
         if (result == null && images.GetValueOrDefault(key) == task) images.Remove(key);
@@ -180,7 +178,7 @@ public sealed partial class CoverService
                 new BitmapTransform { ScaledWidth = width, ScaledHeight = height },
                 ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.ColorManageToSRgb);
             var buffer = pixels.DetachPixelData();
-            await Task.Run(() => AdjustColors(buffer, tone == CoverTone.Muted ? 0.25 : 0));
+            await Task.Run(() => Grayscale(buffer));
             var cover = new WriteableBitmap((int)width, (int)height);
             using (var target = cover.PixelBuffer.AsStream()) target.Write(buffer);
             cover.Invalidate();
@@ -191,13 +189,13 @@ public sealed partial class CoverService
         return image;
     }
 
-    private static void AdjustColors(byte[] bgra, double saturation)
+    private static void Grayscale(byte[] bgra)
     {
         for (int i = 0; i < bgra.Length; i += 4)
         {
             var luminance = Math.Round(0.0722 * bgra[i] + 0.7152 * bgra[i + 1] + 0.2126 * bgra[i + 2]);
             for (int channel = i; channel < i + 3; channel++)
-                bgra[channel] = (byte)Math.Round(luminance + saturation * (bgra[channel] - luminance));
+                bgra[channel] = (byte)luminance;
         }
     }
 }

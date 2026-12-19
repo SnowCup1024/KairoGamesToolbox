@@ -19,6 +19,9 @@ public sealed partial class MainWindow : Window
     private Services.TrayIcon? tray;
     private bool exiting;
     private bool hidden;
+    private long hiddenAt;
+    private bool trimmed;
+    private Action? resumeImages;
     private bool wasMaximized;
 
     internal void ShowToolbox()
@@ -26,6 +29,7 @@ public sealed partial class MainWindow : Window
         if (exiting) return;
         if (hidden) AppWindow.Show();
         hidden = false;
+        resumeImages?.Invoke();
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p)
         {
             if (wasMaximized) p.Maximize();
@@ -119,6 +123,7 @@ public sealed partial class MainWindow : Window
                 restoreAfterPlay = null;
                 if (hidden) AppWindow.Show();
                 hidden = false;
+                resumeImages?.Invoke();
                 if (!Model.CloseToMinimize) tray?.Hide();
                 if (previous == OverlappedPresenterState.Maximized) presenter.Maximize();
                 else presenter.Restore();
@@ -126,7 +131,15 @@ public sealed partial class MainWindow : Window
         };
         covers.DownloadWarning += Warn;
         Library.Content = libraryPage;
-        LocalHost.Content = new Views.LocalGamesPage(this, library, covers);
+        var localPage = new Views.LocalGamesPage(this, library, covers);
+        LocalHost.Content = localPage;
+        resumeImages = () =>
+        {
+            if (!covers.Suspended) return;
+            covers.Resume();
+            libraryPage.ResumeImages();
+            localPage.SetVisible(LocalHost.Visibility == Visibility.Visible);
+        };
         var openedAt = Environment.TickCount64;
         var monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         monitor.Tick += async (_, _) =>
@@ -138,6 +151,21 @@ public sealed partial class MainWindow : Window
                 Model.Save();
                 Close();
                 return;
+            }
+            if (hidden && !exiting)
+            {
+                var elapsed = Environment.TickCount64 - hiddenAt;
+                if (!trimmed && elapsed >= 60000)
+                {
+                    covers.Trim(false);
+                    trimmed = true;
+                }
+                if (!covers.Suspended && elapsed >= 300000)
+                {
+                    covers.Trim(true);
+                    libraryPage.SuspendImages();
+                    localPage.SetVisible(false, release: true);
+                }
             }
             await library.PollSteamAsync();
         };
@@ -218,6 +246,7 @@ public sealed partial class MainWindow : Window
             Library.Visibility = showLibrary ? Visibility.Visible : Visibility.Collapsed;
             if (showLibrary) libraryPage.Render();
             LocalHost.Visibility = showLocal ? Visibility.Visible : Visibility.Collapsed;
+            localPage.SetVisible(showLocal);
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
             SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
             var index = showLibrary ? 0 : showLocal ? 1 : showAbout ? 2 : 3;
@@ -263,6 +292,8 @@ public sealed partial class MainWindow : Window
                 AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized }) return;
             if (!tray.Show()) return;
             hidden = true;
+            trimmed = false;
+            hiddenAt = Environment.TickCount64;
             AppWindow.Hide();
         });
         if (Model.CloseToMinimize) tray.Show();

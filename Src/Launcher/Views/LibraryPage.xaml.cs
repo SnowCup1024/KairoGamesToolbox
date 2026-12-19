@@ -52,6 +52,33 @@ public sealed partial class LibraryPage : UserControl
         await model.RefreshAsync(default);
     }
 
+    private bool filtering;
+    private bool hasResults;
+
+    private void ClearFilters(object sender, RoutedEventArgs args)
+    {
+        SteamFilter.IsChecked = LocalFilter.IsChecked = NewFilter.IsChecked = false;
+        FilterChanged(sender, args);
+    }
+
+    private void FilterChanged(object sender, RoutedEventArgs args)
+    {
+        int count = new[] { SteamFilter, LocalFilter, NewFilter }.Count(box => box.IsChecked == true);
+        filtering = count > 0;
+        FilterLabel.Text = filtering ? $"筛选 {count}" : "筛选";
+        rendered = null;
+        Render();
+        Scroller.ChangeView(null, 0, null, true);
+    }
+
+    private bool Matches(LibraryTile tile)
+    {
+        var steam = SteamFilter.IsChecked == true;
+        var local = LocalFilter.IsChecked == true;
+        return (!steam && !local || steam && tile.SteamOwned || local && tile.Local) &&
+            (NewFilter.IsChecked != true || tile.TotalSeconds <= 0 && tile.RecentSeconds <= 0 && tile.Latest == null);
+    }
+
     public void Render()
     {
         if (!ReferenceEquals(rendered, model.Visible))
@@ -64,9 +91,11 @@ public sealed partial class LibraryPage : UserControl
                 else details.Display(updated);
             }
 
+            var results = filtering ? rendered.Where(Matches).ToArray() : rendered;
+            hasResults = results.Length > 0;
             void Section(string label, StackPanel group, ItemsRepeater repeater)
             {
-                var rows = rendered.Where(t => (model.IsFavorite(t.Game.Appid) ? "我的收藏" : t.Game.Release.ComingSoon ? "即将推出" : t.Section) == label).ToArray();
+                var rows = results.Where(t => (model.IsFavorite(t.Game.Appid) ? "我的收藏" : t.Game.Release.ComingSoon ? "即将推出" : t.Section) == label).ToArray();
                 if (repeater.ItemsSource is ObservableCollection<LibraryTile> current &&
                     current.Count == rows.Length)
                 {
@@ -90,8 +119,8 @@ public sealed partial class LibraryPage : UserControl
         Progress.IsIndeterminate = loading;
         Progress.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
         Refresh.IsEnabled = !model.Busy;
-        Empty.Visibility = !model.Busy && model.Visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyText.Text = string.IsNullOrWhiteSpace(model.Query) ? model.Status : "没有找到匹配的游戏";
+        Empty.Visibility = !model.Busy && !hasResults ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Text = filtering ? "没有符合筛选条件的游戏" : string.IsNullOrWhiteSpace(model.Query) ? model.Status : "没有找到匹配的游戏";
         Warning.Visibility = !model.Busy && (model.Failed || model.Stale) && model.Status.Length > 0
             ? Visibility.Visible : Visibility.Collapsed;
         WarningBadge.Background = new SolidColorBrush(model.Failed ? Microsoft.UI.Colors.Crimson : Microsoft.UI.Colors.DarkGoldenrod);
@@ -109,7 +138,7 @@ public sealed partial class LibraryPage : UserControl
 
     private void ResizeHeader(object sender, SizeChangedEventArgs args)
     {
-        var narrow = args.NewSize.Width < 460;
+        var narrow = args.NewSize.Width < 560;
         Grid.SetRow(Tools, narrow ? 1 : 0);
         Grid.SetColumn(Tools, narrow ? 0 : 1);
         Grid.SetColumnSpan(Tools, narrow ? 2 : 1);

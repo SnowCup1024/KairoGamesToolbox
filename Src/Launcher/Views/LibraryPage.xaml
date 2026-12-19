@@ -81,13 +81,31 @@
                     </Button.Flyout>
                 </Button>
             </StackPanel>
-            <Grid x:Name="Tools" MaxWidth="392" HorizontalAlignment="Right" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+            <Grid x:Name="Tools" MaxWidth="486" HorizontalAlignment="Right" Grid.Column="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
                 <Grid HorizontalAlignment="Stretch">
                     <TextBox x:Name="Search" CornerRadius="9" Height="36" Padding="34,6,8,6" PlaceholderText="搜索游戏"/>
                     <FontIcon Glyph="&#xE721;" FontSize="15" Margin="11,0,0,0" HorizontalAlignment="Left"
                               IsHitTestVisible="False" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </Grid>
-                <Button Grid.Column="1" Height="36" Width="104" Padding="8,0" CornerRadius="9" AutomationProperties.HelpText="切换排序方式">
+                <Button Grid.Column="1" Height="36" Width="86" Padding="6,0" CornerRadius="9">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE71C;" FontSize="15"/>
+                        <TextBlock x:Name="FilterLabel" Text="筛选"/>
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout>
+                            <StackPanel MinWidth="158" Spacing="4">
+                                <TextBlock Text="游戏来源" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                                <CheckBox x:Name="SteamFilter" Content="Steam 版" Click="FilterChanged"/>
+                                <CheckBox x:Name="LocalFilter" Content="本地游戏" Click="FilterChanged"/>
+                                <Border Height="1" Margin="0,4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                                <CheckBox x:Name="NewFilter" Content="尚未游玩" Click="FilterChanged"/>
+                                <Button HorizontalAlignment="Stretch" Content="清除筛选" Click="ClearFilters" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Grid.Column="2" Height="36" Width="104" Padding="8,0" CornerRadius="9" AutomationProperties.HelpText="切换排序方式">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE8CB;" FontSize="15"/>
                         <TextBlock x:Name="SortLabel" Text="最新发售"/>
@@ -105,7 +123,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-                <Button x:Name="Refresh" CornerRadius="9" Grid.Column="2" Width="36" Height="36" Padding="0"
+                <Button x:Name="Refresh" CornerRadius="9" Grid.Column="3" Width="36" Height="36" Padding="0"
                         AutomationProperties.Name="刷新游戏库">
                     <FontIcon Glyph="&#xE72C;" FontSize="16"/>
                 </Button>

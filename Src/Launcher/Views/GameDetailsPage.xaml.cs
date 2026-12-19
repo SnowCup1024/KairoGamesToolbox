@@ -34,6 +34,8 @@ public sealed partial class GameDetailsPage : UserControl
         this.model = model;
         this.warn = warn;
         InitializeComponent();
+        Launch.SizeChanged += (_, _) => FitLaunchLogo();
+        ActionTitle.SizeChanged += (_, _) => FitLaunchLogo();
         Loaded += async (_, _) =>
         {
             Back.Focus(FocusState.Programmatic);
@@ -46,6 +48,13 @@ public sealed partial class GameDetailsPage : UserControl
             model.Runtime.Changed -= UpdateAction;
             model.Clock.Updated -= RefreshTime;
         };
+    }
+
+    private void FitLaunchLogo()
+    {
+        var available = Launch.ActualWidth - ActionTitle.ActualWidth - 124;
+        LaunchLogo.Visibility = Show(available >= 64);
+        LaunchLogo.Width = Math.Clamp(available, 64, 116);
     }
 
     private void RefreshTime(bool refreshLibrary)
@@ -137,8 +146,8 @@ public sealed partial class GameDetailsPage : UserControl
         var choice = sources.Find(s => s.Action == Operation.Play &&
             string.Equals(s.Key, preferred, StringComparison.OrdinalIgnoreCase));
         // 同步途中保留用户临时选中的安装入口，失效的启动偏好需要重新选择。
-        if (selected?.Action == Operation.Install && sources.Contains(selected))
-            choice = selected;
+        if (selected?.Action == Operation.Install && sources.Find(s => !s.Local && s.Action != Operation.Store) is { } steam)
+            choice = steam;
         else if (preferred == null || sources[0].Action != Operation.Play)
             choice = sources[0];
 
@@ -185,25 +194,33 @@ public sealed partial class GameDetailsPage : UserControl
             row.BorderThickness = new Thickness(0, 1, 0, 0);
         }
 
+        var label = source.Action switch
+        {
+            Operation.Install => "Steam 版（未安装）",
+            Operation.Play when !source.Local => "Steam 版（建议）",
+            _ => source.Name
+        };
         var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         info.Children.Add(new TextBlock
         {
-            Text = source.Action == Operation.Install ? "Steam 版（未安装）" : source.Name,
+            Text = label, FontSize = 16, TextWrapping = TextWrapping.Wrap,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
         });
         if (source.Path != null)
         {
-            info.Children.Add(new TextBlock
-            {
-                Text = source.Path, FontSize = 13, Opacity = 0.76, TextWrapping = TextWrapping.Wrap,
-                IsTextSelectionEnabled = !selectable
-            });
+            if (source.Local)
+                info.Children.Add(new TextBlock
+                {
+                    Text = source.Path, FontSize = 13, Opacity = 0.76, TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = !selectable
+                });
             var folder = new Button
             {
                 Width = 36, Height = 36, Padding = new Thickness(0), CornerRadius = new CornerRadius(8),
                 Content = new FontIcon { Glyph = "\uE8B7", FontSize = 16 }
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(folder, "打开游戏目录 " + source.Path);
+            if (!source.Local) ToolTipService.SetToolTip(folder, source.Path);
             folder.Click += async (_, _) => await OpenFolderAsync(source.Path);
             Grid.SetColumn(folder, 1);
             row.Children.Add(folder);
@@ -212,8 +229,8 @@ public sealed partial class GameDetailsPage : UserControl
         {
             var option = new RadioButton
             {
-                Content = info, HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch, GroupName = "LaunchSource",
+                Width = 20, MinWidth = 0, Height = 32, Padding = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center, GroupName = "LaunchSource",
                 IsChecked = source == selected
             };
             option.Checked += (_, _) =>
@@ -222,7 +239,15 @@ public sealed partial class GameDetailsPage : UserControl
                 if (source.Action == Operation.Play && !model.SelectSource(id, source.Key))
                     warn("已切换启动来源，但无法保存选择。");
             };
-            row.Children.Insert(0, option);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(option, source.Local ? $"{label} {source.Path}" : label);
+            var choice = new Grid { ColumnSpacing = 10, Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+            choice.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            choice.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            choice.Children.Add(option);
+            Grid.SetColumn(info, 1);
+            choice.Children.Add(info);
+            choice.Tapped += (_, _) => option.IsChecked = true;
+            row.Children.Insert(0, choice);
         }
         else row.Children.Insert(0, info);
         SourceList.Children.Add(row);
@@ -321,6 +346,7 @@ public sealed partial class GameDetailsPage : UserControl
             }
             var uri = new Uri($"steam://install/{id}");
             if (!await Windows.System.Launcher.LaunchUriAsync(uri)) warn("无法打开 Steam 安装界面。");
+            else model.Steam.WatchInstall(id);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

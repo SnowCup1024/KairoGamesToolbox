@@ -88,6 +88,8 @@
                                         </LinearGradientBrush>
                                     </Border.Background>
                                 </Border>
+                                <Image x:Name="LaunchLogo" Source="{Binding Source, ElementName=Logo}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Width="108" Height="68" Margin="0,0,18,0" Stretch="Uniform" IsHitTestVisible="False"/>
                                 <Button x:Name="Launch" Click="RunAction" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                         Background="Transparent" Foreground="White" BorderThickness="0" CornerRadius="13"
                                         Padding="22,24" MinHeight="112" RequestedTheme="Dark">
@@ -97,9 +99,12 @@
                                         <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#22FFFFFF"/>
                                         <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#36051228"/>
                                     </Button.Resources>
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                                        <Border Width="48" Height="48" Background="White" CornerRadius="24">
-                                            <FontIcon x:Name="ActionIcon" FontSize="21" Foreground="#FF243764"/>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Width="46" Height="46" CornerRadius="23" BorderThickness="1" BorderBrush="#75FFFFFF">
+                                            <Border.Background>
+                                                <AcrylicBrush TintColor="#759CDD" TintOpacity="0.36" FallbackColor="#804D6595"/>
+                                            </Border.Background>
+                                            <FontIcon x:Name="ActionIcon" FontSize="21" Foreground="White"/>
                                         </Border>
                                         <TextBlock x:Name="ActionTitle" Grid.Column="1" FontSize="25" FontWeight="Bold"
                                                    TextWrapping="Wrap" VerticalAlignment="Center"/>

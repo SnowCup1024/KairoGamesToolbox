@@ -242,8 +242,98 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         }
     }
 
+    private readonly HashSet<uint> installations = [];
+    private readonly CancellationTokenSource lifetime = new();
+    private SteamSession? watching;
+
+    public void WatchInstall(uint id)
+    {
+        if (lifetime.IsCancellationRequested || !CurrentSession || Installed(id)) return;
+        if (watching == session)
+        {
+            installations.Add(id);
+            return;
+        }
+        installations.Clear();
+        installations.Add(id);
+        watching = session;
+        _ = WatchInstallsAsync(session!, lifetime.Token);
+    }
+
+    private async Task WatchInstallsAsync(SteamSession owner, CancellationToken token)
+    {
+        try
+        {
+            // 注册表仅用于提前唤起查询，安装状态和实际路径都由当前客户端确认。
+            var nextCheck = Environment.TickCount64 + 4000;
+            var interval = 6000;
+            var signaled = new HashSet<uint>();
+            while (installations.Count > 0)
+            {
+                await Task.Delay(2000, token);
+                if (session != owner || SteamSession.Current() != owner) break;
+                if (Scanning || inventory == null || snapshot == null) continue;
+                installations.RemoveWhere(id => Installed(id) && InstallDirectory(id) != null);
+                if (installations.Count == 0) break;
+                if (Environment.TickCount64 < nextCheck && !installations.Any(id => InstallSignal(id) && signaled.Add(id))) continue;
+                var ids = installations.ToArray();
+                SteamSnapshot? result;
+                try { result = await SteamClient.QueryAsync(ids, token); }
+                catch (Exception ex)
+                {
+                    token.ThrowIfCancellationRequested();
+                    BetaLog.Write("查询 Steam 安装状态失败", ex);
+                    result = null;
+                }
+                token.ThrowIfCancellationRequested();
+                nextCheck = Environment.TickCount64 + interval;
+                interval = Math.Min(interval * 2, 120000);
+                if (session != owner || SteamSession.Current() != owner) break;
+                if (Scanning || result?.SteamId != owner.SteamId || snapshot == null || inventory == null) continue;
+                bool changed = false;
+                foreach (var id in ids)
+                {
+                    if (!result.Games[id].Installed || !result.InstallDirectories.TryGetValue(id, out var dir)
+                        || !File.Exists(Path.Combine(dir, "KairoGames.exe"))
+                        || inventory.Games.GetValueOrDefault(id) is not { Owned: true } game) continue;
+                    snapshot.InstallDirectories[id] = dir;
+                    snapshot.Games[id] = inventory.Games[id] = game with { Installed = true };
+                    installations.Remove(id);
+                    changed = true;
+                }
+                if (!changed) continue;
+                inventory.Save();
+                Updated?.Invoke();
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally
+        {
+            if (watching == owner)
+            {
+                installations.Clear();
+                watching = null;
+            }
+        }
+    }
+
+    private static bool InstallSignal(uint id)
+    {
+        try
+        {
+            using var app = Microsoft.Win32.Registry.CurrentUser.OpenSubKey($@"Software\Valve\Steam\Apps\{id}");
+            return app?.GetValue("Installed") is 1;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return false;
+        }
+    }
+
     public void Dispose()
     {
+        lifetime.Cancel();
+        lifetime.Dispose();
         pending?.Cancel();
         pending = null;
     }

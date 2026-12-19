@@ -34,7 +34,7 @@ internal sealed class GameActions(LibraryViewModel model, Action<string> warn)
     {
         var key = model.PreferredSource(id);
         return versions.Find(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase))
-            ?? (versions.Count == 1 ? versions[0] : versions.Find(s => !s.Local));
+            ?? versions.FirstOrDefault();
     }
 
     public async Task OpenFolderAsync(string path)

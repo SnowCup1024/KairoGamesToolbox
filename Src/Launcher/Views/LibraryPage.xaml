@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <DataTemplate x:Key="Tile">
-            <Grid PointerEntered="RevealQuick" PointerExited="HideQuick" DataContextChanged="TileChanged" ContextRequested="CardMenu">
+            <Grid PointerEntered="RevealQuick" PointerExited="HideQuick" Unloaded="TileUnloaded" DataContextChanged="TileChanged" ContextRequested="CardMenu">
                 <Button Click="ShowDetails" Loaded="TileLoaded" PointerEntered="PrepareDetails" Padding="0" CornerRadius="10" BorderThickness="0"
                         HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"

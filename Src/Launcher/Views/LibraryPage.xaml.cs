@@ -259,20 +259,39 @@ public sealed partial class LibraryPage : UserControl
         return actions.Preferred(tile.Game.Appid, actions.Options(tile).FindAll(s => s.Action == Operation.Play));
     }
 
-    private void TileChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    private Grid? hovered;
+
+    private void RefreshQuick()
     {
-        if (sender is Grid { Children.Count: 2 } grid) SetQuick(grid, false);
+        if (hovered is { } grid) SetQuick(grid, true);
     }
 
-    private void RevealQuick(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args) =>
-        SetQuick((Grid)sender, true);
+    private void TileChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        if (sender is Grid { Children.Count: 2 } grid) SetQuick(grid, hovered == grid);
+    }
+
+    private void RevealQuick(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args)
+    {
+        if (hovered == null) model.Runtime.Changed += RefreshQuick;
+        hovered = (Grid)sender;
+        RefreshQuick();
+    }
 
     private void HideQuick(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args) =>
+        TileUnloaded(sender, args);
+
+    private void TileUnloaded(object sender, RoutedEventArgs args)
+    {
+        if (sender != hovered) return;
+        model.Runtime.Changed -= RefreshQuick;
+        hovered = null;
+        covers.CancelWarmup();
         SetQuick((Grid)sender, false);
+    }
 
     private void SetQuick(Grid grid, bool visible)
     {
-        if (!visible) covers.CancelWarmup();
         var button = (Button)grid.Children[1];
         if (!visible || grid.DataContext is not LibraryTile tile)
         {
@@ -290,6 +309,7 @@ public sealed partial class LibraryPage : UserControl
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
         button.IsEnabled = source != null && (source.Action != Operation.Play ||
             source.Path is { } path && model.Runtime.Status(path) == null);
+        if (button.Visibility == Visibility.Visible) return;
         button.Visibility = Visibility.Visible;
         Motion.Enter(button, -4, 160, 0);
     }
@@ -347,6 +367,7 @@ public sealed partial class LibraryPage : UserControl
                     if (!model.SelectSource(id, version.Key))
                         SyncWarning?.Invoke("已切换游戏版本，但无法保存选择。");
                     Update();
+                    RefreshQuick();
                 };
                 select.Items.Add(item);
             }

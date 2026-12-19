@@ -18,6 +18,7 @@ public sealed partial class LocalGamesPage : UserControl
     private LocalRoot[] roots = [];
     private Game[] catalog = [];
     private bool busy;
+    private bool recheck;
     private bool ready;
 
     public LocalGamesPage(MainWindow window, LibraryViewModel library, CoverService covers)
@@ -30,11 +31,18 @@ public sealed partial class LocalGamesPage : UserControl
         Motion.Feedback(Merge);
         Motion.Feedback(Rescan);
         window.Closed += (_, _) => lifetime.Cancel();
-        library.CatalogLoaded += games =>
+        library.CatalogLoaded += async games =>
         {
             if (ReferenceEquals(catalog, games)) return;
+            var changed = ready && (catalog.Length != games.Length ||
+                catalog.Zip(games).Any(pair => pair.First.Appid != pair.Second.Appid ||
+                    !pair.First.Names.SequenceEqual(pair.Second.Names) ||
+                    !(pair.First.SteamNames ?? []).SequenceEqual(pair.Second.SteamNames ?? [])));
             catalog = games;
             if (ready) Render();
+            if (!changed || roots.Length == 0) return;
+            if (busy) recheck = true;
+            else await RunAsync(() => ScanAsync(roots));
         };
         library.PropertyChanged += (_, args) =>
         {
@@ -89,7 +97,15 @@ public sealed partial class LocalGamesPage : UserControl
         finally
         {
             busy = false;
-            if (!lifetime.IsCancellationRequested) UpdateControls();
+            if (!lifetime.IsCancellationRequested)
+            {
+                UpdateControls();
+                if (recheck)
+                {
+                    recheck = false;
+                    if (roots.Length > 0) await RunAsync(() => ScanAsync(roots));
+                }
+            }
         }
     }
 
@@ -338,6 +354,12 @@ public sealed partial class LocalGamesPage : UserControl
         var token = lifetime.Token;
         var results = await Task.Run(() => targets.Select(r => LocalGames.Scan(r, games, token)).ToArray(), token);
         token.ThrowIfCancellationRequested();
+        if (recheck && !ReferenceEquals(games, catalog))
+        {
+            if (ReferenceEquals(targets, roots)) recheck = false;
+            await ScanAsync(targets, previous);
+            return;
+        }
         if (previous != null && results[0].Warning != null)
         {
             window.Model.Notify("新目录不可用，已保留原目录。", InfoBarSeverity.Warning);

@@ -176,15 +176,9 @@ public sealed partial class GameDetailsPage : UserControl
         sources = actions.Options(tile);
         if (previous.SequenceEqual(sources)) return;
         SourceList.Children.Clear();
-        var preferred = model.PreferredSource(id);
-        var choice = sources.Find(s => s.Action == Operation.Play &&
-            string.Equals(s.Key, preferred, StringComparison.OrdinalIgnoreCase));
-        // 同步途中保留用户临时选中的安装入口，失效的启动偏好需要重新选择。
-        if (selected?.Action == Operation.Install && sources.Find(s => !s.Local && s.Action != Operation.Store) is { } steam)
-            choice = steam;
-        else if (preferred == null || sources[0].Action != Operation.Play)
-            choice = sources[0];
-
+        var choice = actions.Preferred(id, sources.FindAll(s => s.Action == Operation.Play)) ?? sources[0];
+        if (selected?.Action == Operation.Install && sources.Find(s => s.Action == Operation.Install) is { } install)
+            choice = install;
         Select(choice);
         foreach (var source in sources)
             AddSource(id, source, source.Action != Operation.Store);

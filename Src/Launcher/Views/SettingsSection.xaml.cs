@@ -49,6 +49,9 @@ public sealed partial class SettingsSection : UserControl
         Pending.Text = status;
         Pending.Visibility = Visibility.Visible;
         Pending.Margin = new Thickness(0, 0, 36, 0);
+        Panel.Padding = new Thickness(0);
+        menu.Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight;
+        menu.AreOpenCloseAnimationsEnabled = false;
         More.Flyout = menu;
         More.Visibility = Visibility.Visible;
     }

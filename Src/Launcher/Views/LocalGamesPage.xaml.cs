@@ -223,7 +223,7 @@ public sealed partial class LocalGamesPage : UserControl
         {
             var box = new CheckBox
             {
-                Content = Row(game), HorizontalAlignment = HorizontalAlignment.Stretch,
+                Content = Row(game, compact: true), HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 0, 14, 0)
             };
             box.Click += (_, _) =>
@@ -255,16 +255,29 @@ public sealed partial class LocalGamesPage : UserControl
         return [];
     }
 
-    private FrameworkElement Row(LocalInstall item)
+    private Grid Row(LocalInstall item, bool compact = false)
     {
-        var row = (FrameworkElement)((DataTemplate)Resources["InstallRow"]).LoadContent();
+        var row = (Grid)((DataTemplate)Resources["InstallRow"]).LoadContent();
         var game = catalog.FirstOrDefault(g => g.Appid == item.AppId);
         ((TextBlock)row.FindName("NameLabel")).Text = game?.Title ?? $"AppID {item.AppId}";
         ((TextBlock)row.FindName("PathLabel")).Text = item.Directory;
         var preview = (Grid)row.FindName("Preview");
         var banner = (Image)row.FindName("Banner");
         var mark = (Image)row.FindName("Mark");
-        row.SizeChanged += (_, args) => preview.Width = args.NewSize.Width < 500 ? 122 : 176;
+        if (compact)
+        {
+            preview.Width = 120;
+            preview.Height = 46;
+            preview.CornerRadius = new CornerRadius(6);
+            mark.Width = 54;
+            mark.Height = 36;
+            row.MinHeight = 58;
+        }
+        else
+        {
+            row.Padding = new Thickness(0, 0, 16, 0);
+            row.SizeChanged += (_, args) => preview.Width = Math.Clamp(args.NewSize.Width * .31, 144, 246);
+        }
         if (game == null) preview.Visibility = Visibility.Collapsed;
         else row.Loaded += async (_, _) =>
         {
@@ -325,18 +338,18 @@ public sealed partial class LocalGamesPage : UserControl
                 if (expanded) collapsed.Remove(root.Path);
                 else collapsed.Add(root.Path);
             };
-            var body = new StackPanel { Spacing = 4, Padding = new Thickness(0, 6, 0, 6) };
+            var body = new StackPanel();
             if (pending > 0)
             {
-                var review = new Button { Content = "选择要添加的游戏", CornerRadius = new CornerRadius(8) };
+                var review = new Button { Content = "选择要添加的游戏", Margin = new Thickness(16, 10, 16, 10), CornerRadius = new CornerRadius(8) };
                 review.Click += async (_, _) => await RunAsync(() => ScanAsync([root]));
                 body.Children.Add(review);
             }
             bool first = true;
             foreach (var game in active)
             {
-                var row = (Grid)Row(game);
-                if (!first) row.BorderThickness = new Thickness(0, 1, 0, 0);
+                var row = Row(game);
+                if (!first) row.BorderThickness = new Thickness(0, 2, 0, 0);
                 first = false;
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var unlink = new Button
@@ -349,11 +362,11 @@ public sealed partial class LocalGamesPage : UserControl
                 body.Children.Add(row);
             }
             foreach (var issue in scan.Issues)
-                body.Children.Add(new TextBlock { Text = $"{issue.Message} · {issue.Directory}", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 6) });
+                body.Children.Add(new TextBlock { Text = $"{issue.Message} · {issue.Directory}", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 10, 16, 10) });
             var empty = body.Children.Count == 0;
             section.ConfigureDirectory(root.Path, empty ? "" : scan.Warning ?? status, menu);
             if (empty)
-                body.Children.Add(new TextBlock { Text = scan.Warning ?? status, TextWrapping = TextWrapping.Wrap, Opacity = .72 });
+                body.Children.Add(new TextBlock { Text = scan.Warning ?? status, Margin = new Thickness(16, 12, 16, 12), TextWrapping = TextWrapping.Wrap, Opacity = .72 });
             section.Body = body;
             if (!collapsed.Contains(root.Path)) section.ExpandInitially();
             Folders.Children.Add(section);

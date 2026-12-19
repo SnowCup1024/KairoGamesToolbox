@@ -20,21 +20,23 @@
             </Grid>
         </DataTemplate>
         <DataTemplate x:Key="UpdatePushLayout">
-            <StackPanel>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,6" HorizontalAlignment="Left">
+            <StackPanel Padding="14,10,14,8" Margin="0,0,0,8" CornerRadius="10" BorderThickness="1"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
                     <TextBlock Text="{Binding Time}" Style="{ThemeResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
                                IsTextSelectionEnabled="True" TextWrapping="Wrap"/>
                     <HyperlinkButton Grid.Column="1" Content="{Binding Commit}" NavigateUri="{Binding CommitUri}"
                                      Visibility="{Binding LinkVisibility}"
-                                     FontFamily="Consolas" FontSize="13" Padding="2,0" MinHeight="24"/>
+                                     FontFamily="Consolas" FontSize="13" Padding="8,2" MinHeight="24" CornerRadius="6"
+                                     Background="{ThemeResource SubtleFillColorSecondaryBrush}"/>
                 </Grid>
                 <ItemsControl ItemsSource="{Binding Lines}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Grid ColumnDefinitions="12,*" Padding="0,0,0,6">
-                                <TextBlock Text="•" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                            <Grid ColumnDefinitions="15,*" Padding="0,0,0,6">
+                                <Ellipse Width="4" Height="4" VerticalAlignment="Top" Margin="0,9,0,0" Opacity=".66" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" LineHeight="22" IsTextSelectionEnabled="True"/>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -111,7 +113,7 @@
                                     <Ellipse Width="10" Height="10" VerticalAlignment="Top" Margin="0,6,0,0"
                                              Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
                                     <StackPanel Grid.Column="1" Spacing="10" Padding="0,0,0,26">
-                                        <TextBlock Text="{Binding Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <ItemsControl ItemsSource="{Binding Pushes}" ItemTemplate="{StaticResource UpdatePushLayout}"/>
                                     </StackPanel>
                                 </Grid>

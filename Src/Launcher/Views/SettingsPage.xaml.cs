@@ -59,7 +59,7 @@ public sealed partial class SettingsPage : UserControl
         library.Steam.PropertyChanged += (_, _) => RefreshSteam();
         RefreshSteam();
         ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
-        foreach (var section in new[] { AppearanceSection, WindowSection, SteamSection, DiagnosticsSection, MaintenanceSection, Updates })
+        foreach (var section in new[] { AppearanceSection, WindowSection, SteamSection })
             section.ExpandInitially();
     }
 

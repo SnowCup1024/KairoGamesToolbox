@@ -13,6 +13,7 @@ public sealed partial class LibraryPage : UserControl
     private readonly CoverService covers;
     private LibraryTile[]? rendered;
     private GameDetailsPage? details;
+    private System.Numerics.Vector3 origin;
 
     public event Action<string>? SyncWarning;
 
@@ -21,6 +22,7 @@ public sealed partial class LibraryPage : UserControl
         this.model = model;
         this.covers = covers;
         InitializeComponent();
+        Motion.Feedback(Refresh);
         var selected = SortMenu.Items.OfType<RadioMenuFlyoutItem>()
             .First(item => int.Parse((string)item.Tag, System.Globalization.CultureInfo.InvariantCulture) == model.Sort);
         selected.IsChecked = true;
@@ -44,6 +46,7 @@ public sealed partial class LibraryPage : UserControl
     private async void FirstLoad(object sender, RoutedEventArgs args)
     {
         Loaded -= FirstLoad;
+        Motion.Enter(this, 12, 340, .55f);
         await model.RefreshAsync(default);
     }
 
@@ -98,6 +101,7 @@ public sealed partial class LibraryPage : UserControl
         SortLabel.Text = option.Text;
         model.Sort = int.Parse((string)option.Tag, System.Globalization.CultureInfo.InvariantCulture);
         Scroller.ChangeView(null, 0, null, true);
+        Motion.Enter(Scroller, 9, 245, .58f);
     }
 
     private void ResizeHeader(object sender, SizeChangedEventArgs args)
@@ -188,11 +192,21 @@ public sealed partial class LibraryPage : UserControl
         if (image.DataContext is not LibraryTile tile) return;
         var key = (tile.Game.CoverUrl, tile.Tone);
         var request = covers.GetAsync(tile.Game, tile.Tone);
-        if (!request.IsCompleted && !Equals(image.Tag, key)) image.Source = null;
+        var cached = request.IsCompleted;
+        if (!cached && !Equals(image.Tag, key)) image.Source = null;
         var cover = await request;
         if (!ReferenceEquals(image.DataContext, tile)) return;
         image.Tag = key;
-        if (!ReferenceEquals(image.Source, cover)) image.Source = cover;
+        if (ReferenceEquals(image.Source, cover)) return;
+        image.Source = cover;
+        if (cover != null && !cached) Motion.Enter(image, 0, 240, 0);
+    }
+
+    private void TileLoaded(object sender, RoutedEventArgs args)
+    {
+        var tile = (Button)sender;
+        tile.Loaded -= TileLoaded;
+        Motion.Feedback(tile);
     }
 
     private async void PrepareDetails(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args)
@@ -205,18 +219,31 @@ public sealed partial class LibraryPage : UserControl
 
     private void ShowDetails(object sender, RoutedEventArgs args)
     {
-        if (sender is not Button { DataContext: LibraryTile tile } || details != null) return;
-        details = new GameDetailsPage(covers, ReturnToLibrary, model, message => SyncWarning?.Invoke(message));
-        details.Display(tile);
-        LibraryGrid.Visibility = Visibility.Collapsed;
-        DetailsHost.Children.Add(details);
+        if (sender is not Button { DataContext: LibraryTile tile } button || details != null) return;
+        var point = button.TransformToVisual(DetailsHost).TransformPoint(new(button.ActualWidth / 2, button.ActualHeight / 2));
+        origin = new((float)point.X, (float)point.Y, 0);
+        var page = new GameDetailsPage(covers, ReturnToLibrary, model, message => SyncWarning?.Invoke(message));
+        details = page;
+        LibraryGrid.IsHitTestVisible = false;
+        DetailsHost.Children.Clear();
+        DetailsHost.Children.Add(page);
+        page.Display(tile);
+        Motion.Swap(LibraryGrid, page, origin, true, () =>
+        {
+            if (details == page) LibraryGrid.Visibility = Visibility.Collapsed;
+        });
     }
 
     public void ReturnToLibrary()
     {
-        if (details == null) return;
-        DetailsHost.Children.Clear();
+        if (details is not { } page) return;
         details = null;
+        page.IsHitTestVisible = false;
         LibraryGrid.Visibility = Visibility.Visible;
+        LibraryGrid.IsHitTestVisible = true;
+        Motion.Swap(LibraryGrid, page, origin, false, () =>
+        {
+            if (page.Parent == DetailsHost) DetailsHost.Children.Remove(page);
+        });
     }
 }

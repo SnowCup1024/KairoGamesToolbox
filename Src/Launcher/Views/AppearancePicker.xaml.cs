@@ -22,6 +22,8 @@ public sealed partial class AppearancePicker : UserControl
 
     public void Configure(bool material, Action<int> onChoice)
     {
+        Motion.Feedback(Automatic);
+        Motion.Feedback(Cycle);
         choose = onChoice;
         AutomaticLabel.Text = material ? "推荐搭配" : "跟随系统";
         AutomationProperties.SetName(Automatic, AutomaticLabel.Text);
@@ -101,6 +103,7 @@ public sealed partial class AppearancePicker : UserControl
 
     public void Select(int index)
     {
+        if (IsLoaded && index != selected) Motion.Enter(index == 0 ? AutoScene : ManualScene, 5, 225, .5f);
         selected = index;
         if (ManualScene.Content == null || (index > 0 && Manual != index))
         {

@@ -36,11 +36,16 @@ public sealed partial class GameDetailsPage : UserControl
         this.model = model;
         this.warn = warn;
         InitializeComponent();
+        Motion.Feedback(Launch, ActionDisc, 1.075f);
+        Motion.Feedback(Back);
         Launch.SizeChanged += (_, _) => FitLaunchLogo();
         ActionTitle.SizeChanged += (_, _) => FitLaunchLogo();
         Loaded += async (_, _) =>
         {
             Back.Focus(FocusState.Programmatic);
+            Motion.Enter(LaunchCard, 13, 315, .62f);
+            Motion.Enter(Introduction, 16, 365, .55f);
+            Motion.Enter(Stats, 21, 415, .5f);
             model.Runtime.Changed += UpdateAction;
             model.Clock.Updated += RefreshTime;
             await model.Runtime.RefreshAsync();
@@ -87,6 +92,7 @@ public sealed partial class GameDetailsPage : UserControl
             if (logo)
             {
                 Logo.Source = art?.Image;
+                if (art != null && IsLoaded) Motion.Enter(Logo, 8, 320, 0);
             }
             else
             {
@@ -94,6 +100,7 @@ public sealed partial class GameDetailsPage : UserControl
                 Blur.Source = art?.Background;
                 ApplyArtworkColor(art?.Accent ?? Color.FromArgb(255, 94, 107, 123));
                 Banner.Visibility = art == null ? Visibility.Collapsed : Visibility.Visible;
+                if (art != null && IsLoaded) Motion.Enter(Banner, 0, 280, .15f);
             }
         }
     }
@@ -248,6 +255,7 @@ public sealed partial class GameDetailsPage : UserControl
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(folder, "打开游戏目录 " + source.Path);
             if (!source.Local) ToolTipService.SetToolTip(folder, source.Path);
+            Motion.Feedback(folder);
             folder.Click += async (_, _) => await OpenFolderAsync(source.Path);
             Grid.SetColumn(folder, 1);
             row.Children.Add(folder);
@@ -264,6 +272,7 @@ public sealed partial class GameDetailsPage : UserControl
             option.Checked += (_, _) =>
             {
                 Select(source);
+                Motion.Enter(ActionTitle, 5, 210, .4f);
                 if (source.Action == Operation.Play && !model.SelectSource(id, source.Key))
                     warn("已切换启动来源，但无法保存选择。");
             };

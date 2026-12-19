@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <DataTemplate x:Key="Tile">
-            <Button Click="ShowDetails" PointerEntered="PrepareDetails" Padding="0" CornerRadius="10" BorderThickness="0"
+            <Button Click="ShowDetails" Loaded="TileLoaded" PointerEntered="PrepareDetails" Padding="0" CornerRadius="10" BorderThickness="0"
                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"

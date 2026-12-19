@@ -22,6 +22,9 @@ public sealed partial class SettingsPage : UserControl
         this.library = library;
         this.defaultBounds = defaultBounds;
         InitializeComponent();
+        Motion.Feedback(Scan);
+        Motion.Feedback(SaveKeyButton);
+        Motion.Feedback(RemoveKey);
         Themes.Configure(false, index =>
         {
             Model.Theme = ThemeValues[index];

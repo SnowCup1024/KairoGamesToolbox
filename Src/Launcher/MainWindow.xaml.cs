@@ -162,6 +162,7 @@ public sealed partial class MainWindow : Window
             (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key) & CoreVirtualKeyStates.Down) != 0;
 
         Nav.SelectedItem = LibraryItem;
+        int activeIndex = 0;
         Nav.SelectionChanged += (_, args) =>
         {
             var showLocal = ReferenceEquals(args.SelectedItem, LocalItem);
@@ -192,6 +193,13 @@ public sealed partial class MainWindow : Window
             LocalHost.Visibility = showLocal ? Visibility.Visible : Visibility.Collapsed;
             AboutHost.Visibility = showAbout ? Visibility.Visible : Visibility.Collapsed;
             SettingsHost.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
+            var index = showLibrary ? 0 : showLocal ? 1 : showAbout ? 2 : 3;
+            if (activeIndex == index) return;
+            var direction = Math.Sign(index - activeIndex);
+            activeIndex = index;
+            if (!showLibrary) Views.Motion.Enter(Heading, direction * 8, 240);
+            Views.Motion.Enter(showLibrary ? Library : showLocal ? LocalHost : showAbout ? AboutHost : SettingsHost,
+                direction * 19, 325);
         };
     }
 

@@ -26,6 +26,8 @@ public sealed partial class LocalGamesPage : UserControl
         this.library = library;
         this.covers = covers;
         InitializeComponent();
+        Motion.Feedback(Add);
+        Motion.Feedback(Rescan);
         window.Closed += (_, _) => lifetime.Cancel();
         library.CatalogLoaded += games =>
         {
@@ -282,8 +284,11 @@ public sealed partial class LocalGamesPage : UserControl
         else row.Loaded += async (_, _) =>
         {
             var logo = covers.GetThumbnailAsync(game, true);
-            banner.Source = await covers.GetThumbnailAsync(game, false);
+            var artwork = covers.GetThumbnailAsync(game, false);
+            var pending = !artwork.IsCompleted || !logo.IsCompleted;
+            banner.Source = await artwork;
             mark.Source = await logo;
+            if (pending && preview.IsLoaded) Motion.Enter(preview, 0, 235, .2f);
             preview.Visibility = banner.Source == null && mark.Source == null ? Visibility.Collapsed : Visibility.Visible;
         };
         return row;
@@ -356,6 +361,7 @@ public sealed partial class LocalGamesPage : UserControl
                 {
                     Content = "解除关联", CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center
                 };
+                Motion.Feedback(unlink);
                 Grid.SetColumn(unlink, 2);
                 unlink.Click += async (_, _) => await RunAsync(() => UnlinkAsync(root, game));
                 row.Children.Add(unlink);

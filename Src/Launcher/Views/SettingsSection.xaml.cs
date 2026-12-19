@@ -87,7 +87,7 @@ public sealed partial class SettingsSection : UserControl
         Panel.Measure(new Size(ActualWidth - 2, double.PositiveInfinity));
         var target = open ? Panel.DesiredSize.Height : 0;
 
-        if (!new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+        if (!Motion.Enabled)
         {
             Finish();
             return;
@@ -106,7 +106,8 @@ public sealed partial class SettingsSection : UserControl
             Storyboard.SetTargetProperty(animation, property);
             sequence.Children.Add(animation);
         }
-        var duration = open ? 260 : 200;
+        var duration = open ? 310 : 235;
+        if (open && height == 0) Motion.Enter(Panel, -7, duration, .7f);
         Animate(Viewport, "Height", height, target, duration);
         Animate(Viewport, "Opacity", height == 0 ? 0 : opacity, open ? 1 : 0, duration);
         Animate(Arrow, "Angle", angle, open ? 180 : 0, duration);

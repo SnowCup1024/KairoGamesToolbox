@@ -49,7 +49,7 @@ public sealed partial class NoticeHost : UserControl
 
     private void Play(StackPanel slot, double height, ScaleTransform progress)
     {
-        var motion = new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
+        var motion = Motion.Enabled;
         var entry = new Storyboard();
         void Animate(Storyboard sequence, DependencyObject target, string property, double from, double to, int duration)
         {
@@ -58,7 +58,8 @@ public sealed partial class NoticeHost : UserControl
                 From = from, To = to,
                 Duration = TimeSpan.FromMilliseconds(duration), EnableDependentAnimation = true
             };
-            if (target != progress) animation.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
+            if (target != progress) animation.EasingFunction = new CubicEase
+                { EasingMode = to == 0 ? EasingMode.EaseInOut : EasingMode.EaseOut };
             Storyboard.SetTarget(animation, target);
             Storyboard.SetTargetProperty(animation, property);
             sequence.Children.Add(animation);
@@ -67,7 +68,8 @@ public sealed partial class NoticeHost : UserControl
         // 容器从底边向上展开，已有气泡随布局一起移动。每条消息独立计时。
         if (motion)
         {
-            Animate(entry, slot, "Height", 0, height, 260);
+            Motion.Enter(slot.Children[0], 9, 325, .7f);
+            Animate(entry, slot, "Height", 0, height, 310);
             Animate(entry, slot, "Opacity", 0, 1, 200);
         }
         Animate(entry, progress, "ScaleX", 1, 0, 6000);

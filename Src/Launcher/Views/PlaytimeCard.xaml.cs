@@ -27,6 +27,8 @@ public sealed partial class PlaytimeCard : UserControl
     public PlaytimeCard()
     {
         InitializeComponent();
+        Motion.Feedback(All);
+        Motion.Feedback(Recent);
         Loaded += (_, _) => StartAnimation();
         Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
     }
@@ -102,9 +104,13 @@ public sealed partial class PlaytimeCard : UserControl
 
     private void Period(object sender, RoutedEventArgs e)
     {
+        var changed = recent != ReferenceEquals(sender, Recent);
         recent = ReferenceEquals(sender, Recent);
         All.IsChecked = !recent;
         Recent.IsChecked = recent;
+        if (!changed) return;
+        Motion.Enter(Value, recent ? 6 : -6, 245, .5f);
+        Motion.Enter(Rows, 5, 235, .65f);
         Update(true);
     }
 
@@ -132,7 +138,7 @@ public sealed partial class PlaytimeCard : UserControl
     {
         CompositionTarget.Rendering -= OnFrame;
         if (!IsLoaded) return;
-        if (!arcs.Any(a => a.Current != a.Share) || !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+        if (!arcs.Any(a => a.Current != a.Share) || !Motion.Enabled)
         {
             FinishAnimation();
             return;

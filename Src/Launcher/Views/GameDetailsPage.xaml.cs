@@ -65,12 +65,16 @@ public sealed partial class GameDetailsPage : UserControl
     {
         var width = args.NewSize.Width;
         if (width <= 0 || width == args.PreviousSize.Width) return;
-        var height = Math.Clamp(width / 3, 176, 340);
+        // 宽屏下同步增加横幅高度，让清晰主图至少占可用宽度的 84%。
+        var height = Math.Max(Math.Clamp(width / 3, 176, 340), width * 0.84 / 4.6);
         Banner.Height = height;
         BannerClip.Rect = new Windows.Foundation.Rect(0, 0, width, height);
-        Hero.Width = Math.Min(width * 1.2, height * 4.6);
+        Hero.Width = Math.Min(width * 1.25, height * 4.6);
         Hero.Height = height;
         Canvas.SetLeft(Hero, (width - Hero.Width) / 2);
+        Blur.Width = Hero.Width * 1.5;
+        Blur.Height = height;
+        Canvas.SetLeft(Blur, (width - Blur.Width) / 2);
         Logo.Margin = new Thickness(Math.Clamp(width * 0.045, 18, 48), 0, 0, height * 0.06);
         Logo.Width = Math.Min(width * 0.28, 240);
         Logo.Height = height * 0.46;

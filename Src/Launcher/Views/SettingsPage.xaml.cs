@@ -72,7 +72,7 @@ public sealed partial class SettingsPage : UserControl
         ApiKey.PlaceholderText = keyAccount == null ? "请先登录 Steam 并重新扫描" :
             !saved ? "输入密钥" :
             library.Steam.Scanning ? "正在同步…" :
-            library.Steam.ApiStatus ?? "已加密保存，输入新密钥可替换";
+            (library.Steam.ApiStatus ?? "已加密保存") + "（输入并保存可替换）";
         ApiKey.IsEnabled = keyAccount != null && !savingKey;
         SaveKeyButton.IsEnabled = ApiKey.IsEnabled && entered;
         SaveKeyButton.Content = savingKey ? "保存中…" : "保存";

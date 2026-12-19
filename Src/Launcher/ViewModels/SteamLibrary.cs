@@ -171,7 +171,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                     // 读取密钥或请求异常时只使用本地数据，不记录敏感内容。
                     request.Token.ThrowIfCancellationRequested();
                 }
-                apiStatus = web?.LibraryAvailable == true ? "同步成功 · 使用本地数据" : "同步失败 · 已回退到本地数据";
+                apiStatus = web?.LibraryAvailable == true ? "同步成功，使用本地数据" : "同步失败，已回退到本地数据";
             }
             request.Token.ThrowIfCancellationRequested();
             if (web != null)
@@ -196,7 +196,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                         records[id] = new(online.Minutes ?? local?.Minutes, online.Fortnight ?? local?.Fortnight,
                             online.LastPlayed ?? local?.LastPlayed);
                     }
-                if (usedApi) apiStatus = "同步成功 · 使用 Steam API 数据";
+                if (usedApi) apiStatus = "同步成功，使用 Steam API 数据";
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException

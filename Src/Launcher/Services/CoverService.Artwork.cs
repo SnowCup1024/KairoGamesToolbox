@@ -207,7 +207,7 @@ public sealed partial class CoverService
             FadeEdges(pixels, width);
             return small;
         });
-        return new(Bitmap(pixels, width, height), Bitmap(background, 40, 13));
+        return new(Bitmap(pixels, width, height), Bitmap(background, 60, 13));
     }
 
     private static WriteableBitmap Bitmap(byte[] pixels, int width, int height)
@@ -221,7 +221,8 @@ public sealed partial class CoverService
     // 直接从横幅取样生成柔化底图，每个小格平均 8 × 8 个色点，避免再次解码原图。
     private static byte[] Downsample(byte[] pixels, int width, int height)
     {
-        var result = new byte[40 * 13 * 4];
+        // 中央 40 列与主图对齐，左右各镜像延伸 10 列，避免把整张底图横向拉伸。
+        var result = new byte[60 * 13 * 4];
         for (int y = 0; y < 13; y++)
         for (int x = 0; x < 40; x++)
         {
@@ -236,18 +237,25 @@ public sealed partial class CoverService
                 g += pixels[offset + 1];
                 r += pixels[offset + 2];
             }
-            int i = (y * 40 + x) * 4;
+            int i = (y * 60 + 10 + x) * 4;
             result[i] = (byte)(b / 64);
             result[i + 1] = (byte)(g / 64);
             result[i + 2] = (byte)(r / 64);
             result[i + 3] = 255;
+        }
+        for (int y = 0; y < 13; y++)
+        for (int x = 0; x < 10; x++)
+        {
+            var row = result.AsSpan(y * 60 * 4, 60 * 4);
+            row.Slice((10 + x) * 4, 4).CopyTo(row.Slice((9 - x) * 4, 4));
+            row.Slice((49 - x) * 4, 4).CopyTo(row.Slice((50 + x) * 4, 4));
         }
         return result;
     }
 
     private static void FadeEdges(byte[] pixels, int width)
     {
-        int edge = width / 12;
+        int edge = width / 10;
         for (int row = 0; row < pixels.Length; row += width * 4)
         for (int x = 0; x < edge; x++)
         {

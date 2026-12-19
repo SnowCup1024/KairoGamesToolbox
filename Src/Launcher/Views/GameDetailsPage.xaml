@@ -7,8 +7,10 @@
             <Grid>
                 <Grid x:Name="Banner" Visibility="Collapsed" Height="260" Background="#FF26364A">
                     <Grid.Clip><RectangleGeometry x:Name="BannerClip"/></Grid.Clip>
-                    <Image x:Name="Blur" Stretch="Fill"/>
-                    <Canvas><Image x:Name="Hero" Stretch="UniformToFill"/></Canvas>
+                    <Canvas>
+                        <Image x:Name="Blur" Stretch="UniformToFill"/>
+                        <Image x:Name="Hero" Stretch="UniformToFill"/>
+                    </Canvas>
                     <Border>
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">

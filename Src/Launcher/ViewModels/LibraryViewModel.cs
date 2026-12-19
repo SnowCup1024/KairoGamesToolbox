@@ -61,16 +61,9 @@ public sealed class LibraryViewModel : ObservableObject
     {
         if (catalog is null) return;
         var key = Game.Normalize(Query);
-        var items = OrderedTiles(catalog.Games);
-        if (key.Length == 0) { Visible = items.ToArray(); return; }
-        var direct = new List<LibraryTile>();
-        var partial = new List<LibraryTile>();
-        foreach (var tile in items)
-        {
-            if (tile.Game.Matches(key)) direct.Add(tile);
-            else if (tile.Game.MatchesChineseSubsequence(key)) partial.Add(tile);
-        }
-        Visible = direct.Concat(partial).OrderBy(tile => tile.Game.Release.ComingSoon).ToArray();
+        var matches = catalog.Games.Where(game => key.Length == 0 ||
+            game.Matches(key) || game.MatchesChineseSubsequence(key));
+        Visible = OrderedTiles(matches).ToArray();
     }
 
     // 本地目录跟随游戏库排序，但不受搜索框过滤。
@@ -79,20 +72,20 @@ public sealed class LibraryViewModel : ObservableObject
 
     private IEnumerable<LibraryTile> OrderedTiles(IEnumerable<Game> games)
     {
-        var items = games.OrderBy(game => game.Release.ComingSoon);
+        var items = games.Select(g => Steam.Tile(g, localIds.Contains(g.Appid)))
+            .OrderBy(tile => tile.Game.Release.ComingSoon);
         var ordered = Sort switch
         {
-            1 => items.ThenBy(g => g.Release.Timestamp ?? long.MaxValue),
-            2 => items.ThenBy(g => g.Initials).ThenBy(g => g.SortName),
-            3 => items.ThenByDescending(g => g.Initials).ThenByDescending(g => g.SortName),
-            4 => items.ThenBy(g => g.English, StringComparer.OrdinalIgnoreCase),
-            5 => items.ThenByDescending(g => g.English, StringComparer.OrdinalIgnoreCase),
-            _ => items.ThenByDescending(g => g.Release.Timestamp)
+            -1 => items.ThenByDescending(t => Math.Max(0, t.Playtime?.Minutes ?? 0))
+                       .ThenByDescending(t => t.Game.Release.Timestamp),
+            1 => items.ThenBy(t => t.Game.Release.Timestamp ?? long.MaxValue),
+            2 => items.ThenBy(t => t.Game.Initials).ThenBy(t => t.Game.SortName),
+            3 => items.ThenByDescending(t => t.Game.Initials).ThenByDescending(t => t.Game.SortName),
+            4 => items.ThenBy(t => t.Game.English, StringComparer.OrdinalIgnoreCase),
+            5 => items.ThenByDescending(t => t.Game.English, StringComparer.OrdinalIgnoreCase),
+            _ => items.ThenByDescending(t => t.Game.Release.Timestamp)
         };
-        var tiles = ordered.ThenBy(g => g.Appid).Select(g => Steam.Tile(g, localIds.Contains(g.Appid)));
-        if (Sort == -1 && Steam.HasInventory)
-            tiles = tiles.OrderByDescending(t => t.Playtime?.LastPlayed);
-        return tiles;
+        return ordered.ThenBy(t => t.Game.Appid);
     }
 
     public async Task RefreshAsync(CancellationToken token)

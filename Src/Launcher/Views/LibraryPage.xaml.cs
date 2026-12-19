@@ -34,7 +34,7 @@ public sealed partial class LibraryPage : UserControl
         covers.Cleared += () =>
         {
             rendered = null;
-            Installed.ItemsSource = Owned.ItemsSource = Games.ItemsSource = null;
+            Installed.ItemsSource = Owned.ItemsSource = Games.ItemsSource = Upcoming.ItemsSource = null;
         };
         Loaded += FirstLoad;
     }
@@ -59,7 +59,7 @@ public sealed partial class LibraryPage : UserControl
 
             void Section(string label, StackPanel group, ItemsRepeater repeater)
             {
-                var rows = rendered.Where(t => t.Section == label).ToArray();
+                var rows = rendered.Where(t => (t.Game.Release.ComingSoon ? "即将推出" : t.Section) == label).ToArray();
                 if (repeater.ItemsSource is ObservableCollection<LibraryTile> current &&
                     current.Count == rows.Length)
                 {
@@ -72,7 +72,9 @@ public sealed partial class LibraryPage : UserControl
             Section("已安装", InstalledGroup, Installed);
             Section("未安装", OwnedGroup, Owned);
             Section(model.Steam.HasInventory ? "未拥有" : "", GamesGroup, Games);
-            GamesHeader.Visibility = model.Steam.HasInventory || InstalledGroup.Visibility == Visibility.Visible
+            Section("即将推出", UpcomingGroup, Upcoming);
+            GamesHeader.Visibility = model.Steam.HasInventory || InstalledGroup.Visibility == Visibility.Visible ||
+                UpcomingGroup.Visibility == Visibility.Visible
                 ? Visibility.Visible : Visibility.Collapsed;
             ((TextBlock)GamesHeader.Children[0]).Text = model.Steam.HasInventory ? "未拥有" : "其他游戏";
         }
@@ -108,7 +110,7 @@ public sealed partial class LibraryPage : UserControl
     private void ResizeViewport(object sender, SizeChangedEventArgs args)
     {
         if (args.NewSize.Height == args.PreviousSize.Height) return;
-        foreach (var grid in new[] { Installed, Owned, Games })
+        foreach (var grid in new[] { Installed, Owned, Games, Upcoming })
             if (grid != null) ArrangeTiles(grid, grid.ActualWidth, args.NewSize.Height);
     }
 

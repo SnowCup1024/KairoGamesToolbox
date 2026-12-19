@@ -118,7 +118,6 @@
                                                     Click="ForgetKey"/>
                                             <Button Grid.Column="3" Content="前往获取" Style="{StaticResource StorageButton}" Click="OpenKeyPage"/>
                                         </Grid>
-                                        <TextBlock x:Name="KeyResult" Visibility="Collapsed" Style="{StaticResource StorageHint}"/>
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>

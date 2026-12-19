@@ -52,10 +52,7 @@ public sealed partial class SettingsPage : UserControl
             {
                 keyAccount = steam.SteamId;
                 ApiKey.Password = "";
-                KeyResult.Visibility = Visibility.Collapsed;
             }
-            KeyResult.Text = steam.ApiStatus ?? "";
-            KeyResult.Visibility = steam.ApiStatus == null ? Visibility.Collapsed : Visibility.Visible;
             UpdateKeyControls();
         }
         ApiKey.PasswordChanged += (_, _) => UpdateKeyControls();
@@ -76,7 +73,9 @@ public sealed partial class SettingsPage : UserControl
         var saved = keyAccount is ulong id && SteamWebApi.HasKey(id);
         var entered = !string.IsNullOrWhiteSpace(ApiKey.Password);
         ApiKey.PlaceholderText = keyAccount == null ? "请先登录 Steam 并重新扫描" :
-            saved ? "已加密保存，输入新密钥可替换" : "输入密钥";
+            !saved ? "输入密钥" :
+            library.Steam.Scanning ? "正在同步…" :
+            library.Steam.ApiStatus ?? "已加密保存，输入新密钥可替换";
         ApiKey.IsEnabled = keyAccount != null && !savingKey;
         SaveKeyButton.IsEnabled = ApiKey.IsEnabled && entered;
         SaveKeyButton.Content = savingKey ? "保存中…" : "保存";
@@ -135,7 +134,6 @@ public sealed partial class SettingsPage : UserControl
         {
             SteamWebApi.Remove(id);
             ApiKey.Password = "";
-            KeyResult.Visibility = Visibility.Collapsed;
             UpdateKeyControls();
             await library.ScanAsync();
             Model.Notify("已移除此账号的本地密钥，Steam 上的密钥仍然有效。");

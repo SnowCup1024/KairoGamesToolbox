@@ -36,9 +36,7 @@ public sealed partial class GameDetailsPage : UserControl
         if (game.Release.ComingSoon) labels.Add("即将推出");
         Status.Text = string.Join("   ·   ", labels);
         Status.Visibility = labels.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        Stats.Visibility = tile.ShowPlaytime && tile.Playtime is
-            ({ Minutes: > 0 } or { Fortnight: > 0 } or { LastPlayed: not null })
-            ? Visibility.Visible : Visibility.Collapsed;
+        Stats.Visibility = tile.ShowPlaytime ? Visibility.Visible : Visibility.Collapsed;
 
         if (previous != null && previous.CoverUrl == game.CoverUrl) return;
         var image = await covers.GetAsync(game);

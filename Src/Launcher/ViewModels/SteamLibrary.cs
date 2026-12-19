@@ -10,12 +10,11 @@ namespace KairosoftGameToolbox.ViewModels;
 public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime, bool SteamOwned, bool Local)
 {
     public string Title => Game.Title;
-    public bool ShowPlaytime => SteamOwned;
+    public bool ShowPlaytime => SteamOwned && Playtime is
+        ({ Minutes: > 0 } or { Fortnight: > 0 } or { LastPlayed: not null });
     public string Subtitle(bool compact)
     {
-        if (!ShowPlaytime) return Game.DateLabel;
-        if (Playtime is not { Minutes: > 0 } and not { Fortnight: > 0 } and not { LastPlayed: not null })
-            return "未读取到时间数据";
+        if (!ShowPlaytime || Playtime == null) return Game.DateLabel;
 
         var lines = new List<string>(3);
         if (Playtime.Minutes != null) lines.Add($"游戏时间：{Total}");

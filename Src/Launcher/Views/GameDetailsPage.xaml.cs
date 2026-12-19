@@ -38,7 +38,7 @@ public sealed partial class GameDetailsPage : UserControl
         {
             Back.Focus(FocusState.Programmatic);
             Motion.Enter(LaunchCard, 13, 315, .62f);
-            Motion.Enter(Introduction, 16, 365, .55f);
+            Motion.Enter(InfoCards, 16, 365, .55f);
             Motion.Enter(Stats, 21, 415, .5f);
             model.Runtime.Changed += UpdateAction;
             model.Clock.Updated += RefreshTime;
@@ -163,8 +163,8 @@ public sealed partial class GameDetailsPage : UserControl
         Cards.ColumnDefinitions[1].Width = new GridLength(narrow ? 0 : 1, GridUnitType.Star);
         Cards.ColumnSpacing = narrow ? 0 : 16;
         Cards.RowSpacing = narrow ? 16 : 0;
-        Grid.SetColumn(Introduction, narrow ? 0 : 1);
-        Grid.SetRow(Introduction, narrow ? 1 : 0);
+        Grid.SetColumn(InfoCards, narrow ? 0 : 1);
+        Grid.SetRow(InfoCards, narrow ? 1 : 0);
     }
 
     private static Visibility Show(bool value) => value ? Visibility.Visible : Visibility.Collapsed;

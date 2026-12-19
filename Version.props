@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <ToolboxVersion>2.0.9.2</ToolboxVersion>
+    <ToolboxVersion>2.0.9.3</ToolboxVersion>
     <Version>$(ToolboxVersion)</Version>
     <AssemblyVersion>$(ToolboxVersion)</AssemblyVersion>
     <FileVersion>$(ToolboxVersion)</FileVersion>

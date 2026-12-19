@@ -100,31 +100,47 @@
                         </Grid>
                         <views:PlaytimeCard x:Name="Stats"/>
                     </StackPanel>
-                    <Grid x:Name="Introduction" Grid.Column="1" Style="{StaticResource DetailCard}" VerticalAlignment="Top" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xE8A5;"/>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="游戏简介"/>
-                        </StackPanel>
-                        <TextBlock x:Name="Description" Grid.Row="1" Text="{Binding Game.Description}" TextWrapping="Wrap"
-                                   FontSize="15" LineHeight="26" IsTextSelectionEnabled="True"/>
-                        <StackPanel Grid.Row="2" Spacing="10" Padding="0,14,0,0" BorderThickness="0,1,0,0"
-                                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                    <StackPanel x:Name="InfoCards" Grid.Column="1" VerticalAlignment="Top" Spacing="16">
+                        <Grid x:Name="Introduction" Style="{StaticResource DetailCard}" VerticalAlignment="Top" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <FontIcon Glyph="&#xE787;" FontSize="15"/>
-                                <TextBlock Text="{Binding Game.DateLabel}"/>
+                                <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xE8A5;"/>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="游戏简介"/>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <FontIcon Glyph="&#xE8EC;" FontSize="15"/>
-                                <TextBlock IsTextSelectionEnabled="True"><Run Text="Steam AppID  "/><Run Text="{Binding Game.Appid}"/></TextBlock>
-                            </StackPanel>
-                            <HyperlinkButton x:Name="Store" Padding="0,4" Click="OpenStore">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="在 Steam 商店查看"/>
-                                    <FontIcon Glyph="&#xE8A7;" FontSize="12"/>
+                            <TextBlock x:Name="Description" Grid.Row="1" Text="{Binding Game.Description}" TextWrapping="Wrap"
+                                       FontSize="15" LineHeight="26" IsTextSelectionEnabled="True"/>
+                            <StackPanel Grid.Row="2" Spacing="10" Padding="0,14,0,0" BorderThickness="0,1,0,0"
+                                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE787;" FontSize="15"/>
+                                    <TextBlock Text="{Binding Game.DateLabel}"/>
                                 </StackPanel>
-                            </HyperlinkButton>
-                        </StackPanel>
-                    </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon Glyph="&#xE8EC;" FontSize="15"/>
+                                    <TextBlock IsTextSelectionEnabled="True"><Run Text="Steam AppID  "/><Run Text="{Binding Game.Appid}"/></TextBlock>
+                                </StackPanel>
+                                <HyperlinkButton x:Name="Store" Padding="0,4" Click="OpenStore">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="在 Steam 商店查看"/>
+                                        <FontIcon Glyph="&#xE8A7;" FontSize="12"/>
+                                    </StackPanel>
+                                </HyperlinkButton>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Style="{StaticResource DetailCard}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xE74E;"/>
+                            <TextBlock Grid.Column="1" Style="{StaticResource CardTitle}" Text="游戏存档" VerticalAlignment="Center"/>
+                            <Border Grid.Column="2" Padding="10,4" CornerRadius="12" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                                <TextBlock Text="暂未开放" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </Border>
+                        </Grid>
+                        <Grid Style="{StaticResource DetailCard}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xEA86;"/>
+                            <TextBlock Grid.Column="1" Style="{StaticResource CardTitle}" Text="游戏模组" VerticalAlignment="Center"/>
+                            <Border Grid.Column="2" Padding="10,4" CornerRadius="12" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                                <TextBlock Text="暂未开放" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
                 </Grid>
             </StackPanel>
         </StackPanel>

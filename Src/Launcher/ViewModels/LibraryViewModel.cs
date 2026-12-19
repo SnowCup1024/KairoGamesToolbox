@@ -13,6 +13,14 @@ public sealed class LibraryViewModel : ObservableObject
     private readonly SettingsStore settings;
     public SteamLibrary Steam { get; }
 
+    internal Services.PlaytimeGroups Groups { get; } = new();
+
+    internal void MergeTime(uint id, IEnumerable<string> directories)
+    {
+        Groups.Merge(id, directories);
+        Filter();
+    }
+
     public Services.LocalPlaytime Clock { get; } = new();
     public Services.GameRuntime Runtime { get; }
 
@@ -109,6 +117,7 @@ public sealed class LibraryViewModel : ObservableObject
             if (!IsSteamDirectory(id, copy.Directory)
                 && !sources.Any(s => string.Equals(copy.Directory, s.Directory, StringComparison.OrdinalIgnoreCase)))
                 sources.Add(new(copy.Directory, 0, 0, null));
+        sources = Groups.Combine(id, sources);
         if (tile.SteamOwned)
             sources.Insert(0, new(null, tile.Playtime?.Minutes * 60d, tile.Playtime?.Fortnight * 60d, tile.Playtime?.LastPlayed));
         return sources;

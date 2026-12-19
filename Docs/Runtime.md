@@ -42,6 +42,8 @@
 - 有 `steam_appid.txt` 时，AppID 必须有效且已收录。名称有候选时，AppID 必须在候选中。名称没有命中时可由 AppID 确认。
 - 没有该文件时，名称必须唯一匹配一款游戏。
 
+“合并计时”按同一 AppID 关联所选本地副本的路径，已合并组整体参与选择。仅在展示时汇总各路径的累计和近两周时长、取最近运行日期，不改原始记录或启动偏好。
+
 目录内的游戏跟随游戏库排序，不受搜索过滤。同一游戏的多个副本按路径排列。目录默认展开，可分别收起，重扫和排序保留本次运行中的收起状态。
 
 ## 游戏库与详情
@@ -80,6 +82,7 @@
 | --- | --- |
 | `Settings/appearance.json` | 主题、材质、窗口记忆与位置、启动游戏后最小化、托盘与关闭行为。确认恢复默认设置只重置这些偏好。 |
 | `Settings/library.json` | 游戏库排序及按 AppID 保存的启动来源（Steam 或本地目录），独立于外观设置。 |
+| `Data/Playtime/<AppID>.groups.json` | 本地副本计时分组，每条路径只归入一个组。 |
 | `Data/Playtime/<AppID>.json` | 本地副本历史时间段。独立于目录关联和 Steam 账号，解除关联、屏蔽、更换目录与重置偏好均保留。 |
 | `Settings/local-games.json` | 按扫描目录分别保存已确认和已屏蔽的 AppID 与安装路径。 |
 | `Settings/steam-<SteamID>.bin` | Windows DataProtectionProvider 以 `LOCAL=user` 加密的密钥。 |

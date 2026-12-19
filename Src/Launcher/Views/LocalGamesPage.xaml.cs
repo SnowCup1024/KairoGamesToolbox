@@ -27,6 +27,7 @@ public sealed partial class LocalGamesPage : UserControl
         this.covers = covers;
         InitializeComponent();
         Motion.Feedback(Add);
+        Motion.Feedback(Merge);
         Motion.Feedback(Rescan);
         window.Closed += (_, _) => lifetime.Cancel();
         library.CatalogLoaded += games =>
@@ -59,6 +60,7 @@ public sealed partial class LocalGamesPage : UserControl
     private void UpdateControls()
     {
         Add.IsEnabled = !busy && ready;
+        Merge.IsEnabled = !busy && roots.Any(r => r.Games.Length > 0);
         Rescan.IsEnabled = !busy && roots.Length > 0;
         FolderScroll.IsEnabled = !busy;
         Progress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
@@ -89,6 +91,72 @@ public sealed partial class LocalGamesPage : UserControl
             busy = false;
             if (!lifetime.IsCancellationRequested) UpdateControls();
         }
+    }
+
+    private async void Merge_Click(object sender, RoutedEventArgs args) => await RunAsync(MergeAsync);
+
+    private async Task MergeAsync()
+    {
+        var order = library.LocalOrder();
+        var copies = roots.SelectMany(root => root.Games)
+            .Where(g => library.Copies(g.AppId).Contains(g) && !library.IsSteamDirectory(g.AppId, g.Directory))
+            .OrderBy(g => order.GetValueOrDefault(g.AppId, int.MaxValue))
+            .ThenBy(g => g.Directory, StringComparer.OrdinalIgnoreCase).ToArray();
+        if (copies.Length == 0)
+        {
+            window.Model.Notify("没有可合并计时的本地副本。", InfoBarSeverity.Informational);
+            return;
+        }
+        var panel = new StackPanel { Spacing = 12 };
+        var hint = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var list = new StackPanel { Spacing = 4 };
+        panel.Children.Add(hint);
+        panel.Children.Add(new ScrollViewer
+        {
+            MaxHeight = Math.Clamp(window.Content.ActualSize.Y * .48, 160, 440),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = list
+        });
+        var dialog = Dialog("合并计时", panel, "确认合并");
+        dialog.Resources["ContentDialogMaxWidth"] = Math.Min(680, window.Content.ActualSize.X - 48);
+        var boxes = new Dictionary<LocalInstall, CheckBox>();
+        var selected = new HashSet<LocalInstall>();
+        string Key(LocalInstall item) => library.Groups.Key(item.AppId, item.Directory);
+        void Update()
+        {
+            var first = selected.FirstOrDefault();
+            foreach (var (copy, box) in boxes)
+            {
+                box.Visibility = first == null || first.AppId == copy.AppId ? Visibility.Visible : Visibility.Collapsed;
+                box.IsChecked = selected.Contains(copy);
+            }
+            var count = selected.Select(Key).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            dialog.IsPrimaryButtonEnabled = count > 1;
+            hint.Text = first == null ? "选择一个本地副本，再勾选同一游戏的其他副本。"
+                : $"已选 {selected.Count} 个副本。合并后共用一条时间明细，启动和游戏文件互不影响。";
+        }
+        foreach (var copy in copies)
+        {
+            var box = new CheckBox
+            {
+                Content = Row(copy, compact: true), HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 0, 14, 0)
+            };
+            box.Click += (_, _) =>
+            {
+                var group = copies.Where(c => c.AppId == copy.AppId &&
+                    string.Equals(Key(c), Key(copy), StringComparison.OrdinalIgnoreCase));
+                if (box.IsChecked == true) selected.UnionWith(group);
+                else selected.ExceptWith(group);
+                Update();
+            };
+            boxes.Add(copy, box);
+            list.Children.Add(box);
+        }
+        Update();
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || selected.Count == 0) return;
+        lifetime.Token.ThrowIfCancellationRequested();
+        library.MergeTime(selected.First().AppId, selected.Select(c => c.Directory));
+        window.Model.Notify("已合并本地游戏时间。", InfoBarSeverity.Success);
     }
 
     private async void Add_Click(object sender, RoutedEventArgs args) => await RunAsync(() => PickAsync(null));

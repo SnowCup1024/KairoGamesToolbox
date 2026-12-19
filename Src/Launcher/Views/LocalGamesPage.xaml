@@ -29,16 +29,22 @@
         </DataTemplate>
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,16,*">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,16,0">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,16,0">
             <TextBlock Text="游戏目录" FontWeight="Normal" FontSize="17" VerticalAlignment="Center"/>
-            <Button x:Name="Rescan" Grid.Column="1" Width="112" Height="36" CornerRadius="9" Padding="0"
+            <Button x:Name="Merge" Grid.Column="1" Height="36" CornerRadius="9" Click="Merge_Click">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE823;" FontSize="14"/>
+                    <TextBlock Text="合并计时"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="Rescan" Grid.Column="2" Width="112" Height="36" CornerRadius="9" Padding="0"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="Rescan_Click">
                 <Grid ColumnDefinitions="16,Auto" ColumnSpacing="8">
                     <FontIcon Glyph="&#xE72C;" FontSize="14" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="1" Text="重新扫描" FontSize="14" LineHeight="20" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
-            <Button x:Name="Add" Grid.Column="2" Width="112" Height="36" CornerRadius="9" Padding="0"
+            <Button x:Name="Add" Grid.Column="3" Width="112" Height="36" CornerRadius="9" Padding="0"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Style="{StaticResource AccentButtonStyle}" Click="Add_Click">
                 <Grid ColumnDefinitions="16,Auto" ColumnSpacing="8">

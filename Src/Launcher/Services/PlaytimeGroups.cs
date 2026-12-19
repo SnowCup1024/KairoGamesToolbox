@@ -34,12 +34,16 @@ internal sealed class PlaytimeGroups
     public string Key(uint id, string path) =>
         Load(id).FirstOrDefault(g => g.Contains(path, Paths))?[0] ?? path;
 
-    public List<PlaySource> Combine(uint id, List<PlaySource> rows)
+    public List<PlaySource> Combine(uint id, List<PlaySource> rows, IEnumerable<string> current)
     {
         if (Load(id).Length == 0) return rows;
+        var active = current.ToHashSet(Paths);
         return rows.GroupBy(r => Key(id, r.Directory!), Paths).Select(g =>
-            g.Count() == 1 ? g.First() : new PlaySource(string.Join("\n", g.Select(r => r.Directory)),
-                g.Sum(r => r.Seconds), g.Sum(r => r.Recent), g.Max(r => r.Last))).ToList();
+        {
+            var labels = g.Select(r => r.Directory!).Where(active.Contains).ToArray();
+            return new PlaySource(string.Join("\n", labels.Length > 0 ? labels : g.Select(r => r.Directory!)),
+                g.Sum(r => r.Seconds), g.Sum(r => r.Recent), g.Max(r => r.Last));
+        }).ToList();
     }
 
     public void Merge(uint id, IEnumerable<string> directories)

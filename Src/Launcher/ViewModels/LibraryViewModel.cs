@@ -117,7 +117,7 @@ public sealed class LibraryViewModel : ObservableObject
             if (!IsSteamDirectory(id, copy.Directory)
                 && !sources.Any(s => string.Equals(copy.Directory, s.Directory, StringComparison.OrdinalIgnoreCase)))
                 sources.Add(new(copy.Directory, 0, 0, null));
-        sources = Groups.Combine(id, sources);
+        sources = Groups.Combine(id, sources, Copies(id).Select(c => c.Directory));
         if (tile.SteamOwned)
             sources.Insert(0, new(null, tile.Playtime?.Minutes * 60d, tile.Playtime?.Fortnight * 60d, tile.Playtime?.LastPlayed));
         return sources;

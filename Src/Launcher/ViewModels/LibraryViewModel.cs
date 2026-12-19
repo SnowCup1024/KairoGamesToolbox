@@ -62,9 +62,18 @@ public sealed class LibraryViewModel : ObservableObject
     {
         if (catalog is null) return;
         var key = Game.Normalize(Query);
-        var matches = catalog.Games.Where(game => key.Length == 0 ||
-            game.Matches(key) || game.MatchesChineseSubsequence(key));
-        Visible = OrderedTiles(matches).ToArray();
+        if (key.Length == 0)
+        {
+            Visible = OrderedTiles(catalog.Games).ToArray();
+            return;
+        }
+
+        Visible = catalog.Games.Select(game => (game, rank: game.SearchRank(key)))
+            .Where(hit => hit.rank != Game.Match.None)
+            .OrderBy(hit => hit.rank)
+            .ThenBy(hit => hit.game.Appid)
+            .Select(hit => Steam.Tile(hit.game, localIds.Contains(hit.game.Appid)))
+            .ToArray();
     }
 
     // 本地目录跟随游戏库排序，但不受搜索框过滤。

@@ -29,12 +29,28 @@ public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseI
     public static string Normalize(string value) => new(value.Normalize(NormalizationForm.FormKC)
         .Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
-    public bool Matches(string query) => query.Length == 0 || Appid.ToString() == query
-        || Names.Values.Any(name => Normalize(name).Contains(query))
-        || SteamNames?.Values.Any(name => !string.IsNullOrWhiteSpace(name) && Normalize(name).Contains(query)) == true
-        || SortName.Contains(query) || Initials.Contains(query) || MatchesPinyin(query);
+    public enum Match { Exact, Name, FullPinyin, Phonetic, Fuzzy, Subsequence, None }
 
-    public bool MatchesChineseSubsequence(string query)
+    public Match SearchRank(string query)
+    {
+        if (query.Length == 0) return Match.None;
+        if (Appid.ToString() == query) return Match.Exact;
+        var partial = false;
+        foreach (var name in Names.Values.Concat(SteamNames?.Values ?? Enumerable.Empty<string>()))
+        {
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            var normalized = Normalize(name);
+            if (normalized == query) return Match.Exact;
+            partial |= normalized.Contains(query);
+        }
+        if (partial) return Match.Name;
+        if (SortName == query || Initials == query) return Match.FullPinyin;
+        if (SortName.Contains(query) || Initials.Contains(query)) return Match.Phonetic;
+        if (MatchesChineseSubsequence(query)) return Match.Subsequence;
+        return MatchPinyin(query);
+    }
+
+    private bool MatchesChineseSubsequence(string query)
     {
         if (query.Length < 2 || !query.Any(c => c is >= '\u3400' and <= '\u9fff')) return false;
         bool MatchesTitle(string title)
@@ -47,10 +63,10 @@ public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseI
         return MatchesTitle(Title) || (SteamNames?.GetValueOrDefault("schinese") is { } original && MatchesTitle(original));
     }
 
-    private bool MatchesPinyin(string query)
+    private Match MatchPinyin(string query)
     {
         if (query.Length < 2 || query.Length > SortName.Length + 1 || !query.All(char.IsAsciiLetterOrDigit))
-            return false;
+            return Match.None;
 
         // 从任意音节起步，每个音节可取任意非空前缀。倒序更新避免同一音节重复消费。
         var matched = new bool[query.Length + 1];
@@ -62,13 +78,13 @@ public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseI
                 if (!matched[i]) continue;
                 if (i > 0) matched[i] = false;
                 var length = query.AsSpan(i).CommonPrefixLength(syllable);
-                if (i + length == query.Length) return true;
+                if (i + length == query.Length) return Match.Phonetic;
                 matched.AsSpan(i + 1, length).Fill(true);
             }
         }
 
         // 仅对较长的全拼放宽一个字母，限制在完整音节边界，避免短缩写误命中。
-        if (query.Length < 5 || !query.All(char.IsAsciiLetter)) return false;
+        if (query.Length < 5 || !query.All(char.IsAsciiLetter)) return Match.None;
         var full = SortName.AsSpan();
         for (var i = 0; i < Syllables.Length; i++)
         {
@@ -78,11 +94,11 @@ public sealed record Game(uint Appid, Dictionary<string, string> Names, ReleaseI
                 length += Syllables[j].Length;
                 if (length > query.Length + 1) break;
                 if (length >= query.Length - 1 && WithinOneEdit(full[..length], query))
-                    return true;
+                    return Match.Fuzzy;
             }
             full = full[Syllables[i].Length..];
         }
-        return false;
+        return Match.None;
     }
 
     private static bool WithinOneEdit(ReadOnlySpan<char> a, ReadOnlySpan<char> b)

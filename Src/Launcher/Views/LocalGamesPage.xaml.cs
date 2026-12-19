@@ -261,8 +261,18 @@ public sealed partial class LocalGamesPage : UserControl
         var game = catalog.FirstOrDefault(g => g.Appid == item.AppId);
         ((TextBlock)row.FindName("NameLabel")).Text = game?.Title ?? $"AppID {item.AppId}";
         ((TextBlock)row.FindName("PathLabel")).Text = item.Directory;
-        var image = (Image)row.FindName("Cover");
-        if (game != null) image.Loaded += async (_, _) => image.Source = await covers.GetAsync(game);
+        var preview = (Grid)row.FindName("Preview");
+        var banner = (Image)row.FindName("Banner");
+        var mark = (Image)row.FindName("Mark");
+        row.SizeChanged += (_, args) => preview.Width = args.NewSize.Width < 500 ? 122 : 176;
+        if (game == null) preview.Visibility = Visibility.Collapsed;
+        else row.Loaded += async (_, _) =>
+        {
+            var logo = covers.GetThumbnailAsync(game, true);
+            banner.Source = await covers.GetThumbnailAsync(game, false);
+            mark.Source = await logo;
+            preview.Visibility = banner.Source == null && mark.Source == null ? Visibility.Collapsed : Visibility.Visible;
+        };
         return row;
     }
 

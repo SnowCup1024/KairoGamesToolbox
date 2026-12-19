@@ -59,6 +59,37 @@ public sealed partial class CoverService
         finally { slots.Release(); }
     }
 
+    private readonly Dictionary<string, Task<BitmapImage?>> thumbnails = [];
+
+    public async Task<BitmapImage?> GetThumbnailAsync(Game game, bool logo)
+    {
+        if (AssetUri(game, logo) is not { } asset) return null;
+        var file = ArtworkFile(game.Appid, asset, logo);
+        if (thumbnails.TryGetValue(file, out var existing)) return await existing;
+        var task = thumbnails[file] = ReadThumbnailAsync();
+        var image = await task;
+        if (image == null && thumbnails.GetValueOrDefault(file) == task) thumbnails.Remove(file);
+        return image;
+
+        async Task<BitmapImage?> ReadThumbnailAsync()
+        {
+            try
+            {
+                if (!await CacheArtworkAsync(game, logo)) return null;
+                using var stream = new MemoryStream(await File.ReadAllBytesAsync(file));
+                using var source = stream.AsRandomAccessStream();
+                var bitmap = new BitmapImage { DecodePixelWidth = logo ? 168 : 360 };
+                await bitmap.SetSourceAsync(source);
+                return bitmap;
+            }
+            catch (Exception error)
+            {
+                BetaLog.Write($"目录缩略图加载失败 AppID {game.Appid}", error);
+                return null;
+            }
+        }
+    }
+
     public async Task<Artwork?> GetArtworkAsync(Game game, bool logo)
     {
         if (AssetUri(game, logo) is not { } asset) return null;

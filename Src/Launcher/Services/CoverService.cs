@@ -35,6 +35,7 @@ public sealed partial class CoverService
     {
         if (ReferenceEquals(activeBatch, games)) return;
         current.Clear();
+        thumbnails.Clear();
         foreach (var game in games) current[game.Appid] = game;
         activeBatch = games;
         _ = PrefetchAsync(games);

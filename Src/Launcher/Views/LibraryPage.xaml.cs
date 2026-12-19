@@ -219,9 +219,59 @@ public sealed partial class LibraryPage : UserControl
             covers.WarmDetails(tile.Game);
     }
 
+    private Source? QuickAction(LibraryTile tile)
+    {
+        if (tile.Game.Release.ComingSoon || tile.Section is not ("已安装" or "未安装"))
+            return new("Steam 商店", null, Operation.Store);
+        if (tile.Section == "未安装") return new("Steam 版", null, Operation.Install);
+        return actions.Preferred(tile.Game.Appid, actions.Options(tile).FindAll(s => s.Action == Operation.Play));
+    }
+
+    private void TileChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        if (sender is Grid { Children.Count: 2 } grid) SetQuick(grid, false);
+    }
+
+    private void RevealQuick(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args) =>
+        SetQuick((Grid)sender, true);
+
+    private void HideQuick(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args) =>
+        SetQuick((Grid)sender, false);
+
+    private void SetQuick(Grid grid, bool visible)
+    {
+        var button = (Button)grid.Children[1];
+        if (!visible || grid.DataContext is not LibraryTile tile)
+        {
+            button.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var source = QuickAction(tile);
+        var (glyph, label) = source?.Action switch
+        {
+            Operation.Store => ("\uE8A7", "在 Steam 商店查看"),
+            Operation.Install => ("\uE896", "安装游戏"),
+            _ => ("\uE768", "启动游戏")
+        };
+        ((FontIcon)((Border)button.Content).Child).Glyph = glyph;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+        button.IsEnabled = source != null && (source.Action != Operation.Play ||
+            source.Path is { } path && model.Runtime.Status(path) == null);
+        button.Visibility = Visibility.Visible;
+        Motion.Enter(button, -4, 160, 0);
+    }
+
+    private async void QuickClick(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { DataContext: LibraryTile tile } button || QuickAction(tile) is not { } source) return;
+        var id = tile.Game.Appid;
+        await actions.ExecuteAsync(id, source, () => button.IsLoaded &&
+            button.DataContext is LibraryTile current && current.Game.Appid == id && QuickAction(current) == source);
+    }
+
     private void CardMenu(UIElement sender, Microsoft.UI.Xaml.Input.ContextRequestedEventArgs args)
     {
-        if (sender is not Button { DataContext: LibraryTile tile } card) return;
+        if (sender is not Grid grid || grid.Children[0] is not Button { DataContext: LibraryTile tile } card) return;
         args.Handled = true;
         var id = tile.Game.Appid;
         var menu = new MenuFlyout();
@@ -283,13 +333,15 @@ public sealed partial class LibraryPage : UserControl
             Add("安装游戏", "\uE896", async () => await actions.ExecuteAsync(id, new("Steam 版", null, Operation.Install), Current));
             menu.Items.Add(new MenuFlyoutSeparator());
         }
-        Add("查看游戏详情", "\uE946", () => ShowDetails(card, null!));
+        Add("查看游戏详情", "\uE946", () => OpenDetails(card));
         Add("在 Steam 商店查看", "\uE8A7", async () => await actions.OpenStoreAsync(id));
         if (args.TryGetPosition(card, out var point)) menu.ShowAt(card, point);
         else menu.ShowAt(card);
     }
 
-    private void ShowDetails(object sender, RoutedEventArgs args)
+    private void ShowDetails(object sender, RoutedEventArgs args) => OpenDetails(sender);
+
+    private void OpenDetails(object sender)
     {
         if (sender is not Button { DataContext: LibraryTile tile } button || details != null) return;
         var point = button.TransformToVisual(DetailsHost).TransformPoint(new(button.ActualWidth / 2, button.ActualHeight / 2));

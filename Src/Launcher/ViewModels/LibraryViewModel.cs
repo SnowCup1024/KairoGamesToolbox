@@ -60,6 +60,8 @@ public sealed class LibraryViewModel : ObservableObject
     private Catalog? catalog;
     private LocalInstall[] local = [];
     public IEnumerable<LocalInstall> Copies(uint id) => local.Where(item => item.AppId == id);
+    public bool IsFavorite(uint id) => settings.IsFavorite(id);
+    public bool ToggleFavorite(uint id) => settings.ToggleFavorite(id);
     public string? CopyName(uint id, string path) => settings.CopyName(id, path);
     public bool RenameCopy(uint id, string path, string name) => settings.RenameCopy(id, path, name);
     public string? PreferredSource(uint id) => settings.Source(id);

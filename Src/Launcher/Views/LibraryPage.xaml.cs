@@ -66,7 +66,7 @@ public sealed partial class LibraryPage : UserControl
 
             void Section(string label, StackPanel group, ItemsRepeater repeater)
             {
-                var rows = rendered.Where(t => (t.Game.Release.ComingSoon ? "即将推出" : t.Section) == label).ToArray();
+                var rows = rendered.Where(t => (model.IsFavorite(t.Game.Appid) ? "我的收藏" : t.Game.Release.ComingSoon ? "即将推出" : t.Section) == label).ToArray();
                 if (repeater.ItemsSource is ObservableCollection<LibraryTile> current &&
                     current.Count == rows.Length)
                 {
@@ -76,11 +76,12 @@ public sealed partial class LibraryPage : UserControl
                 else repeater.ItemsSource = new ObservableCollection<LibraryTile>(rows);
                 group.Visibility = rows.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
+            Section("我的收藏", FavoritesGroup, Favorites);
             Section("已安装", InstalledGroup, Installed);
             Section("未安装", OwnedGroup, Owned);
             Section(model.Steam.HasInventory ? "未拥有" : "", GamesGroup, Games);
             Section("即将推出", UpcomingGroup, Upcoming);
-            GamesHeader.Visibility = model.Steam.HasInventory || InstalledGroup.Visibility == Visibility.Visible ||
+            GamesHeader.Visibility = model.Steam.HasInventory || FavoritesGroup.Visibility == Visibility.Visible || InstalledGroup.Visibility == Visibility.Visible ||
                 UpcomingGroup.Visibility == Visibility.Visible
                 ? Visibility.Visible : Visibility.Collapsed;
             ((TextBlock)GamesHeader.Children[0]).Text = model.Steam.HasInventory ? "未拥有" : "其他游戏";
@@ -119,7 +120,7 @@ public sealed partial class LibraryPage : UserControl
     private void ResizeViewport(object sender, SizeChangedEventArgs args)
     {
         if (args.NewSize.Height == args.PreviousSize.Height) return;
-        foreach (var grid in new[] { Installed, Owned, Games, Upcoming })
+        foreach (var grid in new[] { Favorites, Installed, Owned, Games, Upcoming })
             if (grid != null) ArrangeTiles(grid, grid.ActualWidth, args.NewSize.Height);
     }
 
@@ -268,7 +269,7 @@ public sealed partial class LibraryPage : UserControl
 
     private void TileChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
-        if (sender is Grid { Children.Count: 2 } grid) SetQuick(grid, hovered == grid);
+        if (sender is Grid { Children.Count: 3 } grid) SetQuick(grid, hovered == grid);
     }
 
     private void RevealQuick(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args)
@@ -283,7 +284,7 @@ public sealed partial class LibraryPage : UserControl
 
     private void TileUnloaded(object sender, RoutedEventArgs args)
     {
-        if (sender != hovered) return;
+        if (!ReferenceEquals(sender, hovered)) return;
         model.Runtime.Changed -= RefreshQuick;
         hovered = null;
         covers.CancelWarmup();
@@ -293,11 +294,17 @@ public sealed partial class LibraryPage : UserControl
     private void SetQuick(Grid grid, bool visible)
     {
         var button = (Button)grid.Children[1];
+        var star = (Button)grid.Children[2];
         if (!visible || grid.DataContext is not LibraryTile tile)
         {
-            button.Visibility = Visibility.Collapsed;
+            star.Visibility = button.Visibility = Visibility.Collapsed;
             return;
         }
+        var saved = model.IsFavorite(tile.Game.Appid);
+        var icon = (FontIcon)((Border)star.Content).Child;
+        icon.Glyph = saved ? "\uE735" : "\uE734";
+        icon.Foreground = new SolidColorBrush(saved ? Microsoft.UI.Colors.Gold : Microsoft.UI.Colors.White);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(star, saved ? "取消收藏" : "收藏游戏");
         var source = QuickAction(tile);
         var (glyph, label) = source?.Action switch
         {
@@ -310,8 +317,21 @@ public sealed partial class LibraryPage : UserControl
         button.IsEnabled = source != null && (source.Action != Operation.Play ||
             source.Path is { } path && model.Runtime.Status(path) == null);
         if (button.Visibility == Visibility.Visible) return;
-        button.Visibility = Visibility.Visible;
+        star.Visibility = button.Visibility = Visibility.Visible;
+        Motion.Enter(star, -5, 195, 0);
         Motion.Enter(button, -4, 160, 0);
+    }
+
+    private void FavoriteClick(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { DataContext: LibraryTile tile }) return;
+        if (!model.ToggleFavorite(tile.Game.Appid))
+        {
+            SyncWarning?.Invoke("无法保存收藏，请检查设置目录。");
+            return;
+        }
+        rendered = null;
+        Render();
     }
 
     private async void QuickClick(object sender, RoutedEventArgs args)

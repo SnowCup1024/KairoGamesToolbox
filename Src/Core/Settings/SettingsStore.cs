@@ -15,7 +15,7 @@ public sealed class SettingsStore
     };
 
     private sealed record LibraryPreferences(int Sort = -1, Dictionary<uint, string>? Sources = null,
-        Dictionary<string, string>? CopyNames = null);
+        Dictionary<string, string>? CopyNames = null, HashSet<uint>? Favorites = null);
     private LibraryPreferences Library { get => field ??= ReadLibrary(); set; }
     private static string LibraryPath => Path.Combine(AppPaths.Root, "Settings", "library.json");
 
@@ -61,6 +61,18 @@ public sealed class SettingsStore
         var sources = Library.Sources ?? new();
         sources[id] = source;
         return SaveLibrary(Library with { Sources = sources });
+    }
+
+    public bool IsFavorite(uint id) => Library.Favorites?.Contains(id) == true;
+
+    public bool ToggleFavorite(uint id)
+    {
+        var ids = new HashSet<uint>(Library.Favorites ?? []);
+        if (!ids.Add(id)) ids.Remove(id);
+        var next = Library with { Favorites = ids };
+        if (!Write(LibraryPath, next)) return false;
+        Library = next;
+        return true;
     }
 
     private static string CopyKey(uint id, string path) => $"{id}:{path.ToUpperInvariant()}";

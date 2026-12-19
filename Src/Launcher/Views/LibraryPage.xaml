@@ -47,9 +47,17 @@
                 <Button Width="32" Height="32" Padding="0" Margin="7" CornerRadius="16"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="QuickClick"
                         Visibility="Collapsed" IsTabStop="False" BorderThickness="0" Background="Transparent">
-                    <Border CornerRadius="16" Background="#DB101520" Width="32" Height="32"
+                    <Border CornerRadius="16" Background="#78101520" Width="32" Height="32"
                             BorderThickness="1" BorderBrush="#59FFFFFF">
                         <FontIcon FontSize="15" Foreground="White"/>
+                    </Border>
+                </Button>
+                <Button Width="32" Height="32" Padding="0" Margin="7,44,7,7" CornerRadius="16"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Click="FavoriteClick"
+                        Visibility="Collapsed" IsTabStop="False" BorderThickness="0" Background="Transparent">
+                    <Border CornerRadius="16" Background="#78101520" Width="32" Height="32"
+                            BorderThickness="1" BorderBrush="#59FFFFFF">
+                        <FontIcon Glyph="&#xE734;" FontSize="15" Foreground="White"/>
                     </Border>
                 </Button>
             </Grid>
@@ -107,6 +115,18 @@
         <ScrollViewer x:Name="Scroller" Grid.Row="2" SizeChanged="ResizeViewport" HorizontalContentAlignment="Stretch"
                       HorizontalScrollMode="Disabled" Margin="0,0,-16,0">
             <StackPanel Margin="0,0,16,0" Spacing="24">
+                <StackPanel x:Name="FavoritesGroup" Spacing="12" Visibility="Collapsed">
+                    <Grid x:Name="FavoritesHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                        <TextBlock Text="我的收藏" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Normal"/>
+                        <Border Grid.Column="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                    </Grid>
+                    <ItemsRepeater x:Name="Favorites" SizeChanged="ResizeGrid" ItemTemplate="{StaticResource Tile}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinItemWidth="130" MinItemHeight="195" MinColumnSpacing="16"
+                                               MinRowSpacing="20" ItemsStretch="Fill" ItemsJustification="Start"/>
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+                </StackPanel>
                 <StackPanel x:Name="InstalledGroup" Spacing="12" Visibility="Collapsed">
                     <Grid x:Name="InstalledHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
                         <TextBlock Text="已安装" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Normal"/>

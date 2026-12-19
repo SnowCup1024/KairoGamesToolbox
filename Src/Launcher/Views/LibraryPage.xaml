@@ -146,6 +146,6 @@
             <TextBlock x:Name="EmptyText" Text="没有找到匹配的游戏"/>
         </StackPanel>
     </Grid>
-    <Grid x:Name="DetailsHost"/>
+    <Grid x:Name="DetailsHost" Margin="-32,-24"/>
     </Grid>
 </UserControl>

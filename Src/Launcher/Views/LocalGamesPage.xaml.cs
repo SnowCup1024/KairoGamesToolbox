@@ -293,9 +293,12 @@ public sealed partial class LocalGamesPage : UserControl
                 review.Click += async (_, _) => await RunAsync(() => ScanAsync([root]));
                 body.Children.Add(review);
             }
+            bool first = true;
             foreach (var game in active)
             {
                 var row = (Grid)Row(game);
+                if (!first) row.BorderThickness = new Thickness(0, 1, 0, 0);
+                first = false;
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var unlink = new Button
                 {

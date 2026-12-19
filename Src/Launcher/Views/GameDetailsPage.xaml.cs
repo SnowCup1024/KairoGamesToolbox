@@ -38,16 +38,36 @@ public sealed partial class GameDetailsPage : UserControl
         Status.Visibility = labels.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         Stats.Visibility = tile.ShowPlaytime ? Visibility.Visible : Visibility.Collapsed;
 
-        if (previous != null && previous.CoverUrl == game.CoverUrl) return;
-        var image = await covers.GetAsync(game);
-        if ((DataContext as LibraryTile)?.Game.CoverUrl == game.CoverUrl) Cover.Source = image;
+        if (previous != null && previous.HeroUrl == game.HeroUrl) return;
+        var banner = covers.GetArtworkAsync(game, logo: false);
+        var logo = covers.GetArtworkAsync(game, logo: true);
+        var art = await banner;
+        if ((DataContext as LibraryTile)?.Game.HeroUrl != game.HeroUrl) return;
+        Hero.Source = art?.Image;
+        Blur.Source = art?.Background;
+        var mark = await logo;
+        if ((DataContext as LibraryTile)?.Game.HeroUrl != game.HeroUrl) return;
+        Logo.Source = mark?.Image;
+        Fallback.Visibility = mark == null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void FitContent(object sender, SizeChangedEventArgs args)
     {
-        Poster.Width = Math.Clamp(args.NewSize.Width * 0.28, 112, 220);
-        Poster.Height = Poster.Width * 1.5;
-        Overview.ColumnSpacing = args.NewSize.Width < 560 ? 16 : 28;
+        var width = args.NewSize.Width;
+        if (width <= 0 || width == args.PreviousSize.Width) return;
+        var height = Math.Clamp(width / 3, 176, 340);
+        Banner.Height = height;
+        BannerClip.Rect = new Windows.Foundation.Rect(0, 0, width, height);
+        Hero.Width = Math.Min(width * 1.2, height * 4.6);
+        Hero.Height = height;
+        Canvas.SetLeft(Hero, (width - Hero.Width) / 2);
+        Brand.Margin = new Thickness(Math.Clamp(width * 0.045, 18, 48), 0, 0, height * 0.06);
+        Logo.Width = Math.Min(width * 0.28, 240);
+        Logo.Height = height * 0.46;
+        Fallback.MaxWidth = width * 0.65;
+        Metadata.Margin = new Thickness(0, width < 640 ? 12 : 0, 0, 0);
+        Grid.SetColumn(Metadata, width < 640 ? 0 : 1);
+        Grid.SetRow(Metadata, width < 640 ? 1 : 0);
     }
 
     private void GoBack(object sender, RoutedEventArgs args) => back();

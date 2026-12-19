@@ -89,8 +89,7 @@ def display_name(name, english):
     return name
 
 
-def cover_url(appid, localized, previous):
-    # Resolve only Steam's high-resolution portrait metadata. Never fetch image bytes.
+def artwork_url(appid, localized, previous, fields):
     prefix = f"steam/apps/{appid}/"
     base = f"{COVER_ROOT}{appid}/"
     for lang in ("schinese", "english"):
@@ -98,20 +97,25 @@ def cover_url(appid, localized, previous):
         if not isinstance(assets, dict):
             continue
         template = assets.get("asset_url_format")
-        filename = assets.get("library_capsule_2x")
-        if not isinstance(template, str) or not isinstance(filename, str):
+        if not isinstance(template, str):
             continue
         if not re.fullmatch(re.escape(prefix + "${FILENAME}") + r"(?:\?t=\d+)?", template):
             continue
-        if re.fullmatch(COVER_FILE, filename):
-            return base + filename + template.split("${FILENAME}")[1]
-    print(f"::warning::No valid Steam portrait metadata for AppID {appid}")
+        for field in fields:
+            filename = assets.get(field)
+            if isinstance(filename, str) and re.fullmatch(COVER_FILE, filename):
+                return base + filename + template.split("${FILENAME}")[1]
+    print(f"::warning::No valid {fields[0]} metadata for AppID {appid}")
     if isinstance(previous, str) and re.fullmatch(re.escape(base) + COVER_FILE + r"(?:\?t=\d+)?", previous):
         return previous
     return None
 
 
-def game(appid, localized, previous_cover):
+def hero_url(appid, localized, previous):
+    return artwork_url(appid, localized, previous, ("library_hero_2x", "library_hero"))
+
+
+def game(appid, localized, previous):
     names = {lang: localized[lang][appid]["name"].strip() for lang in LANGUAGES}
     if not all(names.values()):
         raise ValueError(f"Missing title for {appid}")
@@ -129,7 +133,8 @@ def game(appid, localized, previous_cover):
         raise ValueError(f"Missing release timestamp for {appid}")
     return {
         "appid": appid, "names": names,
-        "cover_url": cover_url(appid, localized, previous_cover),
+        "cover_url": artwork_url(appid, localized, previous.get("cover_url"), ("library_capsule_2x",)),
+        "hero_url": hero_url(appid, localized, previous.get("hero_url")),
         "release": {"coming_soon": upcoming, "timestamp": stamp, "display": display,
                     "message": release.get("custom_release_date_message") or None},
         "description_zh_cn": info.get("short_description") or None,
@@ -142,12 +147,12 @@ def game(appid, localized, previous_cover):
 
 def refresh(previous):
     ids = discover()
-    covers = {item["appid"]: item.get("cover_url") for item in previous}
-    missing = covers.keys() - set(ids)
+    prior = {item["appid"]: item for item in previous}
+    missing = prior.keys() - set(ids)
     if missing:
         raise ValueError(f"Previously listed AppIDs missing: {sorted(missing)}")
     localized = {language: details(ids, language) for language in LANGUAGES}
-    return [game(appid, localized, covers.get(appid)) for appid in ids]
+    return [game(appid, localized, prior.get(appid, {})) for appid in ids]
 
 
 def apply_overrides(games, overrides):

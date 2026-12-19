@@ -11,7 +11,7 @@ namespace KairosoftGameToolbox.Services;
 
 public enum CoverTone { Original, Muted, Gray }
 
-public sealed class CoverService
+public sealed partial class CoverService
 {
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
@@ -54,7 +54,7 @@ public sealed class CoverService
         AppPaths.CheckDirectory(AppPaths.Root);
         AppPaths.CheckDirectory(Path.GetDirectoryName(Folder)!);
         AppPaths.CheckDirectory(Folder);
-        return Directory.EnumerateFiles(Folder, "*.jpg", SearchOption.TopDirectoryOnly);
+        return Directory.EnumerateFiles(Folder, "*.jpg").Concat(Directory.EnumerateFiles(Folder, "logo-*.png"));
     }
 
     public static (int Count, long Bytes) Usage()
@@ -76,6 +76,7 @@ public sealed class CoverService
         try
         {
             await Task.WhenAll(images.Values.ToArray());
+            await Task.WhenAll(artwork.Values.ToArray());
             images.Clear();
             Cleared?.Invoke();
             await Task.Run(() =>

@@ -35,7 +35,8 @@
 - `description_zh_cn` 为简中请求返回的短简介，缺失时为 null。游戏支持的语言按 Steam 的 `elanguage` 和 `eadditionallanguage` 两套编号分别保存在 `supported_languages`、`additional_languages`。不混用两类编号，不保存 -1 占位值。
 - `release.coming_soon` 区分计划与已发行。仅公开完整日期时提供 `timestamp`，采用 Steam 的 `steam_release_date` 原始 Unix 秒数，客户端按当地时区转换。计划日期可能调整，不承诺精确解锁时刻。若只公布季度、年份或待定，则时间戳为 null，保留展示类型 `display` 和可选文本 `message`。不得把占位时间显示成确定日期。
 - `cover_url` 仅保存 Steam CDN 的 HTTPS 高清竖版封面地址。复用简体中文和英文详情请求，优先取简体中文的 `library_capsule_2x`，缺失或路径无效时用英文同规格资源。保留 Steam 的资源目录及版本参数。两者都不可用时记录警告，沿用同一 AppID 上次有效的地址，没有则为 null。
-- 仓库禁止存储游戏封面图片或其编码数据。采集器和工作流只处理元数据，不下载图片。目录不收录发行商、开发商、标签、价格或评价。
+- `hero_url` 保存 Steam 库横幅的 HTTPS 地址。先查简体中文，再查英文，每种语言优先选 `library_hero_2x`，缺失时选 `library_hero`。保留资源子目录和版本参数。获取失败时沿用同一游戏上次的有效横幅地址。
+- 仓库禁止存储游戏封面、横幅、徽标图片或其编码数据。采集器和工作流只处理元数据，不下载图片。目录不收录发行商、开发商、标签、价格或评价。
 
 ## 同步与异常
 

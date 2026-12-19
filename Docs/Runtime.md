@@ -12,7 +12,7 @@
 2. 后台重扫用户添加的目录并同步 Steam。没有账号缓存时先显示客户端结果，随后合并可用的 Web API 数据。刷新过程中保留浏览位置。
 3. [CatalogService](../Src/Core/Games/CatalogService.cs) 从 GitHub 下载公开目录。拒绝格式无效或早于本地的目录。AppID 集合改变时重新查询 Steam。只有同步状态变化时沿用现有游戏列表。
 
-目录采集失败或超过十天未确认时提示异常。下载失败时沿用本地数据，下载成功但无法写入缓存时仍使用在线数据。
+目录采集失败或超过十天未确认时保留可点击的警告角标。临时同步异常用底部通知提示。下载失败时沿用本地数据，下载成功但无法写入缓存时仍使用在线数据。
 
 启动自动扫描固定开启，游戏库也提供手动刷新。重启保留排序，不恢复搜索词、滚动位置或上次页面。主窗口每四秒检查 Steam 会话，未变化时跳过同步。
 
@@ -72,7 +72,7 @@
 | `Settings/steam-<SteamID>.bin` | Windows DataProtectionProvider 以 `LOCAL=user` 加密的密钥。 |
 | `Cache/Catalog/games.json` | 用于离线浏览的公开目录。 |
 | `Cache/library-<SteamID>.json` | 账号标识、目录内的授权、安装状态和游玩统计，不含昵称、密钥和游戏路径。 |
-| `Cache/Covers` | 按 AppID 与 URL 摘要分别保存竖版封面、详情横幅和徽标。横幅和徽标只在进入详情时按需获取，徽标依次尝试 Steam CDN 的 `logo_2x.png` 和 `logo.png`。新图解码并保存后才删除旧图。手动清理封面缓存同时清除这三类图片。 |
+| `Cache/Covers` | 按 AppID 与 URL 摘要分别保存竖版封面、详情横幅和徽标。启动和刷新时按竖版封面、横幅、徽标的顺序后台补齐缺失文件。每类失败汇总提示，完整失败 AppID 写入 Beta 日志。徽标依次尝试 Steam CDN 的 `logo_2x.png` 和 `logo.png`。新图解码并保存后才删除旧图。手动清理封面缓存同时清除这三类图片。 |
 | `Logs/Beta.log` | Beta 启动与异常日志，达到 1 MiB 后轮换并保留 `Beta.previous.log`。 |
 
 外观配置采用 UTF-8、两空格缩进和区分大小写的 camelCase 字段名。`theme` 取 Default、Light 或 Dark，`backdrop` 取 Recommended（默认）、Solid、Mica 或 Acrylic。推荐搭配按 [Windows 材质指南](https://learn.microsoft.com/windows/apps/design/signature-experiences/materials) 将主窗口设为云母，菜单沿用 WinUI 的亚克力。手动选择亚克力但系统不支持时尝试云母，云母不可用时使用纯色。`rememberWindow` 默认开启。`bounds` 为普通窗口的像素坐标和尺寸（x、y、width、height），关闭记忆或重置后为 null，下次居中启动。

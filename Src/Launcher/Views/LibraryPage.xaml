@@ -48,8 +48,11 @@
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <TextBlock Text="游戏库" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="Bold"/>
                 <Button x:Name="Warning" Visibility="Collapsed" Width="24" Height="24" MinHeight="0" Padding="0"
-                        CornerRadius="12" BorderThickness="0" AutomationProperties.Name="查看游戏目录异常原因">
-                    <TextBlock Text="!" FontWeight="Bold" Foreground="White"/>
+                        CornerRadius="12" BorderThickness="0" Background="Transparent" AutomationProperties.Name="查看游戏目录异常原因">
+                    <Border x:Name="WarningBadge" Width="24" Height="24" CornerRadius="12">
+                        <TextBlock Text="!" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
                     <Button.Flyout>
                         <Flyout>
                             <TextBlock x:Name="WarningMessage" MaxWidth="300" TextWrapping="Wrap"/>

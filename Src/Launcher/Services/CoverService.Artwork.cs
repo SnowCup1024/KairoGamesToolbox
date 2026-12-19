@@ -12,8 +12,23 @@ public sealed partial class CoverService
     public sealed record Artwork(BitmapSource Image, BitmapSource? Background = null);
     private readonly Dictionary<string, Task<Artwork?>> artwork = [];
 
+    private static string ArtworkFile(uint appid, Uri hero, bool logo)
+    {
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hero.AbsoluteUri)));
+        return Path.Combine(Folder, logo ? $"logo-{appid}.{key}.png" : $"hero-{appid}.{key}.jpg");
+    }
+
+    private async Task<bool> CacheArtworkAsync(Game game, bool logo)
+    {
+        if (!Uri.TryCreate(game.HeroUrl, UriKind.Absolute, out var hero)) return false;
+        var file = ArtworkFile(game.Appid, hero, logo);
+        if (File.Exists(file)) return true;
+        await GetArtworkAsync(game, logo, cacheOnly: true);
+        return File.Exists(file);
+    }
+
     // 详情大图仅在页面打开期间保留，快速切换时合并同一资源的下载。
-    public async Task<Artwork?> GetArtworkAsync(Game game, bool logo)
+    public async Task<Artwork?> GetArtworkAsync(Game game, bool logo, bool cacheOnly = false)
     {
         if (downloads.IsCancellationRequested || !Uri.TryCreate(game.HeroUrl, UriKind.Absolute, out var hero)
             || hero.Scheme != "https" || !hero.IsDefaultPort || hero.Host != "shared.akamai.steamstatic.com"
@@ -22,16 +37,26 @@ public sealed partial class CoverService
 
         var prefix = logo ? $"logo-{game.Appid}" : $"hero-{game.Appid}";
         var ext = logo ? "png" : "jpg";
-        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(hero.AbsoluteUri)));
-        var file = Path.Combine(Folder, $"{prefix}.{key}.{ext}");
-        if (artwork.TryGetValue(file, out var pending)) return await pending;
-        var task = artwork[file] = LoadArtworkAsync(hero, game.Appid, file, $"{prefix}.*.{ext}", logo, downloads.Token);
+        var file = ArtworkFile(game.Appid, hero, logo);
+        if (artwork.TryGetValue(file, out var pending))
+        {
+            var ready = await pending;
+            if (cacheOnly || ready != null || downloads.IsCancellationRequested || !File.Exists(file)) return ready;
+            return await ReadCachedArtworkAsync(file, logo, downloads.Token);
+        }
+        var task = artwork[file] = LoadArtworkAsync(hero, game.Appid, file, $"{prefix}.*.{ext}", logo, cacheOnly, downloads.Token);
         try { return await task; }
         finally { artwork.Remove(file); }
     }
 
+    private static async Task<Artwork?> ReadCachedArtworkAsync(string file, bool logo, CancellationToken token)
+    {
+        try { return await DecodeArtworkAsync(await File.ReadAllBytesAsync(file, token), logo); }
+        catch (Exception) { return null; }
+    }
+
     private async Task<Artwork?> LoadArtworkAsync(Uri hero, uint appid, string file, string pattern,
-        bool logo, CancellationToken token)
+        bool logo, bool cacheOnly, CancellationToken token)
     {
         await slots.WaitAsync();
         try
@@ -53,7 +78,18 @@ public sealed partial class CoverService
                 }
             }
             else bytes = await Client.GetByteArrayAsync(hero, token);
-            var result = await DecodeArtworkAsync(bytes, logo);
+            // 预下载只解码缩略图验证文件，避免为整个目录创建全分辨率位图。
+            Artwork? result = null;
+            if (cacheOnly)
+            {
+                using var stream = new MemoryStream(bytes);
+                using var source = stream.AsRandomAccessStream();
+                var decoder = await BitmapDecoder.CreateAsync(source);
+                await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+                    new BitmapTransform { ScaledWidth = 32, ScaledHeight = 16 },
+                    ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+            }
+            else result = await DecodeArtworkAsync(bytes, logo);
             var temp = file + ".tmp";
             try
             {
@@ -62,6 +98,7 @@ public sealed partial class CoverService
                 {
                     await File.WriteAllBytesAsync(temp, bytes, token);
                     token.ThrowIfCancellationRequested();
+                    if (current.GetValueOrDefault(appid)?.HeroUrl != hero.OriginalString) return null;
                     File.Move(temp, file, true);
                 }
                 finally { File.Delete(temp); }
@@ -73,7 +110,7 @@ public sealed partial class CoverService
         }
         catch (Exception)
         {
-            if (token.IsCancellationRequested) return null;
+            if (token.IsCancellationRequested || cacheOnly) return null;
             try
             {
                 var old = Directory.EnumerateFiles(Folder, pattern).FirstOrDefault(path => path != file);

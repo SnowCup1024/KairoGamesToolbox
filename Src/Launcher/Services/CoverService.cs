@@ -20,7 +20,7 @@ public sealed partial class CoverService
     private static string Folder => AppPaths.Covers;
     private readonly SemaphoreSlim slots = new(4);
     private readonly Dictionary<(string Url, CoverTone Tone), Task<ImageSource?>> images = [];
-    private readonly Dictionary<uint, string?> current = [];
+    private readonly Dictionary<uint, Game> current = [];
     private CancellationTokenSource downloads = new();
     public event Action? Cleared;
 
@@ -30,23 +30,70 @@ public sealed partial class CoverService
         return Path.Combine(Folder, $"{game.Appid}.{key}.jpg");
     }
 
-    // 即使游戏不在当前搜索结果内，也要更新已经缓存过的封面。
+    private Game[]? activeBatch;
+    public event Action<string>? DownloadWarning;
+
     public void UpdateCatalog(Game[] games)
     {
+        if (ReferenceEquals(activeBatch, games)) return;
         current.Clear();
-        foreach (var game in games) current[game.Appid] = game.CoverUrl;
+        foreach (var game in games) current[game.Appid] = game;
         if (downloads.IsCancellationRequested) return;
+        activeBatch = games;
+        _ = PrefetchAsync(games, downloads.Token);
+    }
+
+    private async Task PrefetchAsync(Game[] games, CancellationToken token)
+    {
+        bool Stopped() => token.IsCancellationRequested || !ReferenceEquals(activeBatch, games);
         try
         {
-            var cached = Files().ToLookup(path => Path.GetFileName(path).Split('.')[0]);
-            foreach (var game in games)
+            // 让可见卡片先发起请求。后台补齐整个目录，搜索和滚动不改变下载范围。
+            await Task.Yield();
+            foreach (var kind in new[] { "封面", "横幅", "徽标" })
             {
-                if (game.CoverUrl == null) continue;
-                var files = cached[game.Appid.ToString()];
-                if (files.Any() && !files.Contains(FileFor(game))) _ = GetAsync(game);
+                var failed = new List<Game>();
+                async Task FetchAsync(Game game)
+                {
+                    if (kind == "封面")
+                    {
+                        if (game.CoverUrl != null)
+                        {
+                            var path = FileFor(game);
+                            if (File.Exists(path)) return;
+                            var pending = images.FirstOrDefault(p => p.Key.Url == game.CoverUrl && !p.Value.IsCompleted).Value;
+                            if (pending != null) await pending;
+                            else await GetAsync(game);
+                            if (File.Exists(path)) return;
+                        }
+                    }
+                    else if (await CacheArtworkAsync(game, kind == "徽标")) return;
+                    failed.Add(game);
+                }
+
+                foreach (var batch in games.Chunk(4))
+                {
+                    if (Stopped()) return;
+                    await Task.WhenAll(batch.Select(FetchAsync));
+                }
+                if (Stopped()) return;
+                if (failed.Count == 0) continue;
+                var names = string.Join("、", failed.Take(2).Select(g => $"《{g.Title}》"));
+                var more = failed.Count > 2 ? $"等 {failed.Count} 款游戏" : "";
+                BetaLog.Write($"{kind}下载失败 AppID {string.Join(",", failed.Select(g => g.Appid))}");
+                DownloadWarning?.Invoke($"{names}{more}的{kind}下载失败，可刷新游戏库重试。");
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        catch (Exception e)
+        {
+            if (Stopped()) return;
+            BetaLog.Write("游戏图片预下载失败", e);
+            DownloadWarning?.Invoke("游戏图片预下载失败，可刷新游戏库重试。");
+        }
+        finally
+        {
+            if (ReferenceEquals(activeBatch, games)) activeBatch = null;
+        }
     }
 
     private static IEnumerable<string> Files()
@@ -136,7 +183,7 @@ public sealed partial class CoverService
                 {
                     await File.WriteAllBytesAsync(temp, bytes, token);
                     token.ThrowIfCancellationRequested();
-                    if (current.GetValueOrDefault(game.Appid) != game.CoverUrl) return null;
+                    if (current.GetValueOrDefault(game.Appid)?.CoverUrl != game.CoverUrl) return null;
                     File.Move(temp, file, true);
                 }
                 finally { File.Delete(temp); }

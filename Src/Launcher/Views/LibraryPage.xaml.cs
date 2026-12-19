@@ -14,6 +14,8 @@ public sealed partial class LibraryPage : UserControl
     private LibraryTile[]? rendered;
     private GameDetailsPage? details;
 
+    public event Action<string>? SyncWarning;
+
     public LibraryPage(LibraryViewModel model, CoverService covers)
     {
         this.model = model;
@@ -29,7 +31,12 @@ public sealed partial class LibraryPage : UserControl
             Scroller.ChangeView(null, 0, null, true);
         };
         Refresh.Click += async (_, _) => await model.RefreshAsync(default);
-        model.PropertyChanged += (_, _) => Render();
+        model.PropertyChanged += (_, args) =>
+        {
+            Render();
+            if (args.PropertyName == nameof(model.Busy) && !model.Busy && model.Status.Length > 0)
+                SyncWarning?.Invoke(model.Status);
+        };
         model.CatalogLoaded += covers.UpdateCatalog;
         covers.Cleared += () =>
         {
@@ -84,8 +91,9 @@ public sealed partial class LibraryPage : UserControl
         Refresh.IsEnabled = !model.Busy;
         Empty.Visibility = !model.Busy && model.Visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = string.IsNullOrWhiteSpace(model.Query) ? model.Status : "没有找到匹配的游戏";
-        Warning.Visibility = model.Status.Length > 0 && !model.Busy ? Visibility.Visible : Visibility.Collapsed;
-        Warning.Background = new SolidColorBrush(model.Failed ? Microsoft.UI.Colors.Crimson : Microsoft.UI.Colors.DarkGoldenrod);
+        Warning.Visibility = !model.Busy && (model.Failed || model.Stale) && model.Status.Length > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        WarningBadge.Background = new SolidColorBrush(model.Failed ? Microsoft.UI.Colors.Crimson : Microsoft.UI.Colors.DarkGoldenrod);
         WarningMessage.Text = model.Status;
     }
 

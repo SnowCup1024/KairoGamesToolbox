@@ -44,6 +44,7 @@ public sealed class LibraryViewModel : ObservableObject
     public bool Busy { get => busy; private set => SetProperty(ref busy, value); }
     public string Status { get => status; private set => SetProperty(ref status, value); }
     public bool Failed => catalog?.Sync.Status == "failed";
+    public bool Stale => catalog != null && DateTimeOffset.UtcNow - catalog.Sync.ConfirmedAt > TimeSpan.FromDays(10);
     public LibraryTile[] Visible { get => visible; private set => SetProperty(ref visible, value); }
     public string Query { get => query; set { if (SetProperty(ref query, value)) Filter(); } }
     public int Sort
@@ -100,8 +101,8 @@ public sealed class LibraryViewModel : ObservableObject
             {
                 catalog = await Task.Run(service.Local, token);
                 Steam.Restore(catalog.Games);
-                CatalogLoaded?.Invoke(catalog.Games);
             }
+            CatalogLoaded?.Invoke(catalog.Games);
             ScanLocal?.Invoke();
             if (initial && Visible.Length == 0) Filter();
             await ScanAsync();
@@ -123,7 +124,7 @@ public sealed class LibraryViewModel : ObservableObject
         finally
         {
             if (Failed) warning = "Steam 目录采集失败，保留上次成功的游戏数据。" + warning;
-            else if (catalog != null && DateTimeOffset.UtcNow - catalog.Sync.ConfirmedAt > TimeSpan.FromDays(10))
+            else if (Stale)
                 warning = "目录超过十天未确认更新。" + warning;
             Status = warning;
             Busy = false;

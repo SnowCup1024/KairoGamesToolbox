@@ -43,6 +43,9 @@ public sealed partial class MainWindow : Window
 
         LibraryItem.Content = ShellText.Library;
         var libraryPage = new Views.LibraryPage(library, covers);
+        void Warn(string message) => Model.Notify(message, InfoBarSeverity.Warning);
+        libraryPage.SyncWarning += Warn;
+        covers.DownloadWarning += Warn;
         Library.Content = libraryPage;
         LocalHost.Content = new Views.LocalGamesPage(this, library, covers);
         var monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };

@@ -31,6 +31,8 @@ public sealed partial class PlaytimeCard : UserControl
         Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
     }
 
+    internal void SetWash(Brush wash) => Wash.Background = wash;
+
     private double? Amount(PlaySource s) => recent ? s.Recent : s.Seconds;
     private static string SourceName(PlaySource s) => s.Directory == null ? "Steam 版" : "本地游戏";
     private int ColorIndex(int i) => data[i].Directory == null ? 0 : 1 + (i - (data[0].Directory == null ? 1 : 0)) % (palette.Length - 1);

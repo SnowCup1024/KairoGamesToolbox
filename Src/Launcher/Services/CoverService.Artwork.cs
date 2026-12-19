@@ -10,7 +10,7 @@ namespace KairosoftGameToolbox.Services;
 
 public sealed partial class CoverService
 {
-    public sealed record Artwork(BitmapSource Image, BitmapSource? Background = null);
+    public sealed record Artwork(BitmapSource Image, BitmapSource? Background = null, Windows.UI.Color? Accent = null);
     private readonly Dictionary<string, Task<Artwork?>> artwork = [];
 
     private static string ArtworkFile(uint appid, Uri asset, bool logo)
@@ -238,7 +238,37 @@ public sealed partial class CoverService
             FadeEdges(pixels, width);
             return small;
         });
-        return new(Bitmap(pixels, width, height), Bitmap(background, 60, 13));
+        return new(Bitmap(pixels, width, height), Bitmap(background, 60, 13), AccentColor(background));
+    }
+
+    // 只统计底图中央的原始采样区。按色相聚类，降低白色天空、黑色描边的权重。
+    private static Windows.UI.Color? AccentColor(byte[] background)
+    {
+        Span<(int Weight, int R, int G, int B)> bins = stackalloc (int, int, int, int)[12];
+        bins.Clear();
+        int best = 0;
+        for (int y = 0; y < 13; y++)
+        for (int x = 10; x < 50; x++)
+        {
+            int i = (y * 60 + x) * 4;
+            int b = background[i], g = background[i + 1], r = background[i + 2];
+            var high = Math.Max(r, Math.Max(g, b));
+            var low = Math.Min(r, Math.Min(g, b));
+            int chroma = high - low;
+            if (chroma < 18 || high < 48) continue;
+            var hue = high == r ? (g - b) / (double)chroma :
+                high == g ? 2 + (b - r) / (double)chroma : 4 + (r - g) / (double)chroma;
+            var index = ((int)Math.Round(hue * 2) + 12) % 12;
+            ref var bin = ref bins[index];
+            bin.Weight += chroma;
+            bin.R += r * chroma;
+            bin.G += g * chroma;
+            bin.B += b * chroma;
+            if (bin.Weight > bins[best].Weight) best = index;
+        }
+        var (weight, red, green, blue) = bins[best];
+        return weight == 0 ? null : Windows.UI.Color.FromArgb(255,
+            (byte)(red / weight), (byte)(green / weight), (byte)(blue / weight));
     }
 
     private static WriteableBitmap Bitmap(byte[] pixels, int width, int height)

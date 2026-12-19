@@ -65,29 +65,14 @@
                 <Grid x:Name="Cards" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="16" VerticalAlignment="Top">
                         <Grid Style="{StaticResource DetailCard}" Padding="0" RowDefinitions="Auto,Auto">
-                            <Grid CornerRadius="13">
-                                <Grid.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#FF4758AD" Offset="0"/>
-                                        <GradientStop Color="#FF23807F" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Grid.Background>
+                            <Grid x:Name="LaunchSurface" CornerRadius="13" Background="#394455">
                                 <Border IsHitTestVisible="False">
                                     <Border.Background>
                                         <ImageBrush ImageSource="{Binding Source, ElementName=Hero}" Stretch="UniformToFill"
                                                     AlignmentX="Left" AlignmentY="Center"/>
                                     </Border.Background>
                                 </Border>
-                                <Border IsHitTestVisible="False">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                                            <GradientStop Color="#FA192952" Offset="0"/>
-                                            <GradientStop Color="#DC27386C" Offset="0.35"/>
-                                            <GradientStop Color="#521A2855" Offset="0.78"/>
-                                            <GradientStop Color="#2618274C" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
+                                <Border x:Name="LaunchShade" IsHitTestVisible="False" Background="#90202834"/>
                                 <Image x:Name="LaunchLogo" Source="{Binding Source, ElementName=Logo}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                        Width="108" Height="68" Margin="0,0,18,0" Stretch="Uniform" IsHitTestVisible="False"/>
                                 <Button x:Name="Launch" Click="RunAction" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
@@ -100,9 +85,9 @@
                                         <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#36051228"/>
                                     </Button.Resources>
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                        <Border Width="46" Height="46" CornerRadius="23" BorderThickness="1" BorderBrush="#75FFFFFF">
+                                        <Border x:Name="ActionDisc" Width="46" Height="46" CornerRadius="23" BorderThickness="1" BorderBrush="#75FFFFFF">
                                             <Border.Background>
-                                                <AcrylicBrush TintColor="#759CDD" TintOpacity="0.36" FallbackColor="#804D6595"/>
+                                                <AcrylicBrush TintColor="#889099" TintOpacity="0.36" FallbackColor="#80555F69"/>
                                             </Border.Background>
                                             <FontIcon x:Name="ActionIcon" FontSize="21" Foreground="White"/>
                                         </Border>

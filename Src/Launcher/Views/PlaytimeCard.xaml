@@ -3,15 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="14"
           BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
-        <Border IsHitTestVisible="False">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.75">
-                    <GradientStop Color="#166B9DFF" Offset="0"/>
-                    <GradientStop Color="#0F9767FC" Offset="0.46"/>
-                    <GradientStop Color="#006988E1" Offset="1"/>
-                </LinearGradientBrush>
-            </Border.Background>
-        </Border>
+        <Border x:Name="Wash" IsHitTestVisible="False"/>
         <StackPanel Padding="18,16,18,14" Spacing="10">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
                 <FontIcon Glyph="&#xE823;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>

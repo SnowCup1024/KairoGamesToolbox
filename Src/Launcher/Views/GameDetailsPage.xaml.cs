@@ -6,7 +6,9 @@ using KairosoftGameToolbox.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.System;
+using Windows.UI;
 
 namespace KairosoftGameToolbox.Views;
 
@@ -90,9 +92,34 @@ public sealed partial class GameDetailsPage : UserControl
             {
                 Hero.Source = art?.Image;
                 Blur.Source = art?.Background;
+                ApplyArtworkColor(art?.Accent ?? Color.FromArgb(255, 94, 107, 123));
                 Banner.Visibility = art == null ? Visibility.Collapsed : Visibility.Visible;
             }
         }
+    }
+
+    private void ApplyArtworkColor(Color accent)
+    {
+        Color Tone(byte alpha, double scale, int floor = 0) => Color.FromArgb(alpha,
+            (byte)(floor + accent.R * scale), (byte)(floor + accent.G * scale), (byte)(floor + accent.B * scale));
+        var shade = new LinearGradientBrush { StartPoint = new(0, .5), EndPoint = new(1, .5) };
+        shade.GradientStops.Add(new GradientStop { Color = Tone(250, .23, 10) });
+        shade.GradientStops.Add(new GradientStop { Offset = .38, Color = Tone(226, .32, 8) });
+        shade.GradientStops.Add(new GradientStop { Offset = .83, Color = Tone(64, .38) });
+        shade.GradientStops.Add(new GradientStop { Offset = 1, Color = Tone(36, .38) });
+        LaunchSurface.Background = new SolidColorBrush(Tone(255, .64));
+        LaunchShade.Background = shade;
+        if (ActionDisc.Background is AcrylicBrush disc)
+        {
+            disc.TintColor = Tone(255, .65, 75);
+            disc.FallbackColor = Tone(190, .54, 34);
+        }
+        var wash = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(.9, 1) };
+        wash.GradientStops.Add(new GradientStop { Color = Tone(47, 1) });
+        wash.GradientStops.Add(new GradientStop { Offset = .57, Color = Tone(20, 1) });
+        wash.GradientStops.Add(new GradientStop { Offset = 1, Color = Tone(0, 1) });
+        SourceList.Background = wash;
+        Stats.SetWash(wash);
     }
 
     private void FitContent(object sender, SizeChangedEventArgs args)

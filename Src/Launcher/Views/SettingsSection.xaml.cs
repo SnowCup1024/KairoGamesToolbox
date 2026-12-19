@@ -73,7 +73,7 @@ public sealed partial class SettingsSection : UserControl
     private void Toggle(object sender, RoutedEventArgs args)
     {
         // 反向操作从画面当前的高度和角度接续，避免跳回上一个端点。
-        var height = Viewport.ActualHeight;
+        var height = Viewport.Visibility == Visibility.Collapsed ? 0 : Viewport.ActualHeight;
         var opacity = Viewport.Opacity;
         var angle = Arrow.Angle;
         motion?.Stop();
@@ -82,10 +82,18 @@ public sealed partial class SettingsSection : UserControl
         AutomationProperties.SetItemStatus(HeaderButton, open ? "已展开" : "已收起");
         // 标题和内容相接时只保留上圆角，完全收起后再恢复下圆角。
         HeaderButton.CornerRadius = new CornerRadius(11, 11, 0, 0);
+        Viewport.Height = height;
+        Viewport.Opacity = height == 0 ? 0 : opacity;
+        Arrow.Angle = angle;
         Viewport.Visibility = Visibility.Visible;
         Viewport.IsHitTestVisible = open;
-        Panel.Measure(new Size(ActualWidth - 2, double.PositiveInfinity));
-        var target = open ? Panel.DesiredSize.Height : 0;
+        // StackPanel 沿纵向按自然高度测量子项。先固定裁剪窗口，等内容完成布局再读取终点。
+        if (open)
+        {
+            Viewport.UpdateLayout();
+            Panel.Measure(new Size(Math.Max(0, ActualWidth - 2), double.PositiveInfinity));
+        }
+        var target = open ? Math.Max(Panel.DesiredSize.Height, Panel.ActualHeight) : 0;
 
         if (!Motion.Enabled)
         {
@@ -108,7 +116,6 @@ public sealed partial class SettingsSection : UserControl
         }
         var distance = Math.Abs(target - height);
         var duration = (int)Math.Clamp((open ? 285 : 235) + distance * .36, 250, open ? 525 : 430);
-        if (open && height == 0) Motion.Enter(Panel, -12, duration, .55f);
         Animate(Viewport, "Height", height, target, duration);
         Animate(Viewport, "Opacity", height == 0 ? 0 : opacity, open ? 1 : 0, duration);
         Animate(Arrow, "Angle", angle, open ? 180 : 0, duration);

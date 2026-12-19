@@ -37,9 +37,9 @@ public sealed partial class GameDetailsPage : UserControl
         Loaded += async (_, _) =>
         {
             Back.Focus(FocusState.Programmatic);
-            Motion.Enter(LaunchCard, 20, 540, .46f);
-            Motion.Enter(InfoCards, 24, 610, .4f);
-            Motion.Enter(Stats, 30, 680, .36f);
+            Motion.Enter(LaunchCard, 20, 270, .46f);
+            Motion.Enter(InfoCards, 24, 305, .4f);
+            Motion.Enter(Stats, 30, 340, .36f);
             model.Runtime.Changed += UpdateAction;
             model.Clock.Updated += RefreshTime;
             await model.Runtime.RefreshAsync();
@@ -102,7 +102,7 @@ public sealed partial class GameDetailsPage : UserControl
             if (logo)
             {
                 Logo.Source = art?.Image;
-                if (art != null && IsLoaded) Motion.Enter(Logo, 14, 490, 0, .93f);
+                if (art != null && IsLoaded) Motion.Enter(Logo, 14, 245, 0, .93f);
             }
             else
             {
@@ -110,7 +110,7 @@ public sealed partial class GameDetailsPage : UserControl
                 Blur.Source = art?.Background;
                 ApplyArtworkColor(art?.Accent ?? Color.FromArgb(255, 94, 107, 123));
                 Banner.Visibility = art == null ? Visibility.Collapsed : Visibility.Visible;
-                if (art != null && IsLoaded) Motion.Enter(Banner, 0, 430, .12f);
+                if (art != null && IsLoaded) Motion.Enter(Banner, 0, 215, .12f);
             }
         }
     }

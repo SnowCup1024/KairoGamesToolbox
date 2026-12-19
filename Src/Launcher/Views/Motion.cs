@@ -93,18 +93,18 @@ internal static class Motion
         var batch = front.Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
         if (opening)
         {
-            Fade(back, null, 0, 340);
-            Scale(back, null, .94f, 485);
-            Fade(front, 0, 1, 400);
-            Scale(front, compact, 1, 620);
+            Fade(back, null, 0, 170);
+            Scale(back, null, .94f, 243);
+            Fade(front, 0, 1, 200);
+            Scale(front, compact, 1, 310);
         }
         else
         {
             // 从合成器的当前值接续，快速返回时不先跳到全尺寸。
-            Scale(front, null, compact, 510, closing: true);
-            Fade(front, null, 0, 505, late: true);
-            Fade(back, null, 1, 485, late: true);
-            Scale(back, null, 1, 540, closing: true);
+            Scale(front, null, compact, 255, closing: true);
+            Fade(front, null, 0, 253, late: true);
+            Fade(back, null, 1, 243, late: true);
+            Scale(back, null, 1, 270, closing: true);
         }
         batch.Completed += (_, _) => finished();
         batch.End();

@@ -319,7 +319,7 @@ public sealed partial class GameDetailsPage : UserControl
                 warn("请先登录 Steam 并等待游戏库同步后再试。");
                 return;
             }
-            var uri = new Uri($"steam://rungameid/{id}");
+            var uri = new Uri($"steam://install/{id}");
             if (!await Windows.System.Launcher.LaunchUriAsync(uri)) warn("无法打开 Steam 安装界面。");
         }
         catch (OperationCanceledException) { }

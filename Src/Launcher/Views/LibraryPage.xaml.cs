@@ -14,7 +14,8 @@ public sealed partial class LibraryPage : UserControl
     private readonly CoverService covers;
     private LibraryTile[]? rendered;
     private GameDetailsPage? details;
-    private System.Numerics.Vector3 origin;
+    private System.Numerics.Vector2 anchor;
+    private float compactScale;
 
     public event Action<string>? SyncWarning;
 
@@ -48,7 +49,7 @@ public sealed partial class LibraryPage : UserControl
     private async void FirstLoad(object sender, RoutedEventArgs args)
     {
         Loaded -= FirstLoad;
-        Motion.Enter(this, 12, 340, .55f);
+        Motion.Enter(this, 22, 500, .32f, .972f);
         await model.RefreshAsync(default);
     }
 
@@ -68,6 +69,7 @@ public sealed partial class LibraryPage : UserControl
         FilterLabel.Text = filtering ? $"筛选 {count}" : "筛选";
         rendered = null;
         Render();
+        Motion.Enter(Scroller, 14, 395, .4f, .98f);
         Scroller.ChangeView(null, 0, null, true);
     }
 
@@ -133,7 +135,7 @@ public sealed partial class LibraryPage : UserControl
         SortLabel.Text = option.Text;
         model.Sort = int.Parse((string)option.Tag, System.Globalization.CultureInfo.InvariantCulture);
         Scroller.ChangeView(null, 0, null, true);
-        Motion.Enter(Scroller, 9, 245, .58f);
+        Motion.Enter(Scroller, 14, 395, .4f, .98f);
     }
 
     private void ResizeHeader(object sender, SizeChangedEventArgs args)
@@ -261,7 +263,7 @@ public sealed partial class LibraryPage : UserControl
         if (covers.Suspended || !surface.IsLoaded || !ReferenceEquals(surface.DataContext, tile)) return;
         surface.Tag = key;
         ((Image)surface.Children[0]).Source = cover;
-        if (cover != null && !cached) Motion.Enter(surface, 0, 240, 0);
+        if (cover != null && !cached) Motion.Enter(surface, 0, 370, 0);
         if (tile.Tone != CoverTone.Muted) return;
         var color = await covers.GetAsync(tile.Game);
         if (!covers.Suspended && surface.IsLoaded && ReferenceEquals(surface.DataContext, tile))
@@ -272,7 +274,7 @@ public sealed partial class LibraryPage : UserControl
     {
         var tile = (Button)sender;
         tile.Loaded -= TileLoaded;
-        Motion.Feedback(tile);
+        Motion.Feedback(tile, hover: 1.045f);
     }
 
     private async void PrepareDetails(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args)
@@ -347,8 +349,8 @@ public sealed partial class LibraryPage : UserControl
             source.Path is { } path && model.Runtime.Status(path) == null);
         if (button.Visibility == Visibility.Visible) return;
         star.Visibility = button.Visibility = Visibility.Visible;
-        Motion.Enter(star, -5, 195, 0);
-        Motion.Enter(button, -4, 160, 0);
+        Motion.Enter(star, -8, 350, 0, .76f);
+        Motion.Enter(button, -6, 305, 0, .8f);
     }
 
     private void FavoriteClick(object sender, RoutedEventArgs args)
@@ -483,17 +485,27 @@ public sealed partial class LibraryPage : UserControl
         if (sender is not Button { DataContext: LibraryTile tile } button || details != null) return;
         covers.CancelWarmup();
         var point = button.TransformToVisual(DetailsHost).TransformPoint(new(button.ActualWidth / 2, button.ActualHeight / 2));
-        origin = new((float)point.X, (float)point.Y, 0);
+        var width = Math.Max(1, DetailsHost.ActualWidth);
+        var height = Math.Max(1, DetailsHost.ActualHeight);
+        anchor = new((float)Math.Clamp(point.X / width, 0, 1), (float)Math.Clamp(point.Y / height, 0, 1));
+        compactScale = (float)Math.Clamp(Math.Sqrt(button.ActualWidth * button.ActualHeight / (width * height)), .22, .42);
         var page = new GameDetailsPage(covers, ReturnToLibrary, model, message => SyncWarning?.Invoke(message));
         details = page;
         LibraryGrid.IsHitTestVisible = false;
         DetailsHost.Children.Clear();
+        // 首次测量完成后再计时，避免创建卡片和布局占用缩放的前半段。
+        void Begin(object sender, RoutedEventArgs args)
+        {
+            page.Loaded -= Begin;
+            if (details != page) return;
+            Motion.Swap(LibraryGrid, page, DetailsHost, anchor, compactScale, true, () =>
+            {
+                if (details == page) LibraryGrid.Visibility = Visibility.Collapsed;
+            });
+        }
+        page.Loaded += Begin;
         DetailsHost.Children.Add(page);
         page.Display(tile);
-        Motion.Swap(LibraryGrid, page, origin, true, () =>
-        {
-            if (details == page) LibraryGrid.Visibility = Visibility.Collapsed;
-        });
     }
 
     public void ReturnToLibrary()
@@ -503,7 +515,12 @@ public sealed partial class LibraryPage : UserControl
         page.IsHitTestVisible = false;
         LibraryGrid.Visibility = Visibility.Visible;
         LibraryGrid.IsHitTestVisible = true;
-        Motion.Swap(LibraryGrid, page, origin, false, () =>
+        if (!page.IsLoaded)
+        {
+            DetailsHost.Children.Remove(page);
+            return;
+        }
+        Motion.Swap(LibraryGrid, page, DetailsHost, anchor, compactScale, false, () =>
         {
             if (page.Parent == DetailsHost) DetailsHost.Children.Remove(page);
         });

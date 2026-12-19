@@ -103,7 +103,7 @@ public sealed partial class AppearancePicker : UserControl
 
     public void Select(int index)
     {
-        if (IsLoaded && index != selected) Motion.Enter(index == 0 ? AutoScene : ManualScene, 5, 225, .5f);
+        if (IsLoaded && index != selected) Motion.Enter(index == 0 ? AutoScene : ManualScene, 8, 360, .42f, .955f);
         selected = index;
         if (ManualScene.Content == null || (index > 0 && Manual != index))
         {

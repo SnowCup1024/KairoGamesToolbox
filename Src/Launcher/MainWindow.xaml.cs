@@ -253,9 +253,9 @@ public sealed partial class MainWindow : Window
             if (activeIndex == index) return;
             var direction = Math.Sign(index - activeIndex);
             activeIndex = index;
-            if (!showLibrary) Views.Motion.Enter(Heading, direction * 8, 240);
+            if (!showLibrary) Views.Motion.Enter(Heading, direction * 13, 380);
             Views.Motion.Enter(showLibrary ? Library : showLocal ? LocalHost : showAbout ? AboutHost : SettingsHost,
-                direction * 19, 325);
+                direction * 31, 490, .18f, .972f);
         };
     }
 

@@ -58,8 +58,7 @@ public sealed partial class NoticeHost : UserControl
                 From = from, To = to,
                 Duration = TimeSpan.FromMilliseconds(duration), EnableDependentAnimation = true
             };
-            if (target != progress) animation.EasingFunction = new CubicEase
-                { EasingMode = to == 0 ? EasingMode.EaseInOut : EasingMode.EaseOut };
+            if (target != progress) animation.EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut };
             Storyboard.SetTarget(animation, target);
             Storyboard.SetTargetProperty(animation, property);
             sequence.Children.Add(animation);
@@ -68,9 +67,9 @@ public sealed partial class NoticeHost : UserControl
         // 容器从底边向上展开，已有气泡随布局一起移动。每条消息独立计时。
         if (motion)
         {
-            Motion.Enter(slot.Children[0], 9, 325, .7f);
-            Animate(entry, slot, "Height", 0, height, 310);
-            Animate(entry, slot, "Opacity", 0, 1, 200);
+            Motion.Enter(slot.Children[0], 14, 445, .65f);
+            Animate(entry, slot, "Height", 0, height, 425);
+            Animate(entry, slot, "Opacity", 0, 1, 335);
         }
         Animate(entry, progress, "ScaleX", 1, 0, 6000);
         entry.Completed += (_, _) =>
@@ -79,8 +78,8 @@ public sealed partial class NoticeHost : UserControl
             var exit = new Storyboard();
             entry.Stop();
             progress.ScaleX = 0;
-            Animate(exit, slot, "Height", height, 0, 220);
-            Animate(exit, slot, "Opacity", 1, 0, 150);
+            Animate(exit, slot, "Height", height, 0, 345);
+            Animate(exit, slot, "Opacity", 1, 0, 280);
             exit.Completed += (_, _) => Remove();
             exit.Begin();
         };

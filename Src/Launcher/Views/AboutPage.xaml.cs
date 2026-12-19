@@ -44,10 +44,10 @@ public sealed partial class AboutPage : UserControl
         License.Content = new AboutAction("\uE8A5", "开源许可", "\uE76C");
         HistoryTitle.Text = "更新记录";
         LoadNotes();
-        Motion.Feedback(Project, hover: 1.008f);
-        Motion.Feedback(Releases, hover: 1.008f);
-        Motion.Feedback(Issues, hover: 1.008f);
-        Motion.Feedback(License, hover: 1.008f);
+        Motion.Feedback(Project, hover: 1.018f);
+        Motion.Feedback(Releases, hover: 1.018f);
+        Motion.Feedback(Issues, hover: 1.018f);
+        Motion.Feedback(License, hover: 1.018f);
     }
 
     private static string Read(string name)
@@ -104,7 +104,7 @@ public sealed partial class AboutPage : UserControl
     private void ToggleVersion(object sender, RoutedEventArgs args)
     {
         showInternal = !showInternal;
-        Motion.Enter(VersionButton, 4, 195, .5f);
+        Motion.Enter(VersionButton, 7, 330, .36f, .95f);
         VersionButton.Content = showInternal ? ProductVersion.Internal : ProductVersion.Display;
     }
 

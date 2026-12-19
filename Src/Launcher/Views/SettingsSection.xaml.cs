@@ -100,14 +100,15 @@ public sealed partial class SettingsSection : UserControl
             {
                 From = from, To = to, Duration = TimeSpan.FromMilliseconds(ms),
                 EnableDependentAnimation = true,
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
             };
             Storyboard.SetTarget(animation, element);
             Storyboard.SetTargetProperty(animation, property);
             sequence.Children.Add(animation);
         }
-        var duration = open ? 310 : 235;
-        if (open && height == 0) Motion.Enter(Panel, -7, duration, .7f);
+        var distance = Math.Abs(target - height);
+        var duration = (int)Math.Clamp((open ? 285 : 235) + distance * .36, 250, open ? 525 : 430);
+        if (open && height == 0) Motion.Enter(Panel, -12, duration, .55f);
         Animate(Viewport, "Height", height, target, duration);
         Animate(Viewport, "Opacity", height == 0 ? 0 : opacity, open ? 1 : 0, duration);
         Animate(Arrow, "Angle", angle, open ? 180 : 0, duration);

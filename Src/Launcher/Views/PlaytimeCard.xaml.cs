@@ -18,7 +18,8 @@ public sealed partial class PlaytimeCard : UserControl
     private readonly List<Slice> arcs = [];
     private int selected = -1, hover = -1;
     private bool recent;
-    private long started;
+    private long started, focusStarted;
+    private bool sweeping, focusing;
     private static readonly (uint A, uint B)[] palette =
     [
         (0x26D3F5, 0x5269FC), (0x9262FA, 0xEE71C2), (0x10B69C, 0x71E2BC),
@@ -133,8 +134,8 @@ public sealed partial class PlaytimeCard : UserControl
         All.IsChecked = !recent;
         Recent.IsChecked = recent;
         if (!changed) return;
-        Motion.Enter(Value, recent ? 6 : -6, 245, .5f);
-        Motion.Enter(Rows, 5, 235, .65f);
+        Motion.Enter(Value, recent ? 10 : -10, 370, .36f, .94f);
+        Motion.Enter(Rows, 9, 410, .55f);
         Update(true);
     }
 
@@ -150,12 +151,17 @@ public sealed partial class PlaytimeCard : UserControl
             rows[i].Percent.Text = total == 0 || Amount(data[i]) == null ? "" :
                 percent is > 0 and < .001 ? "<0.1%" : $"{percent * 100:0.#}%";
         }
-        var last = selected < 0 ? data.Select(s => s.Last).Max() : data[selected].Last;
-        Footer.Visibility = last == null ? Visibility.Collapsed : Visibility.Visible;
-        Last.Text = last?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "";
+        UpdateLast();
         ShowFocus();
         if (animate) StartAnimation();
         else FinishAnimation();
+    }
+
+    private void UpdateLast()
+    {
+        var last = selected < 0 ? data.Select(s => s.Last).Max() : data[selected].Last;
+        Footer.Visibility = last == null ? Visibility.Collapsed : Visibility.Visible;
+        Last.Text = last?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "";
     }
 
     private void StartAnimation()
@@ -167,6 +173,7 @@ public sealed partial class PlaytimeCard : UserControl
             FinishAnimation();
             return;
         }
+        sweeping = true;
         started = System.Diagnostics.Stopwatch.GetTimestamp();
         CompositionTarget.Rendering += OnFrame;
     }
@@ -174,7 +181,8 @@ public sealed partial class PlaytimeCard : UserControl
     private void Choose(int i)
     {
         selected = selected == i ? -1 : i;
-        Update(false);
+        UpdateLast();
+        ShowFocus();
     }
 
     private void Highlight(int i)
@@ -202,7 +210,30 @@ public sealed partial class PlaytimeCard : UserControl
     private void ShowFocus()
     {
         var focus = hover < 0 ? selected : hover;
-        for (int i = 0; i < rows.Count; i++) rows[i].Tint.Opacity = focus == i ? .16 : 0;
+        var changed = false;
+        foreach (var arc in arcs)
+        {
+            var target = focus >= 0 && arcs[focus] == arc ? 1d : 0d;
+            if (arc.Target == target) continue;
+            arc.Target = target;
+            changed = true;
+        }
+        if (changed)
+        {
+            focusing = IsLoaded && Motion.Enabled;
+            foreach (var arc in arcs)
+            {
+                arc.Initial = arc.Emphasis;
+                if (!focusing) arc.Emphasis = arc.Target;
+            }
+            if (focusing)
+            {
+                focusStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+                CompositionTarget.Rendering -= OnFrame;
+                CompositionTarget.Rendering += OnFrame;
+            }
+            else Draw();
+        }
         var seconds = focus < 0 ? data.Sum(s => Amount(s) ?? 0) : Amount(data[focus]) ?? 0;
         var unknown = focus < 0 ? data.All(s => Amount(s) == null) : Amount(data[focus]) == null;
         Label.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -216,15 +247,16 @@ public sealed partial class PlaytimeCard : UserControl
 
     private void Draw()
     {
-        var focus = hover < 0 ? selected : hover;
-        var highlight = focus >= 0 && arcs[focus].Share > 0;
+        double highlight = 0;
+        foreach (var arc in arcs)
+            if (arc.Share > 0) highlight = Math.Max(highlight, arc.Emphasis);
         double pos = 0;
         for (int i = 0; i < arcs.Count; i++)
         {
             var arc = arcs[i];
             var length = Math.Tau * arc.Current;
-            var active = focus == i;
-            var width = active ? 21 : 17;
+            rows[i].Tint.Opacity = .16 * arc.Emphasis;
+            var width = 17 + 4 * arc.Emphasis;
             arc.Start = pos;
             arc.End = pos += length;
             // 弧长包含两个圆端和间隔。退场的最后几帧同时收细线条。
@@ -232,7 +264,7 @@ public sealed partial class PlaytimeCard : UserControl
             var inset = (thickness + Math.Min(5, length * 101 * .14)) / 202;
             arc.Path.Visibility = length > .0001 ? Visibility.Visible : Visibility.Collapsed;
             if (length <= .0001) continue;
-            arc.Path.Opacity = highlight && !active ? .32 : 1;
+            arc.Path.Opacity = 1 - .68 * Math.Max(0, highlight - arc.Emphasis);
             arc.Path.StrokeThickness = thickness;
             arc.Figure.StartPoint = At(arc.Start + inset);
             arc.Segment.Point = At(arc.End - inset);
@@ -245,6 +277,7 @@ public sealed partial class PlaytimeCard : UserControl
     private sealed class Slice
     {
         public double Start, End, From, Current, Share;
+        public double Initial, Emphasis, Target;
         public readonly ArcSegment Segment = new() { Size = new Size(101, 101), SweepDirection = SweepDirection.Clockwise };
         public readonly PathFigure Figure = new() { IsClosed = false };
         public readonly Microsoft.UI.Xaml.Shapes.Path Path = new()
@@ -292,17 +325,34 @@ public sealed partial class PlaytimeCard : UserControl
 
     private void OnFrame(object? sender, object args)
     {
-        var t = Math.Min(1, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds / 560);
-        var progress = t * t * (3 - 2 * t);
-        foreach (var arc in arcs)
-            arc.Current = arc.From + (arc.Share - arc.From) * progress;
-        if (t >= 1) CompositionTarget.Rendering -= OnFrame;
+        static double Progress(long start, double duration)
+        {
+            var t = Math.Min(1, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds / duration);
+            return .5 - .5 * Math.Cos(Math.PI * t);
+        }
+        if (sweeping)
+        {
+            var p = Progress(started, 810);
+            foreach (var arc in arcs)
+                arc.Current = p >= 1 ? arc.Share : arc.From + (arc.Share - arc.From) * p;
+            sweeping = p < 1;
+        }
+        if (focusing)
+        {
+            var p = Progress(focusStarted, 230);
+            foreach (var arc in arcs)
+                arc.Emphasis = arc.Initial + (arc.Target - arc.Initial) * p;
+            focusing = p < 1;
+        }
+        if (!sweeping && !focusing) CompositionTarget.Rendering -= OnFrame;
         Draw();
     }
 
     private void FinishAnimation()
     {
+        sweeping = false;
         CompositionTarget.Rendering -= OnFrame;
+        if (focusing && IsLoaded) CompositionTarget.Rendering += OnFrame;
         foreach (var arc in arcs) arc.Current = arc.Share;
         Draw();
     }

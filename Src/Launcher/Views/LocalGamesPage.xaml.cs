@@ -478,7 +478,7 @@ public sealed partial class LocalGamesPage : UserControl
             var pending = !artwork.IsCompleted || !logo.IsCompleted;
             banner.Source = await artwork;
             mark.Source = await logo;
-            if (pending && preview.IsLoaded) Motion.Enter(preview, 0, 235, .2f);
+            if (pending && preview.IsLoaded) Motion.Enter(preview, 0, 355, .16f);
             preview.Visibility = banner.Source == null && mark.Source == null ? Visibility.Collapsed : Visibility.Visible;
         };
         return row;

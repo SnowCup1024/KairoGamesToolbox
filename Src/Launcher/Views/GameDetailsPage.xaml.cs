@@ -30,16 +30,16 @@ public sealed partial class GameDetailsPage : UserControl
         this.warn = warn;
         actions = new(model, warn);
         InitializeComponent();
-        Motion.Feedback(Launch, ActionDisc, 1.075f);
+        Motion.Feedback(Launch, ActionDisc, 1.11f);
         Motion.Feedback(Back);
         Launch.SizeChanged += (_, _) => FitLaunchLogo();
         ActionTitle.SizeChanged += (_, _) => FitLaunchLogo();
         Loaded += async (_, _) =>
         {
             Back.Focus(FocusState.Programmatic);
-            Motion.Enter(LaunchCard, 13, 315, .62f);
-            Motion.Enter(InfoCards, 16, 365, .55f);
-            Motion.Enter(Stats, 21, 415, .5f);
+            Motion.Enter(LaunchCard, 20, 540, .46f);
+            Motion.Enter(InfoCards, 24, 610, .4f);
+            Motion.Enter(Stats, 30, 680, .36f);
             model.Runtime.Changed += UpdateAction;
             model.Clock.Updated += RefreshTime;
             await model.Runtime.RefreshAsync();
@@ -102,7 +102,7 @@ public sealed partial class GameDetailsPage : UserControl
             if (logo)
             {
                 Logo.Source = art?.Image;
-                if (art != null && IsLoaded) Motion.Enter(Logo, 8, 320, 0);
+                if (art != null && IsLoaded) Motion.Enter(Logo, 14, 490, 0, .93f);
             }
             else
             {
@@ -110,7 +110,7 @@ public sealed partial class GameDetailsPage : UserControl
                 Blur.Source = art?.Background;
                 ApplyArtworkColor(art?.Accent ?? Color.FromArgb(255, 94, 107, 123));
                 Banner.Visibility = art == null ? Visibility.Collapsed : Visibility.Visible;
-                if (art != null && IsLoaded) Motion.Enter(Banner, 0, 280, .15f);
+                if (art != null && IsLoaded) Motion.Enter(Banner, 0, 430, .12f);
             }
         }
     }
@@ -280,7 +280,7 @@ public sealed partial class GameDetailsPage : UserControl
             option.Checked += (_, _) =>
             {
                 Select(source);
-                Motion.Enter(ActionTitle, 5, 210, .4f);
+                Motion.Enter(ActionTitle, 8, 340, .3f, .96f);
                 if (source.Action == Operation.Play && !model.SelectSource(id, source.Key))
                     warn("已切换启动来源，但无法保存选择。");
             };

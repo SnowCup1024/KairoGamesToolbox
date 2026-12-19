@@ -106,6 +106,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         pending = request;
         if (session != current)
         {
+            timeDue.Clear();
             session = current;
             snapshot = null;
             inventory = current.Account == 0 ? null : SteamLibraryCache.Load(current.SteamId, games);
@@ -209,11 +210,19 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         {
             if (pending == request)
             {
+                if (inventory?.SteamId == current.SteamId && result != null)
+                    foreach (var id in timeDue.Keys)
+                    {
+                        if (result.Games.GetValueOrDefault(id)?.Owned == true && inventory.Times.TryGetValue(id, out var time))
+                            records[id] = time;
+                        else records.Remove(id);
+                    }
                 pending = null;
                 if (current != SteamSession.Current())
                 {
                     result = null;
                     session = null;
+                    timeDue.Clear();
                     PathLabel = DisplayPath(null);
                     status = "Steam 会话已变化";
                 }
@@ -240,6 +249,100 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 Updated?.Invoke();
             }
         }
+    }
+
+    private long nextInventoryCheck = Environment.TickCount64 + 300000;
+    private readonly Dictionary<uint, long> timeDue = [];
+    private bool readingTimes;
+
+    // 只查本机安装信息，不触发账号、授权列表或 Web API 的全量刷新。
+    internal async Task CheckInstallationsAsync()
+    {
+        if (Environment.TickCount64 < nextInventoryCheck || Scanning || lifetime.IsCancellationRequested ||
+            snapshot is not { } original || inventory == null || !CurrentSession) return;
+        nextInventoryCheck = Environment.TickCount64 + 300000;
+        var token = lifetime.Token;
+        try
+        {
+            var result = await SteamClient.QueryAsync(original.Games.Keys.ToArray(), token);
+            if (token.IsCancellationRequested || Scanning || original != snapshot || inventory == null ||
+                result?.SteamId != original.SteamId || !CurrentSession) return;
+            var changed = false;
+            foreach (var (id, state) in result.Games)
+            {
+                var old = inventory.Games[id];
+                var game = new SteamGame(old.Owned || state.Owned, state.Installed);
+                var directory = result.InstallDirectories.GetValueOrDefault(id);
+                if (game.Installed && directory == null) continue;
+                if (old == game && directory == InstallDirectory(id)) continue;
+                if (directory == null) original.InstallDirectories.Remove(id);
+                else original.InstallDirectories[id] = directory;
+                original.Games[id] = inventory.Games[id] = game;
+                changed = true;
+            }
+            if (!changed) return;
+            inventory.Save();
+            Updated?.Invoke();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception e) { BetaLog.Write("检查 Steam 安装变化失败", e); }
+    }
+
+    // 运行期间不改时间，重新启动则取消上一次退出等待。
+    internal void ObserveGames(GameRuntime runtime)
+    {
+        if (lifetime.IsCancellationRequested || snapshot == null || inventory == null ||
+            session is not { Root: not null } owner) return;
+        var now = Environment.TickCount64;
+        foreach (var (id, directory) in snapshot.InstallDirectories)
+        {
+            if (runtime.Status(directory) == "运行中") timeDue[id] = long.MaxValue;
+        }
+        foreach (var id in timeDue.Keys.ToArray())
+        {
+            if (timeDue[id] == long.MaxValue && (InstallDirectory(id) is not { } path || runtime.Status(path) == null))
+                timeDue[id] = now + 30000;
+        }
+        if (Scanning || readingTimes || timeDue.Count == 0) return;
+        var ids = timeDue.Where(p => p.Value <= now).Select(p => p.Key).ToHashSet();
+        if (ids.Count > 0) _ = ReadExitedAsync(owner, ids, runtime, lifetime.Token);
+    }
+
+    private async Task ReadExitedAsync(SteamSession owner, HashSet<uint> ids, GameRuntime runtime, CancellationToken token)
+    {
+        readingTimes = true;
+        try
+        {
+            var rows = await Task.Run(() => SteamPlaytime.Read(owner.Root!, owner.Account, ids, token), token);
+            if (token.IsCancellationRequested || owner != session || Scanning || !CurrentSession || inventory == null) return;
+            bool changed = false;
+            foreach (var id in ids)
+            {
+                if (!timeDue.TryGetValue(id, out var due) || due > Environment.TickCount64 ||
+                    InstallDirectory(id) is { } path && runtime.Status(path) != null) continue;
+                timeDue.Remove(id);
+                if (!rows.TryGetValue(id, out var row) || inventory.Games.GetValueOrDefault(id)?.Owned != true) continue;
+                var old = inventory.Times.GetValueOrDefault(id);
+                if (row.Minutes < old?.Minutes || row.LastPlayed < old?.LastPlayed) continue;
+                var next = new SteamPlaytime(row.Minutes ?? old?.Minutes, row.Fortnight ?? old?.Fortnight,
+                    row.LastPlayed ?? old?.LastPlayed);
+                if (next == old) continue;
+                inventory.Times[id] = next;
+                changed = true;
+            }
+            if (!changed) return;
+            inventory.Save();
+            Updated?.Invoke();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception e)
+        {
+            BetaLog.Write("读取退出后的 Steam 游玩时间失败", e);
+            foreach (var id in ids)
+                if (timeDue.TryGetValue(id, out var due) && due <= Environment.TickCount64)
+                    timeDue.Remove(id);
+        }
+        finally { readingTimes = false; }
     }
 
     private readonly HashSet<uint> installations = [];

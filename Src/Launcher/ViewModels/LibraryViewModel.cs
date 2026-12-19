@@ -25,6 +25,14 @@ public sealed class LibraryViewModel : ObservableObject
         this.service = service;
         Steam = steam;
         Steam.Updated += Filter;
+        Runtime.Observed += () => Steam.ObserveGames(Runtime);
+    }
+
+    public async Task PollSteamAsync()
+    {
+        await ScanAsync(false);
+        if (Steam.Connected) await Runtime.RefreshAsync(idleProbe: true);
+        await Steam.CheckInstallationsAsync();
     }
 
     public Task ScanAsync(bool force = true) =>

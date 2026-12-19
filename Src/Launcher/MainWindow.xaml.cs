@@ -128,7 +128,7 @@ public sealed partial class MainWindow : Window
         Library.Content = libraryPage;
         LocalHost.Content = new Views.LocalGamesPage(this, library, covers);
         var monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-        monitor.Tick += async (_, _) => await library.ScanAsync(false);
+        monitor.Tick += async (_, _) => await library.PollSteamAsync();
         monitor.Start();
         Closed += (_, _) => monitor.Stop();
         SettingsItem.Content = ShellText.Settings;

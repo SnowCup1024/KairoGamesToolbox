@@ -18,6 +18,7 @@ public sealed class GameRuntime : IDisposable
     private readonly SemaphoreSlim gate = new(1);
     private List<Instance> running = [];
     private bool disposed;
+    internal event Action? Observed;
     public event Action? Changed;
     public event Action<bool>? Playing;
     public event Action<string>? Warning;
@@ -64,18 +65,19 @@ public sealed class GameRuntime : IDisposable
         finally { gate.Release(); }
     }
 
-    public async Task RefreshAsync()
+    public async Task RefreshAsync(bool idleProbe = false)
     {
         if (disposed || !gate.Wait(0)) return;
         try
         {
-            if (Changed == null && pending.Count == 0 && launched.Count == 0)
+            if (idleProbe && timer.IsEnabled) return;
+            if (!idleProbe && Changed == null && pending.Count == 0 && launched.Count == 0)
             {
                 timer.Stop();
-                running.Clear();
+
                 return;
             }
-            timer.Start();
+            if (!idleProbe) timer.Start();
             var snapshot = await Task.Run(ReadProcesses);
             if (!disposed) Apply(snapshot);
         }
@@ -85,7 +87,11 @@ public sealed class GameRuntime : IDisposable
 
     private void Apply((List<Instance> Games, HashSet<int> Ids) snapshot)
     {
+        foreach (var old in running)
+            if (snapshot.Ids.Contains(old.Pid) && !snapshot.Games.Any(p => p.Pid == old.Pid))
+                snapshot.Games.Add(old);
         running = snapshot.Games;
+        Observed?.Invoke();
         var wasPlaying = launched.Count > 0;
         // 暂时无法读取进程路径时保留已跟踪的实例，不能据此判断游戏退出。
         launched.RemoveWhere(old => !snapshot.Ids.Contains(old.Pid) ||

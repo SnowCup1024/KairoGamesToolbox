@@ -58,12 +58,27 @@ public sealed partial class MainWindow : Window
             }
         };
 
-        RestoreWindow();
+        FitWindow(Model.Bounds ?? DefaultBounds());
+        RememberBounds();
+        // 等拖动结束再按目标屏幕的工作区校正，避免跨屏时把窗口拉回原屏。
+        var fitTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        fitTimer.Tick += (_, _) =>
+        {
+            if (IsDown(VirtualKey.LeftButton)) return;
+            fitTimer.Stop();
+            if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored })
+                FitWindow(CurrentBounds());
+        };
+        Closed += (_, _) => fitTimer.Stop();
         AppWindow.Changed += (_, args) =>
         {
             if ((args.DidPositionChange || args.DidSizeChange) &&
                 AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored })
+            {
                 RememberBounds();
+                fitTimer.Stop();
+                fitTimer.Start();
+            }
         };
         AppWindow.Closing += (_, args) =>
         {
@@ -274,40 +289,39 @@ public sealed partial class MainWindow : Window
         bar.ButtonPressedBackgroundColor = foreground with { A = 40 };
     }
 
-    private const int MinimumWindowHeight = 1080;
-
     private WindowBounds DefaultBounds()
     {
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var width = Math.Min(area.Width, 1280);
-        var height = Math.Min(area.Height, MinimumWindowHeight);
+        var height = Math.Min(area.Height, 960);
         return new(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
     }
 
-    private void RestoreWindow()
+    private void FitWindow(WindowBounds saved)
     {
-        var saved = Model.Bounds ?? DefaultBounds();
         var display = DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.Nearest);
         var area = display.WorkArea;
-        var minWidth = Math.Min(area.Width, 1280);
-        var minHeight = Math.Min(area.Height, MinimumWindowHeight);
+        var minWidth = Math.Min(area.Width, 1080);
+        var minHeight = Math.Min(area.Height, 900);
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = minWidth;
-            presenter.PreferredMinimumHeight = minHeight;
+            if (presenter.PreferredMinimumWidth != minWidth) presenter.PreferredMinimumWidth = minWidth;
+            if (presenter.PreferredMinimumHeight != minHeight) presenter.PreferredMinimumHeight = minHeight;
         }
         var width = Math.Clamp(saved.Width, minWidth, area.Width);
         var height = Math.Clamp(saved.Height, minHeight, area.Height);
         var x = Math.Clamp(saved.X, area.X, area.X + area.Width - width);
         var y = Math.Clamp(saved.Y, area.Y, area.Y + area.Height - height);
-        AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
-        RememberBounds();
+        if (CurrentBounds() != new WindowBounds(x, y, width, height))
+            AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
     }
 
-    private void RememberBounds()
+    private void RememberBounds() => Model.Bounds = CurrentBounds();
+
+    private WindowBounds CurrentBounds()
     {
         var position = AppWindow.Position;
         var size = AppWindow.Size;
-        Model.Bounds = new(position.X, position.Y, size.Width, size.Height);
+        return new(position.X, position.Y, size.Width, size.Height);
     }
 }

@@ -6,7 +6,7 @@ public static class BetaLog
 {
     private static readonly Lock Gate = new();
 
-    public static string Recent(bool errorsOnly)
+    public static string[] Recent(bool errorsOnly)
     {
         var folder = Path.Combine(AppPaths.Root, "Logs");
         var entries = new List<string>();
@@ -20,7 +20,7 @@ public static class BetaLog
         }
         lock (Gate)
         {
-            if (!Directory.Exists(folder)) return "";
+            if (!Directory.Exists(folder)) return [];
             AppPaths.CheckDirectory(AppPaths.Root);
             AppPaths.CheckDirectory(folder);
             foreach (var name in new[] { "Beta.previous.log", "Beta.log" })
@@ -36,7 +36,7 @@ public static class BetaLog
                 Complete();
             }
         }
-        return string.Join("\r\n\r\n", entries.TakeLast(100).Reverse());
+        return entries.TakeLast(100).Reverse().ToArray();
     }
 
     public static void Write(string stage, Exception? error = null)

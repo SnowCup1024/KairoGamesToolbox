@@ -3,6 +3,27 @@
     xmlns:views="using:KairosoftGameToolbox.Views"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
+        <DataTemplate x:Key="LogEntry">
+            <Grid ColumnDefinitions="3,*" ColumnSpacing="12" Margin="0,0,14,8" Padding="12,11,14,11"
+                  CornerRadius="10" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <Border Width="3" Height="32" Margin="0,4,0,0" VerticalAlignment="Top" CornerRadius="2"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <Border Width="3" Height="32" Margin="0,4,0,0" VerticalAlignment="Top" CornerRadius="2"
+                        Visibility="{Binding HasDetails}" Background="{ThemeResource SystemFillColorCriticalBrush}"/>
+                <StackPanel Grid.Column="1" Spacing="5">
+                    <TextBlock Text="{Binding Event}" FontSize="15" FontWeight="SemiBold"
+                               TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                    <TextBlock Text="{Binding Metadata}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True"/>
+                    <Border Visibility="{Binding HasDetails}" Margin="0,5,0,0" Padding="12,9" CornerRadius="6"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <TextBlock Text="{Binding Details}" FontFamily="Consolas" FontSize="13" LineHeight="19"
+                                   TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
         <DataTemplate x:Key="ChangeHeader">
             <Grid ColumnDefinitions="110,*,24,*" ColumnSpacing="8" Opacity=".7">
                 <TextBlock Text="设置项"/>

@@ -3,10 +3,30 @@ using KairosoftGameToolbox.Core;
 using KairosoftGameToolbox.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace KairosoftGameToolbox.Views;
 
 public sealed record SettingChange(string Name, string Before, string After);
+
+public sealed record LogEntry(string Event, string Metadata, string Details)
+{
+    public Visibility HasDetails => Details.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+
+    public static LogEntry Parse(string raw)
+    {
+        var lines = raw.Split('\n', 2);
+        var header = lines[0].TrimEnd();
+        var details = lines.Length == 2 ? lines[1].TrimEnd() : "";
+        var version = header.IndexOf(" [", StringComparison.Ordinal);
+        var process = header.IndexOf("] PID ", StringComparison.Ordinal);
+        var message = process < 0 ? -1 : header.IndexOf(' ', process + 6);
+        if (version < 0 || process <= version + 2 || message < 0)
+            return new(header, "", details);
+        var metadata = $"{header[..version]}    ·    v{header[(version + 2)..process]}    ·    {header[(process + 2)..message]}";
+        return new(header[(message + 1)..], metadata, details);
+    }
+}
 
 public sealed partial class SettingsPage : UserControl
 {
@@ -184,21 +204,53 @@ public sealed partial class SettingsPage : UserControl
         try
         {
             var errors = sender is Button { Tag: "Errors" };
-            var text = await Task.Run(() => BetaLog.Recent(errors));
+            var entries = await Task.Run(() => BetaLog.Recent(errors));
             if (!IsLoaded) return;
+            var title = errors ? "异常记录" : "运行日志";
+            var root = XamlRoot;
             var dialog = new ContentDialog
             {
-                XamlRoot = XamlRoot, RequestedTheme = ActualTheme,
-                Title = errors ? "异常记录" : "运行日志", CloseButtonText = "关闭",
-                Content = new ScrollViewer
+                XamlRoot = root, RequestedTheme = ActualTheme,
+                Title = new StackPanel
                 {
-                    MaxHeight = Math.Max(120, XamlRoot.Size.Height * 0.55),
-                    Content = new TextBlock
+                    Orientation = Orientation.Horizontal, Spacing = 10,
+                    Children =
                     {
-                        Text = text.Length > 0 ? text : errors ? "暂无异常记录。" : "暂无运行日志。",
-                        TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = 13
+                        new FontIcon { Glyph = errors ? "\uE7BA" : "\uE9F9", FontSize = 19 },
+                        new TextBlock { Text = title, FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                        new TextBlock { Text = $"{entries.Length} 条", FontSize = 13, Opacity = .65, VerticalAlignment = VerticalAlignment.Center }
                     }
+                },
+                PrimaryButtonText = entries.Length > 0 ? "复制全部" : "",
+                CloseButtonText = "关闭",
+                Content = entries.Length == 0
+                    ? new TextBlock { Text = $"暂无{title}", Opacity = .7, HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center }
+                    : new ScrollViewer
+                    {
+                        HorizontalScrollMode = ScrollMode.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                        Content = new ItemsRepeater
+                        {
+                            ItemsSource = entries.Select(LogEntry.Parse).ToArray(),
+                            ItemTemplate = (DataTemplate)Resources["LogEntry"]
+                        }
+                    }
+            };
+            var width = Math.Min(680, Math.Max(1, root.Size.Width - 48));
+            var height = Math.Min(560, Math.Max(1, root.Size.Height - 48));
+            dialog.Resources["ContentDialogMinWidth"] = dialog.Resources["ContentDialogMaxWidth"] = width;
+            dialog.Resources["ContentDialogMinHeight"] = dialog.Resources["ContentDialogMaxHeight"] = height;
+            dialog.PrimaryButtonClick += (_, args) =>
+            {
+                args.Cancel = true;
+                try
+                {
+                    var data = new DataPackage();
+                    data.SetText(string.Join("\r\n\r\n", entries));
+                    Clipboard.SetContent(data);
+                    dialog.PrimaryButtonText = "已复制";
                 }
+                catch (Exception) { dialog.PrimaryButtonText = "复制失败，重试"; }
             };
             await dialog.ShowAsync();
         }

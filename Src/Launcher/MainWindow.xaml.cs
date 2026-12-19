@@ -162,11 +162,13 @@ public sealed partial class MainWindow : Window
         bar.ButtonPressedBackgroundColor = foreground with { A = 40 };
     }
 
+    private const int MinimumWindowHeight = 1080;
+
     private WindowBounds DefaultBounds()
     {
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var width = Math.Min(area.Width, 1280);
-        var height = Math.Min(area.Height, 860);
+        var height = Math.Min(area.Height, MinimumWindowHeight);
         return new(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
     }
 
@@ -176,7 +178,7 @@ public sealed partial class MainWindow : Window
         var display = DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.Nearest);
         var area = display.WorkArea;
         var minWidth = Math.Min(area.Width, 1280);
-        var minHeight = Math.Min(area.Height, 720);
+        var minHeight = Math.Min(area.Height, MinimumWindowHeight);
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.PreferredMinimumWidth = minWidth;

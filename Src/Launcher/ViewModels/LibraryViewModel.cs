@@ -13,11 +13,13 @@ public sealed class LibraryViewModel : ObservableObject
     private readonly SettingsStore settings;
     public SteamLibrary Steam { get; }
 
+    public Services.LocalPlaytime Clock { get; } = new();
     public Services.GameRuntime Runtime { get; }
 
     public LibraryViewModel(CatalogService service, SteamLibrary steam, SettingsStore settings, Services.GameRuntime runtime)
     {
         Runtime = runtime;
+        Clock.Updated += refresh => { if (refresh) Filter(); };
         this.settings = settings;
         sort = settings.LoadSort();
         this.service = service;
@@ -72,6 +74,38 @@ public sealed class LibraryViewModel : ObservableObject
         }
     }
 
+    private LibraryTile Tile(Game game)
+    {
+        var tile = Steam.Tile(game, Copies(game.Appid).Any());
+        var sources = Sources(tile);
+        return tile with
+        {
+            TotalSeconds = sources.Sum(s => s.Seconds ?? 0),
+            RecentSeconds = sources.Sum(s => s.Recent ?? 0),
+            Latest = sources.Max(s => s.Last)
+        };
+    }
+
+    public bool IsSteamDirectory(uint id, string directory)
+    {
+        if (string.Equals(directory, Steam.InstallDirectory(id), StringComparison.OrdinalIgnoreCase)) return true;
+        // Steam 尚未同步时，也不要把标准库目录下的副本重复计入本地时间。
+        return directory.Contains(@"\steamapps\common\", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public List<Services.PlaySource> Sources(LibraryTile tile)
+    {
+        var id = tile.Game.Appid;
+        var sources = Clock.Sources(id).ToList();
+        foreach (var copy in Copies(id))
+            if (!IsSteamDirectory(id, copy.Directory)
+                && !sources.Any(s => string.Equals(copy.Directory, s.Directory, StringComparison.OrdinalIgnoreCase)))
+                sources.Add(new(copy.Directory, 0, 0, null));
+        if (tile.SteamOwned)
+            sources.Insert(0, new(null, tile.Playtime?.Minutes * 60d, tile.Playtime?.Fortnight * 60d, tile.Playtime?.LastPlayed));
+        return sources;
+    }
+
     private void Filter()
     {
         if (catalog is null) return;
@@ -86,7 +120,7 @@ public sealed class LibraryViewModel : ObservableObject
             .Where(hit => hit.rank != Game.Match.None)
             .OrderBy(hit => hit.rank)
             .ThenBy(hit => hit.game.Appid)
-            .Select(hit => Steam.Tile(hit.game, Copies(hit.game.Appid).Any()))
+            .Select(hit => Tile(hit.game))
             .ToArray();
     }
 
@@ -96,11 +130,11 @@ public sealed class LibraryViewModel : ObservableObject
 
     private IEnumerable<LibraryTile> OrderedTiles(IEnumerable<Game> games)
     {
-        var items = games.Select(g => Steam.Tile(g, Copies(g.Appid).Any()))
+        var items = games.Select(g => Tile(g))
             .OrderBy(tile => tile.Game.Release.ComingSoon);
         var ordered = Sort switch
         {
-            -1 => items.ThenByDescending(t => Math.Max(0, t.Playtime?.Minutes ?? 0))
+            -1 => items.ThenByDescending(t => t.Section == "未拥有" ? 0 : t.TotalSeconds)
                        .ThenByDescending(t => t.Game.Release.Timestamp),
             1 => items.ThenBy(t => t.Game.Release.Timestamp ?? long.MaxValue),
             2 => items.ThenBy(t => t.Game.Initials).ThenBy(t => t.Game.SortName),

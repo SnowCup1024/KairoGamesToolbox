@@ -1,0 +1,46 @@
+<UserControl x:Class="KairosoftGameToolbox.Views.PlaytimeCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="14"
+          BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+        <Border IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.75">
+                    <GradientStop Color="#166B9DFF" Offset="0"/>
+                    <GradientStop Color="#0F9767FC" Offset="0.46"/>
+                    <GradientStop Color="#006988E1" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+        <StackPanel Padding="18,16,18,14" Spacing="10">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                <FontIcon Glyph="&#xE823;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                <TextBlock Grid.Column="1" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" Text="游戏时间"/>
+                <Grid Grid.Column="2" ColumnDefinitions="Auto,Auto" ColumnSpacing="2" Padding="3" CornerRadius="10"
+                      Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                    <ToggleButton x:Name="All" IsChecked="True" Content="累计" Padding="12,4" CornerRadius="7" Click="Period"/>
+                    <ToggleButton x:Name="Recent" Grid.Column="1" Content="近两周" Padding="12,4" CornerRadius="7" Click="Period"/>
+                </Grid>
+            </Grid>
+            <Viewbox MaxWidth="242" MaxHeight="242" HorizontalAlignment="Center">
+                <Grid Width="242" Height="242" Background="Transparent" Tapped="TapRing" PointerMoved="HoverRing" PointerExited="Leave">
+                    <Ellipse Width="202" Height="202" Stroke="{ThemeResource DividerStrokeColorDefaultBrush}" StrokeThickness="16"/>
+                    <Canvas x:Name="Ring" Width="242" Height="242" IsHitTestVisible="False"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="162" IsHitTestVisible="False">
+                        <TextBlock x:Name="Label" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Viewbox MaxHeight="58" StretchDirection="DownOnly">
+                            <TextBlock x:Name="Value" FontSize="42" FontWeight="SemiBold" CharacterSpacing="-24"/>
+                        </Viewbox>
+                        <TextBlock x:Name="Unit" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </Viewbox>
+            <StackPanel x:Name="Rows" Spacing="3"/>
+            <Grid x:Name="Footer" ColumnDefinitions="Auto,*" Padding="2,12,2,0" BorderThickness="0,1,0,0"
+                  BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                <TextBlock Text="最近运行" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <TextBlock Grid.Column="1" x:Name="Last" HorizontalAlignment="Right"/>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>

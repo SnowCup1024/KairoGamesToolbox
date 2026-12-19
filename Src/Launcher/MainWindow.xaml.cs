@@ -79,6 +79,8 @@ public sealed partial class MainWindow : Window
         void Warn(string message) => Model.Notify(message, InfoBarSeverity.Warning);
         libraryPage.SyncWarning += Warn;
         library.Runtime.Warning += Warn;
+        library.Clock.Warning += Warn;
+        Closed += (_, _) => library.Clock.Dispose();
         OverlappedPresenterState? restoreAfterPlay = null;
         AppWindow.Changed += (_, _) =>
         {

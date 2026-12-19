@@ -10,16 +10,17 @@ namespace KairosoftGameToolbox.ViewModels;
 public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playtime, bool SteamOwned, bool Local)
 {
     public string Title => Game.Title;
-    public bool ShowPlaytime => SteamOwned && Playtime is
-        ({ Minutes: > 0 } or { Fortnight: > 0 } or { LastPlayed: not null });
+    public double TotalSeconds { get; init; }
+    public double RecentSeconds { get; init; }
+    public DateTimeOffset? Latest { get; init; }
+
     public string Subtitle(bool compact)
     {
-        if (!ShowPlaytime || Playtime == null) return Game.DateLabel;
-
+        if (TotalSeconds <= 0 && RecentSeconds <= 0 && Latest == null) return Game.DateLabel;
         var lines = new List<string>(3);
-        if (Playtime.Minutes != null) lines.Add($"游戏时间：{Total}");
-        lines.Add(Playtime.Fortnight > 0 ? $"（近两周：{Recent}）" : compact ? "（近两周未启动）" : "（近两周没有启动游戏）");
-        if (Playtime.LastPlayed is { } last)
+        if (TotalSeconds > 0) lines.Add($"游戏时间：{Summary(TotalSeconds)}");
+        lines.Add(RecentSeconds > 0 ? $"（近两周：{Summary(RecentSeconds)}）" : compact ? "（近两周未启动）" : "（近两周没有启动游戏）");
+        if (Latest is { } last)
             lines.Add(compact ? $"最近运行 {last.ToLocalTime():yyyy-MM-dd}" : $"最近运行时间 {last.ToLocalTime():yyyy年M月d日}");
         return string.Join('\n', lines);
     }
@@ -29,17 +30,14 @@ public sealed record LibraryTile(Game Game, string Section, SteamPlaytime? Playt
         "未安装" => CoverTone.Muted,
         _ => CoverTone.Gray
     };
-    public string Total => Duration(Playtime?.Minutes);
-    public string Recent => Duration(Playtime?.Fortnight);
-    public string Last => Playtime?.LastPlayed?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—";
-    private static string Duration(int? minutes) => minutes switch
+    private static string Summary(double seconds) => seconds < 60 ? "不足1分钟" : Duration(seconds);
+    public static string Duration(double seconds) => seconds switch
     {
-        null => "—",
-        < 60 => $"{minutes}分钟",
-        _ => $"{minutes / 60d:0.#}小时"
+        < 60 => $"{Math.Floor(seconds)}秒",
+        < 3600 => $"{Math.Floor(seconds / 60)}分钟",
+        _ => $"{seconds / 3600:0.#}小时"
     };
 }
-
 public sealed class SteamLibrary : ObservableObject, IDisposable
 {
     private SteamSession? session;

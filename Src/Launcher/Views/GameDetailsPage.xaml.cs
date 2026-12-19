@@ -38,9 +38,20 @@ public sealed partial class GameDetailsPage : UserControl
         {
             Back.Focus(FocusState.Programmatic);
             model.Runtime.Changed += UpdateAction;
+            model.Clock.Updated += RefreshTime;
             await model.Runtime.RefreshAsync();
         };
-        Unloaded += (_, _) => model.Runtime.Changed -= UpdateAction;
+        Unloaded += (_, _) =>
+        {
+            model.Runtime.Changed -= UpdateAction;
+            model.Clock.Updated -= RefreshTime;
+        };
+    }
+
+    private void RefreshTime(bool refreshLibrary)
+    {
+        if (!refreshLibrary && DataContext is LibraryTile tile)
+            Stats.Display(model.Sources(tile), tile.Section == "已安装");
     }
 
     public async void Display(LibraryTile tile)
@@ -51,11 +62,7 @@ public sealed partial class GameDetailsPage : UserControl
         English.Visibility = game.English == game.Title ? Visibility.Collapsed : Visibility.Visible;
         Store.NavigateUri = new Uri($"https://store.steampowered.com/app/{game.Appid}/");
         Description.Visibility = Show(!string.IsNullOrWhiteSpace(game.Description));
-        Stats.Visibility = Show(tile.ShowPlaytime);
-        TotalBlock.Visibility = Show(tile.Playtime?.Minutes != null);
-        RecentBlock.Visibility = Show(tile.Playtime?.Fortnight != null);
-        Durations.Visibility = Show(tile.Playtime?.Minutes != null || tile.Playtime?.Fortnight != null);
-        LastBlock.Visibility = Show(tile.Playtime?.LastPlayed != null);
+        Stats.Display(model.Sources(tile), tile.Section == "已安装");
         UpdateSources(tile);
         if (previous != null && previous.HeroUrl == game.HeroUrl && previous.LogoUrl == game.LogoUrl) return;
         if (previous?.HeroUrl != game.HeroUrl) Banner.Visibility = Visibility.Collapsed;
@@ -175,7 +182,7 @@ public sealed partial class GameDetailsPage : UserControl
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         if (SourceList.Children.Count > 0)
         {
-            row.BorderBrush = LastBlock.BorderBrush;
+            row.BorderBrush = Introduction.BorderBrush;
             row.BorderThickness = new Thickness(0, 1, 0, 0);
         }
 
@@ -260,11 +267,16 @@ public sealed partial class GameDetailsPage : UserControl
                     if (!IsLoaded || selected != source) throw new OperationCanceledException();
                     if (source.Local)
                     {
-                        using var process = Process.Start(new ProcessStartInfo(file)
+                        var process = Process.Start(new ProcessStartInfo(file)
                         {
                             WorkingDirectory = source.Path, UseShellExecute = false
                         });
-                        return process?.Id ?? throw new InvalidOperationException();
+                        var pid = process?.Id ?? throw new InvalidOperationException();
+                        if (model.IsSteamDirectory(id, source.Path))
+                            process.Dispose();
+                        else
+                            model.Clock.Track(new(id, source.Path), process);
+                        return pid;
                     }
                     if (!model.Steam.CurrentSession ||
                         !await Windows.System.Launcher.LaunchUriAsync(new Uri($"steam://run/{id}")))

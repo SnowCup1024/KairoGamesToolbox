@@ -21,6 +21,12 @@
                            VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
             </Grid>
         </DataTemplate>
+        <Style x:Key="SettingIcon" TargetType="FontIcon">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+        </Style>
         <Style x:Key="SettingButton" TargetType="Button">
             <Setter Property="Width" Value="104"/>
             <Setter Property="Height" Value="34"/>
@@ -41,7 +47,7 @@
                     <StackPanel>
                         <Grid x:Name="ThemeRow" Padding="0,12" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                             <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                                <FontIcon Glyph="&#xE790;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                <FontIcon Glyph="&#xE790;" Style="{StaticResource SettingIcon}"/>
                                 <TextBlock Text="应用主题" VerticalAlignment="Center"/>
                             </StackPanel>
                             <views:AppearancePicker x:Name="Themes" Grid.Column="1" HorizontalAlignment="Right"/>
@@ -49,10 +55,12 @@
                         <Grid x:Name="MaterialRow" Padding="0,12" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                               BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                             <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                                <Path Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center"
-                                      Data="M1,5 L9,1 L17,5 L9,9 Z M1,9 L9,13 L17,9 M1,13 L9,17 L17,13"
-                                      Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.3"
-                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <Grid Width="24" Height="24">
+                                    <Path Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center"
+                                          Data="M1,5 L9,1 L17,5 L9,9 Z M1,9 L9,13 L17,9 M1,13 L9,17 L17,13"
+                                          Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.3"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Grid>
                                 <TextBlock Text="窗口材质" VerticalAlignment="Center"/>
                             </StackPanel>
                             <views:AppearancePicker x:Name="Materials" Grid.Column="1" HorizontalAlignment="Right"/>
@@ -64,7 +72,7 @@
                 <views:SettingsSection.Body>
                     <StackPanel>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
-                            <FontIcon Glyph="&#xE740;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE740;" Style="{StaticResource SettingIcon}"/>
                             <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                                 <TextBlock Text="记忆窗口大小与位置" TextWrapping="Wrap"/>
                                 <TextBlock Text="下次打开时恢复上次的窗口大小和位置。" TextWrapping="Wrap"
@@ -74,7 +82,7 @@
                                           AutomationProperties.Name="记忆窗口大小与位置" VerticalAlignment="Center"/>
                         </Grid>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                            <FontIcon Glyph="&#xE896;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE896;" Style="{StaticResource SettingIcon}"/>
                             <StackPanel Grid.Column="1" Spacing="3">
                                 <TextBlock Text="最小化到系统托盘" TextWrapping="Wrap"/>
                                 <TextBlock Text="最小化时隐藏任务栏窗口，单击托盘图标恢复。" Style="{StaticResource SettingHint}"/>
@@ -84,7 +92,7 @@
                                           AutomationProperties.Name="最小化到系统托盘"/>
                         </Grid>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                            <FontIcon Glyph="&#xE8BB;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE8BB;" Style="{StaticResource SettingIcon}" FontSize="16"/>
                             <StackPanel Grid.Column="1" Spacing="3">
                                 <TextBlock Text="关闭时最小化" TextWrapping="Wrap"/>
                                 <TextBlock Text="关闭窗口后继续运行。右键单击托盘图标可退出工具箱。" Style="{StaticResource SettingHint}"/>
@@ -94,7 +102,7 @@
                                           AutomationProperties.Name="关闭时最小化"/>
                         </Grid>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                            <FontIcon Glyph="&#xE74A;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE74A;" Style="{StaticResource SettingIcon}"/>
                             <StackPanel Grid.Column="1" Spacing="3">
                                 <TextBlock Text="启动游戏后最小化" TextWrapping="Wrap"/>
                                 <TextBlock Text="通过工具箱启动游戏后自动最小化，退出游戏后恢复窗口。" Style="{StaticResource SettingHint}"/>
@@ -108,21 +116,23 @@
             </views:SettingsSection>
             <views:SettingsSection x:Name="SteamSection">
                 <views:SettingsSection.HeaderIcon>
-                    <Grid Width="20" Height="20">
-                        <Ellipse Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.25"/>
-                        <Path Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.15"
-                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                              Data="M0.9,9 L7.5,11.9 C9.1,12.6 8.2,15 6.5,14.3 L1.2,12
-                                    M4.2,13.3 C4.6,17.2 10,17.1 10.2,13.3 L13.8,10.5
-                                    C18.3,9.9 17.7,3.2 13.3,3.2 C11.1,3.2 9.6,4.9 9.6,7 L7.2,10.1 Q5.9,10.1 5.1,11
-                                    M11.7,6.8 C11.7,4.6 15.1,4.6 15.1,6.8 C15.1,9 11.7,9 11.7,6.8 Z"/>
-                    </Grid>
+                    <Viewbox Width="18" Height="18">
+                        <Grid Width="20" Height="20">
+                            <Ellipse Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.25"/>
+                            <Path Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.15"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M0.9,9 L7.5,11.9 C9.1,12.6 8.2,15 6.5,14.3 L1.2,12
+                                        M4.2,13.3 C4.6,17.2 10,17.1 10.2,13.3 L13.8,10.5
+                                        C18.3,9.9 17.7,3.2 13.3,3.2 C11.1,3.2 9.6,4.9 9.6,7 L7.2,10.1 Q5.9,10.1 5.1,11
+                                        M11.7,6.8 C11.7,4.6 15.1,4.6 15.1,6.8 C15.1,9 11.7,9 11.7,6.8 Z"/>
+                        </Grid>
+                    </Viewbox>
                 </views:SettingsSection.HeaderIcon>
                 <views:SettingsSection.Body>
                     <Grid>
                         <StackPanel>
                             <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
-                                <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                <FontIcon Glyph="&#xE8B7;" Style="{StaticResource SettingIcon}"/>
                                 <StackPanel Grid.Column="1" Spacing="3">
                                     <TextBlock Text="Steam 安装路径"/>
                                     <TextBlock x:Name="SteamPath" IsTextSelectionEnabled="True" Style="{StaticResource SettingHint}"/>
@@ -131,7 +141,7 @@
                             </Grid>
                             <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1"
                                   BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                                <FontIcon Glyph="&#xE77B;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                <FontIcon Glyph="&#xE77B;" Style="{StaticResource SettingIcon}"/>
                                 <StackPanel Grid.Column="1" Spacing="3">
                                     <TextBlock Text="当前账号"/>
                                     <TextBlock x:Name="SteamAccount" IsTextSelectionEnabled="True" Style="{StaticResource SettingHint}"/>
@@ -141,7 +151,7 @@
                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                             </Grid>
                             <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14">
-                                <FontIcon Glyph="&#xE8D7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                <FontIcon Glyph="&#xE8D7;" Style="{StaticResource SettingIcon}"/>
                                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Spacing="8">
                                     <TextBlock Text="Steam Web API Key"/>
                                     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
@@ -163,7 +173,7 @@
                 <views:SettingsSection.Body>
                     <StackPanel>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
-                            <FontIcon Glyph="&#xE9F9;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE9F9;" Style="{StaticResource SettingIcon}"/>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                 <TextBlock Text="运行日志"/>
                                 <TextBlock Text="查看工具箱启动、同步和运行记录。" Style="{StaticResource SettingHint}"/>
@@ -172,7 +182,7 @@
                         </Grid>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0"
                               BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                            <FontIcon Glyph="&#xE7BA;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE7BA;" Style="{StaticResource SettingIcon}"/>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                 <TextBlock Text="异常记录"/>
                                 <TextBlock Text="查看运行日志中的异常类型、错误码和调用栈。" Style="{StaticResource SettingHint}"/>
@@ -186,7 +196,7 @@
                 <views:SettingsSection.Body>
                     <StackPanel>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12">
-                            <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE8B7;" Style="{StaticResource SettingIcon}"/>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                 <TextBlock Text="应用数据目录"/>
                                 <TextBlock Text="查看工具箱的配置文件和本地数据。" Style="{StaticResource SettingHint}"/>
@@ -195,7 +205,7 @@
                         </Grid>
                         <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1,0,0"
                               BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
-                            <FontIcon Glyph="&#xE777;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                            <FontIcon Glyph="&#xE777;" Style="{StaticResource SettingIcon}"/>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                 <TextBlock Text="恢复默认设置"/>
                                 <TextBlock Text="重置主题、窗口材质和窗口偏好，保留游戏数据和缓存。" Style="{StaticResource SettingHint}"/>

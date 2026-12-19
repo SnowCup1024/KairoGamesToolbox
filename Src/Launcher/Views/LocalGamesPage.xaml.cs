@@ -349,9 +349,9 @@ public sealed partial class LocalGamesPage : UserControl
             foreach (var game in active)
             {
                 var row = Row(game);
-                if (!first) row.BorderThickness = new Thickness(0, 2, 0, 0);
-                first = false;
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                if (!first) ((Border)row.FindName("Divider")).Visibility = Visibility.Visible;
+                first = false;
                 var unlink = new Button
                 {
                     Content = "解除关联", CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center

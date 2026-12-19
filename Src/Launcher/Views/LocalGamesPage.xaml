@@ -3,8 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <DataTemplate x:Key="InstallRow">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" MinHeight="82"
-                  BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" MinHeight="82">
+                <Border x:Name="Divider" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Top"
+                        Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Visibility="Collapsed"/>
                 <Grid x:Name="Preview" Width="246" VerticalAlignment="Stretch"
                       Background="{ThemeResource ControlFillColorSecondaryBrush}">
                     <Image x:Name="Banner" Stretch="UniformToFill"/>

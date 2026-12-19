@@ -36,11 +36,20 @@ public sealed class LibraryViewModel : ObservableObject
         Runtime.Observed += () => Steam.ObserveGames(Runtime);
     }
 
+    private bool polling;
     public async Task PollSteamAsync()
     {
-        await ScanAsync(false);
-        if (Steam.Connected) await Runtime.RefreshAsync(idleProbe: true);
-        await Steam.CheckInstallationsAsync();
+        if (polling || Steam.Scanning) return;
+        polling = true;
+        try
+        {
+            await ScanAsync(false);
+            if (!Steam.Connected) return;
+            await Runtime.RefreshAsync(idleProbe: true);
+            await Steam.CheckInstallationsAsync();
+        }
+        catch (Exception error) { BetaLog.Write("Steam 定期检查失败", error); }
+        finally { polling = false; }
     }
 
     public Task ScanAsync(bool force = true) =>

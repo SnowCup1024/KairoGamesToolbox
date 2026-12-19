@@ -92,7 +92,7 @@ internal static class SteamWebApi
     public sealed record Data(string? Nickname, HashSet<uint> Owned, Dictionary<uint, SteamPlaytime> Times,
         bool LibraryAvailable);
 
-    public static async Task<Data?> LoadAsync(ulong id, IReadOnlySet<uint> catalog, CancellationToken token)
+    public static async Task<Data?> LoadAsync(ulong id, IReadOnlySet<uint> catalog, CancellationToken token, bool timesOnly = false)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(12));
@@ -103,9 +103,9 @@ internal static class SteamWebApi
         var key = data.StartsWith(prefix, StringComparison.Ordinal) ? data[prefix.Length..]
             : data.Contains(':') ? null : data;
         if (key == null) return null;
-        var name = ProfileAsync(id, key, token);
+        var name = timesOnly ? Task.FromResult<string?>(null) : ProfileAsync(id, key, token);
         var library = OptionalAsync($"IPlayerService/GetOwnedGames/v1/?steamid={id}&include_played_free_games=true", key, token);
-        var recent = OptionalAsync($"IPlayerService/GetRecentlyPlayedGames/v1/?steamid={id}", key, token);
+        var recent = timesOnly ? Task.FromResult(default(JsonElement)) : OptionalAsync($"IPlayerService/GetRecentlyPlayedGames/v1/?steamid={id}", key, token);
         await Task.WhenAll(name, library, recent);
         HashSet<uint> owned = [];
         Dictionary<uint, SteamPlaytime> times = [];

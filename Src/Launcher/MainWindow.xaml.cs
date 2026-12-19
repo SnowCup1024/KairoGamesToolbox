@@ -128,7 +128,7 @@ public sealed partial class MainWindow : Window
         Library.Content = libraryPage;
         LocalHost.Content = new Views.LocalGamesPage(this, library, covers);
         var openedAt = Environment.TickCount64;
-        var monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        var monitor = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         monitor.Tick += async (_, _) =>
         {
             if (Environment.TickCount64 - openedAt >= TimeSpan.FromSeconds(604800).TotalMilliseconds)

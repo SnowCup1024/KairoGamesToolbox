@@ -18,6 +18,28 @@ public sealed class GameRuntime : IDisposable
     private readonly SemaphoreSlim gate = new(1);
     private List<Instance> running = [];
     private bool disposed;
+    private readonly Dictionary<Instance, Process> watched = [];
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+
+    private void WatchExit(Instance game)
+    {
+        Process? process = null;
+        try
+        {
+            process = Process.GetProcessById(game.Pid);
+            if (process.StartTime.Ticks != game.Started) return;
+            process.Exited += (_, _) => queue.TryEnqueue(async () => await RefreshAsync());
+            process.EnableRaisingEvents = true;
+            watched.Add(game, process);
+            process = null;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException)
+        {
+            // 无法订阅时继续用进程快照确认退出。
+        }
+        finally { process?.Dispose(); }
+    }
+
     internal event Action? Observed;
     public event Action? Changed;
     public event Action<bool>? Playing;
@@ -53,6 +75,7 @@ public sealed class GameRuntime : IDisposable
             {
                 var pid = await start();
                 pending[file] = request with { Pid = pid };
+                timer.Interval = TimeSpan.FromSeconds(1);
                 if (!disposed) timer.Start();
             }
             catch
@@ -74,7 +97,6 @@ public sealed class GameRuntime : IDisposable
             if (!idleProbe && Changed == null && pending.Count == 0 && launched.Count == 0)
             {
                 timer.Stop();
-
                 return;
             }
             if (!idleProbe) timer.Start();
@@ -103,7 +125,7 @@ public sealed class GameRuntime : IDisposable
             if (match != null)
             {
                 pending.Remove(file);
-                launched.Add(match);
+                if (launched.Add(match)) WatchExit(match);
             }
             else if (Environment.TickCount64 >= request.Deadline ||
                      request.Pid is int pid && !snapshot.Ids.Contains(pid))
@@ -112,6 +134,12 @@ public sealed class GameRuntime : IDisposable
                 Warning?.Invoke("未检测到游戏启动，请检查游戏或 Steam 客户端。");
             }
         }
+        foreach (var game in watched.Keys.Where(g => !launched.Contains(g)).ToArray())
+        {
+            watched[game].Dispose();
+            watched.Remove(game);
+        }
+        timer.Interval = TimeSpan.FromSeconds(pending.Count > 0 ? 1 : launched.Count > 0 && watched.Count == launched.Count ? 5 : 2);
         if (wasPlaying != (launched.Count > 0)) Playing?.Invoke(launched.Count > 0);
         Changed?.Invoke();
     }
@@ -153,6 +181,8 @@ public sealed class GameRuntime : IDisposable
     public void Dispose()
     {
         disposed = true;
+        foreach (var process in watched.Values) process.Dispose();
+        watched.Clear();
         timer.Stop();
     }
 }

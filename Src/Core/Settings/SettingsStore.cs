@@ -14,7 +14,8 @@ public sealed class SettingsStore
         WriteIndented = true
     };
 
-    private sealed record LibraryPreferences(int Sort = -1, Dictionary<uint, string>? Sources = null);
+    private sealed record LibraryPreferences(int Sort = -1, Dictionary<uint, string>? Sources = null,
+        Dictionary<string, string>? CopyNames = null);
     private LibraryPreferences Library { get => field ??= ReadLibrary(); set; }
     private static string LibraryPath => Path.Combine(AppPaths.Root, "Settings", "library.json");
 
@@ -60,6 +61,22 @@ public sealed class SettingsStore
         var sources = Library.Sources ?? new();
         sources[id] = source;
         return SaveLibrary(Library with { Sources = sources });
+    }
+
+    private static string CopyKey(uint id, string path) => $"{id}:{path.ToUpperInvariant()}";
+
+    public string? CopyName(uint id, string path) => Library.CopyNames?.GetValueOrDefault(CopyKey(id, path));
+
+    public bool RenameCopy(uint id, string path, string name)
+    {
+        var names = new Dictionary<string, string>(Library.CopyNames ?? []);
+        var key = CopyKey(id, path);
+        if (name.Length == 0) names.Remove(key);
+        else names[key] = name;
+        var next = Library with { CopyNames = names };
+        if (!Write(LibraryPath, next)) return false;
+        Library = next;
+        return true;
     }
 
     private bool SaveLibrary(LibraryPreferences value)

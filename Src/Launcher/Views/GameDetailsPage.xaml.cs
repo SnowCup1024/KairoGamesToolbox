@@ -251,8 +251,23 @@ public sealed partial class GameDetailsPage : UserControl
             if (!source.Local) ToolTipService.SetToolTip(folder, source.Path);
             Motion.Feedback(folder);
             folder.Click += async (_, _) => await actions.OpenFolderAsync(source.Path);
-            Grid.SetColumn(folder, 1);
-            row.Children.Add(folder);
+            var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            if (source.Local)
+            {
+                var edit = new Button
+                {
+                    Width = 36, Height = 36, Padding = new Thickness(0), CornerRadius = new CornerRadius(8),
+                    Content = new FontIcon { Glyph = "\uE70F", FontSize = 16 }
+                };
+                ToolTipService.SetToolTip(edit, "重命名");
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(edit, $"重命名 {label}");
+                Motion.Feedback(edit);
+                edit.Click += async (_, _) => await RenameAsync(id, source.Path);
+                tools.Children.Add(edit);
+            }
+            tools.Children.Add(folder);
+            Grid.SetColumn(tools, 1);
+            row.Children.Add(tools);
         }
         if (selectable)
         {
@@ -282,6 +297,34 @@ public sealed partial class GameDetailsPage : UserControl
         }
         else row.Children.Insert(0, info);
         SourceList.Children.Add(row);
+    }
+
+    private async Task RenameAsync(uint id, string path)
+    {
+        var input = new TextBox
+        {
+            Header = "副本名称", MaxLength = 32, Text = model.CopyName(id, path) ?? "",
+            PlaceholderText = "留空恢复默认名称", MinWidth = 260
+        };
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(new TextBlock { Text = path, TextWrapping = TextWrapping.Wrap, Opacity = .75 });
+        panel.Children.Add(input);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = "重命名本地游戏",
+            Content = panel, PrimaryButtonText = "保存", CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Primary
+        };
+        dialog.Opened += (_, _) => { input.Focus(FocusState.Programmatic); input.SelectAll(); };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || !IsLoaded ||
+            DataContext is not LibraryTile tile || tile.Game.Appid != id) return;
+        if (!model.RenameCopy(id, path, input.Text.Trim()))
+        {
+            warn("无法保存副本名称。");
+            return;
+        }
+        UpdateSources(tile);
+        RefreshTime(false);
     }
 
     private async void OpenStore(object sender, RoutedEventArgs args)

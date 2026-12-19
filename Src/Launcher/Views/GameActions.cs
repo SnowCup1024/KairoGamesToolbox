@@ -19,8 +19,13 @@ internal sealed class GameActions(LibraryViewModel model, Action<string> warn)
         List<Source> sources = [];
         if (tile.SteamOwned && model.Steam.Installed(id))
             sources.Add(new("Steam 版", model.Steam.InstallDirectory(id), Operation.Play));
-        foreach (var copy in model.Copies(id))
-            sources.Add(new("本地游戏", copy.Directory, Operation.Play, Local: true));
+        var copies = model.Copies(id).ToArray();
+        for (int i = 0; i < copies.Length; i++)
+        {
+            var path = copies[i].Directory;
+            var name = model.CopyName(id, path) ?? (copies.Length == 1 ? "本地游戏" : $"本地游戏 {i + 1}");
+            sources.Add(new(name, path, Operation.Play, Local: true));
+        }
         if ((tile.SteamOwned || tile.Local) && !model.Steam.Installed(id) && !tile.Game.Release.ComingSoon)
             sources.Add(new("Steam 版", null, Operation.Install));
         if (sources.Count == 0)

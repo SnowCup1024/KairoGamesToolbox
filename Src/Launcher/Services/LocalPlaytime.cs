@@ -7,7 +7,7 @@ using Microsoft.UI.Dispatching;
 
 namespace KairosoftGameToolbox.Services;
 
-public record PlaySource(string? Directory, double? Seconds, double? Recent, DateTimeOffset? Last);
+public record PlaySource(string? Directory, double? Seconds, double? Recent, DateTimeOffset? Last, string? Alias = null);
 
 public sealed class LocalPlaytime : IDisposable
 {

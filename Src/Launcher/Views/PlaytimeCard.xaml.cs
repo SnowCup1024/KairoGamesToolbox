@@ -36,7 +36,7 @@ public sealed partial class PlaytimeCard : UserControl
     internal void SetWash(Brush wash) => Wash.Background = wash;
 
     private double? Amount(PlaySource s) => recent ? s.Recent : s.Seconds;
-    private static string SourceName(PlaySource s) => s.Directory == null ? "Steam 版" : "本地游戏";
+    private static string SourceName(PlaySource s) => s.Directory == null ? "Steam 版" : s.Alias ?? "本地游戏";
     private int ColorIndex(int i) => data[i].Directory == null ? 0 : 1 + (i - (data[0].Directory == null ? 1 : 0)) % (palette.Length - 1);
     private static Color Blend(int index, double t)
     {
@@ -50,7 +50,7 @@ public sealed partial class PlaytimeCard : UserControl
         Visibility = installed || sources.Any(s => s.Seconds > 0 || s.Last != null || s.Recent > 0)
             ? Visibility.Visible : Visibility.Collapsed;
         if (data.SequenceEqual(sources)) return;
-        var rebuild = !data.Select(s => s.Directory).SequenceEqual(sources.Select(s => s.Directory));
+        var rebuild = !data.Select(s => (s.Directory, s.Alias)).SequenceEqual(sources.Select(s => (s.Directory, s.Alias)));
         data = sources;
         if (rebuild)
         {
@@ -78,7 +78,7 @@ public sealed partial class PlaytimeCard : UserControl
         var dot = new Ellipse { Width = 11, Height = 11, Fill = new SolidColorBrush(Blend(ColorIndex(i), .45)) };
         grid.Children.Add(dot);
         var info = new StackPanel { Spacing = 2 };
-        info.Children.Add(new TextBlock { Text = SourceName(s), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        info.Children.Add(new TextBlock { Text = SourceName(s), TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
         if (s.Directory != null)
             info.Children.Add(new TextBlock { Text = s.Directory, FontSize = 12, Opacity = .7, TextWrapping = TextWrapping.Wrap });
         Grid.SetColumn(info, 1);
@@ -181,6 +181,8 @@ public sealed partial class PlaytimeCard : UserControl
         for (int i = 0; i < rows.Count; i++) rows[i].Tint.Opacity = focus == i ? .16 : 0;
         var seconds = focus < 0 ? data.Sum(s => Amount(s) ?? 0) : Amount(data[focus]) ?? 0;
         var unknown = focus < 0 ? data.All(s => Amount(s) == null) : Amount(data[focus]) == null;
+        Label.TextTrimming = TextTrimming.CharacterEllipsis;
+        Label.MaxWidth = 154;
         Label.Text = focus < 0 ? recent ? "近两周" : "累计游玩" : SourceName(data[focus]);
         Value.FontSize = unknown || seconds <= 0 ? 21 : 42;
         Value.Text = unknown ? "暂无数据" : seconds <= 0 ? recent ? "暂无记录" : "尚未游玩" :

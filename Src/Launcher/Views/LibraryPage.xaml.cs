@@ -322,6 +322,78 @@ public sealed partial class LibraryPage : UserControl
             button.DataContext is LibraryTile current && current.Game.Appid == id && QuickAction(current) == source);
     }
 
+    private void ShowLaunchMenu(Button card, Microsoft.UI.Xaml.Input.ContextRequestedEventArgs args,
+        uint id, List<Source> versions, Func<bool> current)
+    {
+        var panel = new StackPanel { Spacing = 3, MinWidth = 208, MaxWidth = 320 };
+        var flyout = new Flyout { Content = panel };
+        Button Command(string label, string glyph, Action click)
+        {
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            line.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
+            line.Children.Add(new TextBlock { Text = label });
+            var button = new Button
+            {
+                Content = line, HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Style = (Style)Application.Current.Resources["SubtleButtonStyle"]
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+            button.Click += (_, _) =>
+            {
+                flyout.Hide();
+                if (current()) click();
+            };
+            panel.Children.Add(button);
+            return button;
+        }
+
+        var choice = actions.Preferred(id, versions);
+        var play = Command("启动游戏", "\uE768", async () =>
+        {
+            if (choice is { } source) await actions.ExecuteAsync(id, source, current);
+        });
+        var folder = Command("打开游戏目录", "\uE8B7", async () =>
+        {
+            if (choice?.Path is { } path) await actions.OpenFolderAsync(path);
+        });
+        var picker = new ComboBox
+        {
+            Header = "游戏版本", HorizontalAlignment = HorizontalAlignment.Stretch,
+            Margin = new Thickness(8, 4, 8, 8), IsEnabled = versions.Count > 1
+        };
+        foreach (var version in versions)
+        {
+            var item = new ComboBoxItem { Content = version.Name };
+            if (version.Local) ToolTipService.SetToolTip(item, version.Path);
+            picker.Items.Add(item);
+            if (version == choice) picker.SelectedItem = item;
+        }
+        void Update()
+        {
+            play.IsEnabled = choice?.Path is { } path && model.Runtime.Status(path) == null;
+            folder.IsEnabled = choice?.Path != null;
+        }
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (!current() || picker.SelectedIndex < 0) return;
+            choice = versions[picker.SelectedIndex];
+            if (!model.SelectSource(id, choice.Key))
+                SyncWarning?.Invoke("已切换游戏版本，但无法保存选择。");
+            Update();
+            RefreshQuick();
+        };
+        panel.Children.Add(picker);
+        Command("查看游戏详情", "\uE946", () => OpenDetails(card));
+        Command("在 Steam 商店查看", "\uE8A7", async () => await actions.OpenStoreAsync(id));
+        Update();
+        flyout.Opened += (_, _) => model.Runtime.Changed += Update;
+        flyout.Closed += (_, _) => model.Runtime.Changed -= Update;
+        if (args.TryGetPosition(card, out var point))
+            flyout.ShowAt(card, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Position = point });
+        else flyout.ShowAt(card);
+    }
+
     private void CardMenu(UIElement sender, Microsoft.UI.Xaml.Input.ContextRequestedEventArgs args)
     {
         if (sender is not Grid grid || grid.Children[0] is not Button { DataContext: LibraryTile tile } card) return;
@@ -340,47 +412,8 @@ public sealed partial class LibraryPage : UserControl
         var versions = actions.Options(tile).FindAll(s => s.Action == Operation.Play);
         if (tile.Section == "已安装" && !tile.Game.Release.ComingSoon)
         {
-            var choice = actions.Preferred(id, versions);
-            var play = Add("启动游戏", "\uE768", async () =>
-            {
-                if (choice is { } source) await actions.ExecuteAsync(id, source, Current);
-            });
-            var folder = Add("打开游戏目录", "\uE8B7", async () =>
-            {
-                if (choice?.Path is { } path) await actions.OpenFolderAsync(path);
-            });
-            var select = new MenuFlyoutSubItem { Icon = new FontIcon { Glyph = "\uE8AB" } };
-            var copies = versions.Count(s => s.Local);
-            int number = 0;
-            foreach (var version in versions)
-            {
-                var item = new RadioMenuFlyoutItem
-                {
-                    Text = version.Local && copies > 1 ? $"本地游戏 {++number}" : version.Name,
-                    IsChecked = version == choice
-                };
-                if (version.Local) ToolTipService.SetToolTip(item, version.Path);
-                item.Click += (_, _) =>
-                {
-                    if (!Current()) return;
-                    choice = version;
-                    if (!model.SelectSource(id, version.Key))
-                        SyncWarning?.Invoke("已切换游戏版本，但无法保存选择。");
-                    Update();
-                    RefreshQuick();
-                };
-                select.Items.Add(item);
-            }
-            void Update()
-            {
-                select.Text = choice == null ? "选择游戏版本" : $"游戏版本（{choice.Name}）";
-                play.IsEnabled = choice?.Path is { } path && model.Runtime.Status(path) == null;
-                folder.IsEnabled = choice?.Path != null;
-            }
-            Update();
-            select.IsEnabled = versions.Count > 1;
-            menu.Items.Add(select);
-            menu.Items.Add(new MenuFlyoutSeparator());
+            ShowLaunchMenu(card, args, id, versions, Current);
+            return;
         }
         else if (tile.Section == "未安装" && !tile.Game.Release.ComingSoon)
         {

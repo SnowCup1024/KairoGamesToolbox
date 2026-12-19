@@ -60,6 +60,8 @@ public sealed class LibraryViewModel : ObservableObject
     private Catalog? catalog;
     private LocalInstall[] local = [];
     public IEnumerable<LocalInstall> Copies(uint id) => local.Where(item => item.AppId == id);
+    public string? CopyName(uint id, string path) => settings.CopyName(id, path);
+    public bool RenameCopy(uint id, string path, string name) => settings.RenameCopy(id, path, name);
     public string? PreferredSource(uint id) => settings.Source(id);
     public bool SelectSource(uint id, string source) => settings.SaveSource(id, source);
 
@@ -128,6 +130,9 @@ public sealed class LibraryViewModel : ObservableObject
                 && !sources.Any(s => string.Equals(copy.Directory, s.Directory, StringComparison.OrdinalIgnoreCase)))
                 sources.Add(new(copy.Directory, 0, 0, null));
         sources = Groups.Combine(id, sources, Copies(id).Select(c => c.Directory));
+        for (int i = 0; i < sources.Count; i++)
+            if (sources[i].Directory is { } path && CopyName(id, path) is { } name)
+                sources[i] = sources[i] with { Alias = name };
         if (tile.SteamOwned)
             sources.Insert(0, new(null, tile.Playtime?.Minutes * 60d, tile.Playtime?.Fortnight * 60d, tile.Playtime?.LastPlayed));
         return sources;

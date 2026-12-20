@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>KairoMods.GrandGourmet</AssemblyName>
-    <ModRevision Condition="'$(ModRevision)' == ''">5</ModRevision>
+    <ModRevision Condition="'$(ModRevision)' == ''">6</ModRevision>
     <InformationalVersion>$(ToolboxVersion).$(ModRevision)</InformationalVersion>
     <Dependencies>$(MSBuildThisFileDirectory)../../../.Build/Dependencies</Dependencies>
     <CoreDir>$(Dependencies)/BepInEx-794/BepInEx/core</CoreDir>

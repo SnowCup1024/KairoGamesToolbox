@@ -17,18 +17,18 @@ internal sealed class Gameplay : Controls
     private readonly Option keepCash = new("金钱不减", "支付时保留余额，仍需满足购买条件", Switch);
     private readonly Option income = new("金钱收入", "只放大正向收入，不影响手动设置", Factor);
     private readonly Option set = new("设置金钱", "输入新的余额，可低于当前余额", Amount);
-    private readonly Option keepPoints = new("点数不减", "使用点数时保留余额", Switch);
-    private readonly Option points = new("点数获得", "增加获得量，遵循各类点数上限", Factor);
+    private readonly Option keepPoints = new("点数不减", "同时保留两种点数，不含金钱", Switch);
+    private readonly Option points = new("点数获得", "两种点数均生效，遵循各自上限", Factor);
     private readonly Option keepFood = new("食材不减", "消耗食材时保留库存", Switch);
     private readonly Option food = new("食材获得", "只放大新增的食材数量", Factor);
     private readonly Option fill = new("补满已有食材", "仅补充已发现且有库存的食材", ControlKind.Action);
-    private readonly Option keepGifts = new("宝物不减", "使用宝物时保留数量", Switch);
-    private readonly Option gifts = new("宝物获得", "遵循每种宝物各自的持有上限", Factor);
+    private readonly Option keepGifts = new("礼物不减", "送出礼物时保留库存", Switch);
+    private readonly Option gifts = new("礼物获得", "遵循每种礼物各自的持有上限", Factor);
     private readonly Option experience = new("角色经验", "仅放大获得的角色经验", Factor);
     private readonly Option staff = new("员工经验", "仅放大获得的员工经验", Factor);
     private readonly Option speed = new("员工移速", "仅调整店员移动，最高 5 倍", Factor, 5);
     private readonly Option free = new("免费建造", "建筑费用归零，保留解锁条件", Switch);
-    private readonly Option gear = new("变速齿轮", "经营模拟倍率，与原生快档叠加，最高 5 倍", Factor, 5);
+    private readonly Option gear = new("游戏速率", "加快游戏和界面，实际速率受性能影响", Factor, 5);
     private readonly Option fever = new("狂热积累", "提高 FEVER 增量，保留触发条件", Factor);
 
     public override Group[] Groups { get; }
@@ -40,7 +40,6 @@ internal sealed class Gameplay : Controls
 
     private readonly Harmony hooks;
     private bool installed, settingsBound;
-    private bool advancing;
     [ThreadStatic] private static int clerkDepth;
 
     public Gameplay(Harmony hooks, Action<string> warn)
@@ -49,9 +48,10 @@ internal sealed class Gameplay : Controls
         this.warn = warn;
         Groups = new[]
         {
-            new Group("资金与点数", keepCash, income, set, keepPoints, points),
-            new Group("食材与宝物", keepFood, food, fill, keepGifts, gifts),
-            new Group("成长与经营", gear, experience, staff, speed, free, fever)
+            new Group("资金与点数", keepCash, income, set, free, keepPoints, points) { DividerBefore = keepPoints },
+            new Group("食材与礼物", keepFood, food, fill, keepGifts, gifts) { DividerBefore = keepGifts },
+            new Group("成长与经营", experience, staff, speed, fever),
+            new Group("速率与缩放", gear) { ShowZoom = true }
         };
     }
 
@@ -118,7 +118,7 @@ internal sealed class Gameplay : Controls
         Bind(typeof(global::form.TitleForm), nameof(global::form.TitleForm.Init), nameof(LeaveSession), false);
         Bind(typeof(AppData), nameof(AppData.AddMoney), nameof(Money), false, keepCash, income);
         Bind(typeof(AppData), nameof(AppData.AddProperty), nameof(Property), false, keepCash, income);
-        Bind(typeof(GameForm), nameof(GameForm._update), nameof(Advance), true, gear);
+        Bind(typeof(kairo.unity.form.FormManagerBase), nameof(kairo.unity.form.FormManagerBase.GetTargetFps), nameof(FrameRate), true, gear);
         Bind(typeof(Point), nameof(Point.AddValue), nameof(GainPoints), false, keepPoints, points);
         Bind(typeof(Point), nameof(Point.SubValue), nameof(SpendPoints), false, keepPoints);
         Bind(typeof(Ingredient), nameof(Ingredient.AddHaveNum), nameof(Food), false, keepFood, food);
@@ -191,7 +191,6 @@ internal sealed class Gameplay : Controls
                 Reset();
                 Session++;
                 (form, slot, inventory) = (next, current, data);
-                if (app != null) DescribePoints(app);
             }
             Ready = app != null;
             if (app == null) { Status = "进入经营画面后可用"; return; }
@@ -210,21 +209,6 @@ internal sealed class Gameplay : Controls
             failedRead = true;
             Reset();
         }
-    }
-
-    private void DescribePoints(AppData app)
-    {
-        points.Hint = keepPoints.Hint = "作用于两种点数，不含金钱";
-        try
-        {
-            var list = app.pointList_;
-            if (list == null || list.Count < 2) return;
-            string first = list[0]?.data_?.name_ ?? "";
-            string second = list[1]?.data_?.name_ ?? "";
-            if (first.Length is > 0 and <= 8 && second.Length is > 0 and <= 8)
-                points.Hint = keepPoints.Hint = $"点数：{first}、{second}";
-        }
-        catch (Exception ex) { warn($"点数名称读取失败：{ex.Message}"); }
     }
 
     public override string Preview(Option action) => $"每种补至 {Ingredient.HAVE_NUM_MAX:N0} 份";
@@ -324,27 +308,13 @@ internal sealed class Gameplay : Controls
         if (source.Enabled) __0 = Gain(__0, source.Value, int.MaxValue, __instance.exp_);
     }
 
-    // Mirror the game's fast mode: repeat only the simulation step, never
-    // dispatch extra mouse, keyboard, GUI or rendering frames.
-    private static void Advance(GameForm __instance)
+    // Main.OnUpdate takes the Unity frame budget from the current form.
+    // Scale that budget without replaying input or re-entering a form's update.
+    private static void FrameRate(ref int __result)
     {
-        if (active is not { Ready: true } g || !g.gear.Enabled || g.advancing || __instance.Pointer != g.form) return;
-        g.advancing = true;
-        try
-        {
-            var app = AppData.GetInstance();
-            for (int i = 1; i < g.gear.Value; i++)
-            {
-                if (!g.Ready || app == null || !__instance.IsInited || !app.IsTopForm(__instance)) break;
-                __instance._update();
-            }
-        }
-        catch (Exception ex)
-        {
-            g.gear.Value = 1;
-            g.warn($"变速已停止：{ex}");
-        }
-        finally { g.advancing = false; }
+        // Preserve the low-rate idle mode. Apply the multiplier to the native rate only.
+        if (__result is > 2 and <= 120 && active is { Ready: true } g && g.gear.Enabled)
+            __result *= g.gear.Value;
     }
 
     private static void Speed(ref int __result)

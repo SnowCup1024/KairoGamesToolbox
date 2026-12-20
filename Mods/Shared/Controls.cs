@@ -5,7 +5,7 @@ internal enum ControlKind { Switch, Factor, Amount, Action }
 internal sealed class Option
 {
     public readonly string Label;
-    public string Hint { get; set; }
+    public string Hint { get; }
     public readonly ControlKind Kind;
     public readonly int Max;
     public int Value = 1;
@@ -16,7 +16,11 @@ internal sealed class Option
         => (Label, Hint, Kind, Max) = (label, hint, kind, max);
 }
 
-internal sealed record Group(string Title, params Option[] Items);
+internal sealed record Group(string Title, params Option[] Items)
+{
+    public Option? DividerBefore { get; init; }
+    public bool ShowZoom { get; init; }
+}
 
 internal abstract class Controls
 {

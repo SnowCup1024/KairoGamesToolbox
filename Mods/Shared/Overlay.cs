@@ -116,7 +116,7 @@ internal sealed class Overlay : IDisposable
         float sw = Screen.width, sh = Screen.height;
         float fit = Math.Min(sw / Panel.Width, sh / Panel.Height);
         float scale = Math.Min(fit, Math.Clamp(sh / 900, 1, 2) * panel.Zoom / 100f);
-        float w = Panel.Width * scale, h = Panel.Height * scale;
+        float w = Panel.Width * scale, h = panel.VisibleHeight * scale;
         float left = Math.Clamp(10*scale + offsetX*sw, 0, Math.Max(0, sw-w));
         float top = Math.Clamp(10*scale + offsetY*sh, 0, Math.Max(0, sh-h));
         scale *= .96f + .04f * progress;

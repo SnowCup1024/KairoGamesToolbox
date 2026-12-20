@@ -26,11 +26,23 @@ internal sealed class Panel
     public Panel(ModShortcut binding, Controls controls, Action<string> log)
         => (Binding, this.controls, this.log) = (binding, controls, log);
 
+    public int VisibleHeight
+    {
+        get
+        {
+            if (edit != null) return 544;
+            if (group < 0) return Height;
+            var section = controls.Groups[group];
+            return 94 + controls.Groups.Length * 42 + (section.Items.Length + (section.ShowZoom ? 1 : 0)) * 38
+                + (section.DividerBefore == null ? 0 : 8) + 96;
+        }
+    }
+
     public Part Hit(float x, float y)
     {
         const float inset = Edge + Radius;
         float dx = x - Math.Clamp(x, inset, Width-inset);
-        float dy = y - Math.Clamp(y, inset, Height-inset);
+        float dy = y - Math.Clamp(y, inset, VisibleHeight-inset);
         if (dx*dx + dy*dy > Radius*Radius) return Part.None;
         if (y < 54) return x >= 289 ? Part.Close : Part.Drag;
         foreach (var t in targets)
@@ -173,10 +185,11 @@ internal sealed class Panel
     {
         targets.Clear();
         s.Clear();
+        int height = VisibleHeight;
         for (int i = 5; i > 0; i--)
-            s.Box(Edge-i, Edge+2-i, Width-2*Edge+2*i, Height-2*Edge+2*i, 0x11000000, Radius+i);
-        s.Box(7,7,330,580,0xFF575757,Radius);
-        s.Box(8,8,328,578,Dark,Radius-1);
+            s.Box(Edge-i, Edge+2-i, Width-2*Edge+2*i, height-2*Edge+2*i, 0x11000000, Radius+i);
+        s.Box(7,7,330,height-14,0xFF575757,Radius);
+        s.Box(8,8,328,height-16,Dark,Radius-1);
         s.Box(9,9,326,44,0xFF292929,Radius-2);
         s.Box(9,33,326,20,0xFF292929);
         for (int i = 0; i < 3; i++)
@@ -198,21 +211,17 @@ internal sealed class Panel
         }
         else Editor(s,edit);
 
-        s.Box(25,485,294,1,0xFF363636);
-        s.Text("界面缩放",25,502,14,White,true);
-        Button(s,Part.Minus,179,496,34,32,"−",false,Zoom > 70);
-        Button(s,Part.Reset,217,496,64,32,$"{Zoom}%");
-        Button(s,Part.Plus,285,496,34,32,"+",false,Zoom < 150);
-        s.Box(25,538,294,1,0xFF333333);
-        s.Text("开关菜单",25,553,13,Muted);
+        int footer = height - 56;
+        s.Box(25,footer,294,1,0xFF333333);
+        s.Text("开关菜单",25,footer+15,13,Muted);
         int right = 319;
         foreach (var key in Shortcut.Split(" + ").Reverse())
         {
             int width = key switch { "Shift" => 43, "Ctrl" => 37, "Alt" => 31, _ => key.Length == 3 ? 37 : 30 };
             right -= width;
-            s.Box(right,551,width,24,0xFF484848,7);
-            s.Box(right+1,552,width-2,21,0xFF2A2A2A,6);
-            s.Text(key,right+8,554,12,White,true);
+            s.Box(right,footer+13,width,24,0xFF484848,7);
+            s.Box(right+1,footer+14,width-2,21,0xFF2A2A2A,6);
+            s.Text(key,right+8,footer+16,12,White,true);
             right -= 4;
         }
         s.Upload();
@@ -232,12 +241,19 @@ internal sealed class Panel
             uint ink = expanded ? Dark : White;
             s.Text(expanded ? "−" : "+",32,y+5,16,ink,true);
             s.Text(section.Title,58,y+6,14,ink,true);
-            s.Text($"{total} / {section.Items.Length}",273,y+7,13,ink,true);
+            if (section.ShowZoom)
+                s.Text($"{section.Items[0].Value}×  ·  {Zoom}%",226,y+7,13,ink,true);
+            else s.Text($"{total} / {section.Items.Length}",273,y+7,13,ink,true);
             y += 42;
             if (!expanded) continue;
             for (int i = 0; i < section.Items.Length; i++, y += 38)
             {
                 var item = section.Items[i];
+                if (item == section.DividerBefore)
+                {
+                    s.Box(35,y+2,274,.75f,0xFF464646);
+                    y += 8;
+                }
                 bool hot = Hover == Part.Row+i || Hover == Part.Less+i || Hover == Part.More+i;
                 bool ready = item.Available && controls.Ready;
                 if (hot) hint = item.Hint;
@@ -259,23 +275,32 @@ internal sealed class Panel
                 else Button(s,Part.Row+i,236,y+2,81,30,item.Kind == ControlKind.Amount ? "输入" : "查看");
                 targets.Add((20,y,item.Kind == ControlKind.Factor ? 164 : 304,35,Part.Row+i));
             }
+            if (section.ShowZoom)
+            {
+                if (Hover is Part.Minus or Part.Reset or Part.Plus) hint = "点击百分比恢复 100%";
+                s.Text("界面缩放",35,y+7,14,White);
+                Button(s,Part.Minus,187,y+2,32,30,"−",false,Zoom > 70);
+                Button(s,Part.Reset,222,y+2,60,30,$"{Zoom}%");
+                Button(s,Part.Plus,285,y+2,32,30,"+",false,Zoom < 150);
+                y += 38;
+            }
         }
         if (group < 0)
         {
             int index = 0;
-            s.Text("当前持续效果",26,234,14,White,true);
+            s.Text("当前持续效果",26,y+14,14,White,true);
             foreach (var option in controls.Items.Where(i => i.Enabled))
             {
-                int left = 24 + index%2*151, top = 267 + index/2*25;
+                int left = 24 + index%2*151, top = y+47 + index/2*25;
                 s.Box(left,top,145,22,0xFF2D2D2D,7);
                 s.Text(option.Label,left+8,top+2,12,White);
                 if (option.Kind == ControlKind.Factor) s.Text($"{option.Value}×",left+97,top+2,12,White,true);
                 index++;
             }
-            if (index == 0) s.Text("暂未启用，展开上方分组可调整",26,270,13,Muted);
+            if (index == 0) s.Text("暂未启用，展开上方分组可调整",26,y+50,13,Muted);
             hint = "读档或新开游戏时自动关闭持续效果";
         }
-        s.Text(message.Length > 0 ? message : hint,26,455,13,Muted);
+        s.Text(message.Length > 0 ? message : hint,26,VisibleHeight-88,13,Muted);
     }
 
     private void Editor(Surface s, Option item)

@@ -26,21 +26,17 @@ internal sealed class PlaytimeGroups
         if (groups.TryGetValue(id, out var saved)) return saved;
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(FileFor(id)));
-            var legacy = doc.RootElement.ValueKind == JsonValueKind.Array;
-            var state = legacy ? null : doc.RootElement.Deserialize<State>() ?? throw new InvalidDataException();
-            var data = legacy ? doc.RootElement.Deserialize<string[][]>() : state!.Groups;
+            var state = JsonSerializer.Deserialize<State>(File.ReadAllText(FileFor(id)))
+                ?? throw new InvalidDataException();
+            var data = state.Groups;
             var unique = new HashSet<string>(Paths);
             if (data == null || data.Any(g => g == null || g.Length < 2 ||
                 g.Any(p => !Path.IsPathFullyQualified(p) || !unique.Add(p)))) throw new InvalidDataException();
-            if (state != null)
-            {
-                unique.Clear();
-                if (state.Links == null || state.Links.Any(link => link == null || link.Length < 2 ||
-                    link.Any(p => !unique.Add(p)) || !data.Any(g => link.All(p => g.Contains(p, Paths)))))
-                    throw new InvalidDataException();
-                links[id] = state.Links;
-            }
+            unique.Clear();
+            if (state.Links == null || state.Links.Any(link => link == null || link.Length < 2 ||
+                link.Any(p => !unique.Add(p)) || !data.Any(g => link.All(p => g.Contains(p, Paths)))))
+                throw new InvalidDataException();
+            links[id] = state.Links;
             return groups[id] = data;
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { }
@@ -67,21 +63,20 @@ internal sealed class PlaytimeGroups
         }).ToList();
     }
 
-    // 8.16 的扁平数组没有历史标识。保留首个有效路径与失效记录的关系。
-    private string[][] Links(uint id, IEnumerable<string> active)
+    private string[][] Links(uint id)
     {
-        var previous = Load(id);
-        if (links.TryGetValue(id, out var saved)) return saved;
-        var current = active.ToHashSet(Paths);
-        return previous.Select(g => g.Where(current.Contains).Take(1).Concat(g.Where(p => !current.Contains(p))).ToArray())
-            .Where(g => g.Length > 1).ToArray();
+        lock (gate)
+        {
+            Read(id);
+            return links.GetValueOrDefault(id) ?? [];
+        }
     }
 
     public bool CanSplit(uint id, string key, string[] active)
     {
         var group = Load(id).FirstOrDefault(g => Paths.Equals(g[0], key));
         if (group == null) return false;
-        var keep = Links(id, active);
+        var keep = Links(id);
         return group.Where(p => active.Contains(p, Paths))
             .Select(p => keep.FirstOrDefault(l => l.Contains(p, Paths))?[0] ?? p).Distinct(Paths).Count() > 1;
     }
@@ -89,16 +84,16 @@ internal sealed class PlaytimeGroups
     public void Split(uint id, string key, string[] active)
     {
         if (!CanSplit(id, key, active)) return;
-        var keep = Links(id, active);
+        var keep = Links(id);
         var previous = Load(id);
         var group = previous.First(g => Paths.Equals(g[0], key));
         var next = previous.Where(g => g != group).Concat(keep.Where(l => group.Contains(l[0], Paths))).ToArray();
         Save(id, next, keep);
     }
 
-    public void Merge(uint id, string[] selected, HashSet<string> historical, string[] active)
+    public void Merge(uint id, string[] selected, HashSet<string> historical)
     {
-        var keep = Links(id, active).ToList();
+        var keep = Links(id).ToList();
         var directories = selected.Concat(historical);
         var previous = Load(id);
         if (unreadable.Contains(id)) throw new InvalidDataException();

@@ -27,10 +27,8 @@ internal sealed record SteamSession(string? Root = null, int Pid = 0, uint Accou
             using var steam = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
             var manual = ManualRoot;
             var path = string.IsNullOrEmpty(manual) ? steam?.GetValue("SteamPath") as string : manual;
-            if (path == null || !Path.IsPathFullyQualified(path)
-                || path.StartsWith(@"\\") || path.StartsWith("//")) return new();
+            if (path == null || !IsInstallation(path)) return new();
             var exe = Path.GetFullPath(Path.Combine(path, "steam.exe"));
-            if (!IsInstallation(path)) return new();
             root = Path.GetDirectoryName(exe);
             using var active = steam?.OpenSubKey("ActiveProcess");
             if (active?.GetValue("ActiveUser") is not int id || id == 0 ||

@@ -36,11 +36,24 @@ internal static class StorageSetup
     private static void ArchiveLegacy(string root)
     {
         // 保留原文件；旧归档不再嵌套，跳过指向其他目录的链接。
-        var files = new DirectoryInfo(root).EnumerateFiles("*", new EnumerationOptions
+        var covers = Path.Combine(root, "Cache", "Covers");
+        var options = new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
+        IEnumerable<FileInfo> Enumerate(DirectoryInfo directory)
         {
-            RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false
-        }).Where(f => !(f.DirectoryName == root && f.Name.StartsWith("legacy-", StringComparison.OrdinalIgnoreCase)
-            && f.Extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))).ToArray();
+            foreach (var entry in directory.EnumerateFileSystemInfos("*", options))
+            {
+                if (entry is DirectoryInfo child)
+                {
+                    if (child.FullName.Equals(covers, StringComparison.OrdinalIgnoreCase)) continue;
+                    foreach (var nested in Enumerate(child)) yield return nested;
+                }
+                else if (entry is FileInfo file && !(directory.FullName == root
+                    && file.Name.StartsWith("legacy-", StringComparison.OrdinalIgnoreCase)
+                    && file.Extension.Equals(".zip", StringComparison.OrdinalIgnoreCase)))
+                    yield return file;
+            }
+        }
+        var files = Enumerate(new DirectoryInfo(root)).ToArray();
         if (files.Length == 0) return;
         var target = Path.Combine(root, $"legacy-{DateTime.Now:yyyyMMddHHmmss}.zip");
         var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";

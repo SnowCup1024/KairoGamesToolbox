@@ -24,7 +24,7 @@ public sealed partial class MainWindow : Window
     private Action? resumeImages;
     private bool wasMaximized;
 
-    private Views.LocalGamesPage localPage = null!;
+    private readonly Views.LocalGamesPage localPage;
 
     internal void LaunchShortcut(Services.LocalShortcut shortcut)
     {

@@ -18,7 +18,7 @@ public sealed class LibraryViewModel : ObservableObject
     internal void ChangeGroup(uint id, string[] selected, HashSet<string> history, string[] active, bool split)
     {
         if (split) Groups.Split(id, Groups.Key(id, selected[0]), active);
-        else Groups.Merge(id, selected, history, active);
+        else Groups.Merge(id, selected, history);
         Filter();
     }
 

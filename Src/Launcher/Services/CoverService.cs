@@ -108,13 +108,15 @@ public sealed partial class CoverService
         if (images.TryGetValue(key, out var task)) return await task;
         // 同一 URL 的不同显示状态共用磁盘原图，等待正在写入的下载完成。
         var loading = images.FirstOrDefault(p => p.Key.Url == game.CoverUrl && !p.Value.IsCompleted).Value;
-        task = images[key] = LoadAsync(game, uri, tone, loading);
+        // 只有发起请求的任务可以撤销自己的缓存，避免迟到的失败清掉新结果。
+        var cacheable = true;
+        task = images[key] = LoadAsync(game, uri, tone, loading, () => cacheable = false);
         var result = await task;
-        if (result == null && images.GetValueOrDefault(key) == task) images.Remove(key);
+        if ((!cacheable || result == null) && images.GetValueOrDefault(key) == task) images.Remove(key);
         return result;
     }
 
-    private async Task<ImageSource?> LoadAsync(Game game, Uri uri, CoverTone tone, Task<ImageSource?>? loading)
+    private async Task<ImageSource?> LoadAsync(Game game, Uri uri, CoverTone tone, Task<ImageSource?>? loading, Action skipCache)
     {
         if (loading != null) await loading;
         await slots.WaitAsync();
@@ -144,14 +146,14 @@ public sealed partial class CoverService
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                images.Remove((game.CoverUrl!, tone));
+                skipCache();
             }
             return image;
         }
         catch (Exception)
         {
             // 下载失败时仍可展示原图，但不把原图当作新 URL 的成功结果。
-            images.Remove((game.CoverUrl!, tone));
+            skipCache();
             try
             {
                 var previous = Directory.EnumerateFiles(Folder, $"{game.Appid}.*.jpg")

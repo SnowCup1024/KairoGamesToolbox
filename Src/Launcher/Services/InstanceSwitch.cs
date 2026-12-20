@@ -66,8 +66,7 @@ internal sealed class InstanceSwitch : IDisposable
                 signal.Set();
                 return null;
             }
-            using (var writer = new StreamWriter(pipe) { AutoFlush = true })
-                writer.WriteLine("exit");
+            pipe.Write("exit\n"u8);
             if (!process.WaitForExit(10000)) throw new TimeoutException();
             signal.Dispose();
             var next = new EventWaitHandle(false, EventResetMode.AutoReset, name, out first);

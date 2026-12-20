@@ -46,6 +46,10 @@ Version.props        产品数字版本和发布通道
 
 ### 代码职责
 
+游戏库的卡片数据见 [LibraryTile](Src/Launcher/ViewModels/LibraryTile.cs)，排序与筛选由 [LibraryViewModel](Src/Launcher/ViewModels/LibraryViewModel.cs) 管理。卡片菜单和悬浮操作集中在 [LibraryPage.Actions](Src/Launcher/Views/LibraryPage.Actions.cs)，与详情页共用 [GameActions](Src/Launcher/Views/GameActions.cs)。本地计时选择界面位于 [LocalGamesPage.Playtime](Src/Launcher/Views/LocalGamesPage.Playtime.cs)，分组读写由 [PlaytimeGroups](Src/Launcher/Services/PlaytimeGroups.cs) 负责。
+
+[SteamLibrary](Src/Launcher/ViewModels/SteamLibrary.cs) 管理账号会话和游戏库同步，[SteamLibrary.Monitor](Src/Launcher/ViewModels/SteamLibrary.Monitor.cs) 负责安装跟踪和退出后刷新时间。跨进程请求由 [InstanceSwitch](Src/Launcher/Services/InstanceSwitch.cs) 接收，桌面快捷方式只传递已关联副本的标识。
+
 - **Core** 管理数据模型、目录匹配、扫描及配置读写，不引用 WinUI。业务逻辑返回结果和可区分的错误，由界面决定如何呈现。
 - **Launcher/Services** 封装 Windows 平台、Steam 接入与封面处理。Steam 原生调用限定在查询子进程内。
 - **ViewModels** 通过可观察属性组织页面状态、筛选和排序。异步操作应支持取消，避免旧请求覆盖新结果。

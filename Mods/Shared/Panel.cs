@@ -4,84 +4,83 @@ namespace KairoMods;
 
 internal sealed class Panel
 {
-    public const int Width = 274, Height = 224, Edge = 5;
-    private const int Head = 34, Row = 35;
-    public const int Track = 102, TrackLength = 106;
-    public enum Part { None, Drag, Close, Aqua, Gold, Iris, Minus, Plus, Opacity, Reset }
+    public const int Width = 300, Height = 158;
+    private const int Edge = 7, Radius = 18;
+    private const uint White = 0xFFF5F5F5, Muted = 0xFFC2C2C2;
+    public enum Part { None, Body, Drag, Close, Minus, Reset, Plus }
     public ModShortcut Binding { get; set; }
     public string Shortcut => Binding.ToString();
-    public int Theme, Zoom = 100, Opacity = 96;
+    public int Zoom = 100;
     public Part Hover;
-
-    private const uint White = 0xFFF4F4F8, Muted = 0xFFBDBDCB, Ink = 0xFF19191F;
-    private static readonly uint[] Colors = { 0xFF5ADBC9, 0xFFFAC163, 0xFFC096FF };
-    private uint Accent => Colors[Theme];
 
     public Panel(ModShortcut binding) => Binding = binding;
 
     public static Part Hit(float x, float y)
     {
-        if (x < Edge || x >= Width-Edge || y < Edge || y >= Height-Edge) return Part.None;
-        if (y < Edge+Head) return x >= 234 ? Part.Close : Part.Drag;
-        return (int)((y-Edge-Head)/Row) switch
+        // The shadow and transparent corners belong to the game.
+        const float inset = Edge + Radius;
+        float dx = x - Math.Clamp(x, inset, Width-inset);
+        float dy = y - Math.Clamp(y, inset, Height-inset);
+        if (dx*dx + dy*dy > Radius*Radius) return Part.None;
+        if (y < 54) return x >= 249 ? Part.Close : Part.Drag;
+        if (y is >= 64 and < 96)
         {
-            0 when x is >= 154 and < 259 => Part.Aqua + (int)((x-154)/35),
-            1 when x is >= 154 and < 186 => Part.Minus,
-            1 when x is >= 228 and < 260 => Part.Plus,
-            2 when x is >= Track-8 and <= Track+TrackLength+8 => Part.Opacity,
-            4 when x is >= 16 and <= 258 => Part.Reset,
-            _ => Part.None
-        };
+            if (x is >= 147 and < 179) return Part.Minus;
+            if (x is >= 179 and < 243) return Part.Reset;
+            if (x is >= 243 and < 275) return Part.Plus;
+        }
+        return Part.Body;
     }
 
     public void Paint(Surface s)
     {
         s.Clear();
-        s.Box(2, 4, Width-4, Height-4, 0x55000000, 7);
-        s.Box(Edge, Edge, Width-2*Edge, Height-2*Edge, Ink, 5);
-        s.Box(Edge, Edge, Width-2*Edge, Head, Accent, 5);
-        s.Box(Edge, Edge+Head-5, Width-2*Edge, 5, Accent);
-        s.Text("界面设置", 17, 11, 15, Ink, true);
-        if (Hover == Part.Close) s.Box(239, 9, 25, 25, 0x25000000, 4);
-        s.Text("×", 245, 8, 19, Ink, true);
-
-        for (int i=0; i<4; i++)
+        for (int i = 5; i > 0; i--)
+            s.Box(Edge-i, Edge+2-i, Width-2*Edge+2*i, Height-2*Edge+2*i, 0x11000000, Radius+i);
+        s.Box(7, 7, 286, 144, 0xFF565656, Radius);
+        s.Box(8, 8, 284, 142, 0xFF151515, Radius-1);
+        s.Box(9, 9, 282, 44, 0xFF292929, Radius-2);
+        s.Box(9, 33, 282, 20, 0xFF292929);
+        s.Box(9, 53, 282, 1, 0xFF3A3A3A);
+        // Three monochrome faders form a reusable settings mark.
+        for (int i = 0; i < 3; i++)
         {
-            int y = Edge + Head + i*Row;
-            s.Box(16, y+8, 2, 19, i == 3 ? 0xFF737383 : Accent, 1);
-            if (i < 3) s.Box(25, y+Row, 232, 1, 0x10FFFFFF);
+            int y = 24 + i*6;
+            s.Box(25, y, 18, 1.5f, Muted, .75f);
+            s.Box(i == 1 ? 35 : 28, y-2, 4, 5.5f, White, 2);
         }
-        s.Text("主题色", 26, 47, 14, White);
-        for (int i=0; i<Colors.Length; i++)
-        {
-            int x = 171 + i*35;
-            if (Theme == i || Hover == Part.Aqua+i)
-                s.Box(x-12, 44, 24, 24, Theme == i ? White : Muted, 5);
-            s.Box(x-10, 46, 20, 20, Ink, 4);
-            s.Box(x-8, 48, 16, 16, Colors[i], 3);
-        }
+        s.Text("模组设置菜单", 54, 19, 16, White, true);
+        s.Box(250, 16, 29, 29, Hover == Part.Close ? 0xFF585858 : 0xFF383838, 14.5f);
+        s.Text("×", 257, 15, 20, White);
 
-        s.Text("缩放", 26, 82, 14, White);
-        Step(158, Part.Minus);
-        Step(229, Part.Plus);
-        s.Text($"{Zoom}%", Zoom < 100 ? 191 : 187, 82, 14, White, true);
-        s.Text("不透明度", 26, 117, 14, White);
-        float fill = (Opacity-60)*TrackLength/40f;
-        s.Box(Track, 124, TrackLength, 4, 0xFF484853, 2);
-        s.Box(Track, 124, fill, 4, Accent, 2);
-        s.Box(Track+fill-5, 121, 10, 10, Hover == Part.Opacity ? White : Accent, 3);
-        s.Text($"{Opacity}%", Opacity == 100 ? 218 : 226, 117, 14, White, true);
-        s.Text("开关菜单", 26, 152, 14, Muted);
-        s.Text(Shortcut, 104, 153, 12, Muted, true);
-        s.Box(16, 183, 242, 27, Hover == Part.Reset ? 0xFF464650 : 0xFF33333D, 4);
-        s.Text("恢复默认", 111, 187, 13, White);
+        s.Text("界面缩放", 25, 69, 14, White, true);
+        s.Box(146, 63, 130, 34, 0xFF454545, 12);
+        s.Box(147, 64, 128, 32, 0xFF222222, 11);
+        Step(147, Part.Minus, Zoom > 70);
+        Step(243, Part.Plus, Zoom < 150);
+        if (Hover == Part.Reset) s.Box(180, 66, 62, 28, 0xFF383838, 8);
+        s.Text($"{Zoom}%", Zoom < 100 ? 196 : 191, 69, 14, White, true);
+
+        s.Box(25, 106, 250, 1, 0xFF333333);
+        s.Text("开关菜单", 25, 118, 13, Muted);
+        int right = 275;
+        foreach (var key in Shortcut.Split(" + ").Reverse())
+        {
+            int width = key switch { "Shift" => 43, "Ctrl" => 37, "Alt" => 31, _ => key.Length == 3 ? 37 : 30 };
+            right -= width;
+            s.Box(right, 116, width, 24, 0xFF484848, 7);
+            s.Box(right+1, 117, width-2, 21, 0xFF2A2A2A, 6);
+            s.Text(key, right+8, 119, 12, White, true);
+            right -= 4;
+        }
         s.Upload();
 
-        void Step(int x, Part part)
+        void Step(int x, Part part, bool enabled)
         {
-            s.Box(x, 79, 26, 25, Hover == part ? 0xFF51515F : 0xFF373741, 4);
-            s.Box(x+7, 91, 12, 2, White);
-            if (part == Part.Plus) s.Box(x+12, 86, 2, 12, White);
+            uint ink = enabled ? White : 0xFF777777;
+            s.Box(x+2, 66, 28, 28, enabled && Hover == part ? 0xFF565656 : 0xFF353535, 9);
+            s.Box(x+10, 79, 12, 2, ink, 1);
+            if (part == Part.Plus) s.Box(x+15, 74, 2, 12, ink, 1);
         }
     }
 }

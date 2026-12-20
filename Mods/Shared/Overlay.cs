@@ -15,8 +15,35 @@ internal sealed class Overlay : IDisposable
     private bool open, dirty = true;
     private Part held;
     private float offsetX, offsetY, grabX, grabY;
-    private int releaseFrames;
-    public bool BlocksInput => open || releaseFrames > 0;
+    private float drawnLeft, drawnTop, drawnScale;
+    private bool pointerDown, captured;
+    private bool releasing;
+
+    // Both input paths use the last painted bounds. A drag belongs to the
+    // surface where it began, including the frame the button is released.
+    public bool BlocksPointer()
+    {
+        if (!Application.isFocused) return false;
+        if (!open && !pointerDown && !releasing) return false;
+        bool down = Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2);
+        if (pointerDown || releasing)
+        {
+            if (pointerDown && down) return captured;
+            pointerDown = false;
+            releasing = Input.GetMouseButtonUp(0) || Input.GetMouseButtonUp(1) || Input.GetMouseButtonUp(2);
+            if (releasing) return captured;
+        }
+        if (!open || drawnScale <= 0) return false;
+        var mouse = Input.mousePosition;
+        bool inside = Panel.Hit((mouse.x-drawnLeft)/drawnScale,
+            (Screen.height-mouse.y-drawnTop)/drawnScale) != Part.None;
+        if (down)
+        {
+            pointerDown = true;
+            captured = inside;
+        }
+        return inside;
+    }
     private readonly Stopwatch animation = new();
     private float from, progress;
 
@@ -32,7 +59,9 @@ internal sealed class Overlay : IDisposable
     {
         if (!Application.isFocused)
         {
-            Release();
+            held = Part.None;
+            pointerDown = captured = false;
+            releasing = false;
             ticked = false;
             return;
         }
@@ -52,21 +81,16 @@ internal sealed class Overlay : IDisposable
             }
             catch (Exception ex) { log($"重新读取快捷键失败：{ex.Message}"); }
         }
-        // Keep the closing click and key-up out of the game's next input sample.
-        if (!open && releaseFrames > 0)
-        {
-            if (Input.anyKey || Input.touchCount > 0) releaseFrames = 2;
-            else releaseFrames--;
-        }
+        if (open || pointerDown || releasing) BlocksPointer();
         if (shortcut.Pressed()) Toggle();
     }
 
     private void Toggle()
     {
-        Release();
+        held = Part.None;
         from = progress;
         open = !open;
-        releaseFrames = open ? 0 : 2;
+        if (open) drawnScale = 0;
         awaitingPaint = open;
         log(open ? "菜单打开请求" : "菜单已关闭");
         animation.Restart();
@@ -93,17 +117,24 @@ internal sealed class Overlay : IDisposable
         float left = Math.Clamp(10*scale + offsetX*sw, 0, Math.Max(0, sw-w));
         float top = Math.Clamp(10*scale + offsetY*sh, 0, Math.Max(0, sh-h));
         scale *= .96f + .04f * progress;
-        float x = (e.mousePosition.x-left)/scale, y = (e.mousePosition.y-top)/scale;
-        Part hit = Panel.Hit(x,y);
+        bool repaint = e.type == EventType.Repaint;
+        if (!repaint && drawnScale <= 0) return;
+        float hitScale = repaint ? scale : drawnScale;
+        float x = (e.mousePosition.x - (repaint ? left : drawnLeft)) / hitScale;
+        float y = (e.mousePosition.y - (repaint ? top : drawnTop)) / hitScale;
+        Part hit = Panel.Hit(x, y);
         if (panel.Hover != hit) { panel.Hover = hit; dirty = true; }
 
-        if (e.type == EventType.Repaint)
+        if (repaint)
         {
+            drawnLeft = left;
+            drawnTop = top;
+            drawnScale = scale;
             surface ??= new Surface(Panel.Width, Panel.Height, 2);
             if (dirty) { panel.Paint(surface); dirty = false; }
             GUI.DrawTexture(new Rect(left, top, Panel.Width*scale, Panel.Height*scale),
                 surface.Texture, ScaleMode.StretchToFill, true, 0,
-                new Color(1,1,1,progress*panel.Opacity/100f), 0, 0);
+                new Color(1,1,1,progress*.9f), 0, 0);
             if (awaitingPaint)
             {
                 awaitingPaint = false;
@@ -116,67 +147,53 @@ internal sealed class Overlay : IDisposable
         switch (e.type)
         {
             case EventType.MouseDown:
-                if (Input.GetMouseButton(0) || Input.GetMouseButtonDown(0))
+                if (hit == Part.None) return;
+                pointerDown = captured = true;
+                if (Input.GetMouseButtonDown(0) || Input.GetMouseButton(0))
                 {
                     held = hit;
                     grabX = x;
                     grabY = y;
-                    if (held == Part.Opacity) Slide(x);
                 }
                 break;
             case EventType.MouseDrag:
+                if (held == Part.None) return;
                 if (held == Part.Drag)
                 {
                     offsetX = (e.mousePosition.x - (grabX+10)*scale)/sw;
                     offsetY = (e.mousePosition.y - (grabY+10)*scale)/sh;
                 }
-                if (held == Part.Opacity) Slide(x);
                 break;
             case EventType.MouseUp:
-                if (!Input.GetMouseButton(0) || Input.GetMouseButtonUp(0))
+                if (!Input.GetMouseButtonUp(0) && (held == Part.None || Input.GetMouseButton(0)))
                 {
-                    if (held == hit) Activate(hit);
-                    Release();
+                    if (!BlocksPointer()) return;
+                    break;
                 }
+                if (held == Part.None) return;
+                if (held == hit) Activate(hit);
+                held = Part.None;
                 break;
-            case EventType.KeyDown:
-            case EventType.KeyUp:
-            case EventType.ScrollWheel: break;
+            case EventType.ScrollWheel:
+                if (hit == Part.None) return;
+                break;
             default: return;
         }
         e.Use();
     }
 
-    private void Slide(float x)
-    {
-        int value = Math.Clamp(60 + (int)MathF.Round((x-Panel.Track)*40/Panel.TrackLength), 60, 100);
-        if (value == panel.Opacity) return;
-        panel.Opacity = value;
-        dirty = true;
-    }
-
-    private void Release()
-    {
-        if (held == Part.Opacity) save();
-        held = Part.None;
-    }
-
     private void Activate(Part part)
     {
+        int previous = panel.Zoom;
         switch (part)
         {
             case Part.Close: Toggle(); return;
-            case Part.Aqua or Part.Gold or Part.Iris: panel.Theme = part - Part.Aqua; break;
             case Part.Minus: panel.Zoom = Math.Max(70, panel.Zoom-10); break;
             case Part.Plus: panel.Zoom = Math.Min(150, panel.Zoom+10); break;
-            case Part.Reset:
-                offsetX = offsetY = 0;
-                panel.Zoom = 100;
-                panel.Opacity = 96;
-                panel.Theme = 2;
-                break;
+            case Part.Reset: panel.Zoom = 100; break;
             default: return;
         }
+        if (previous == panel.Zoom) return;
         dirty = true;
         save();
     }

@@ -17,19 +17,13 @@ public sealed class Plugin : BasePlugin
     {
         var key = MenuShortcut.Read();
         Config.SaveOnConfigSet = false;
-        var theme = Config.Bind("Overlay", "Theme", 2);
-        var opacity = Config.Bind("Overlay", "Opacity", 96);
         var zoom = Config.Bind("Overlay", "Zoom", 100);
         var panel = new Panel(key)
         {
-            Theme = Math.Clamp(theme.Value, 0, 2),
-            Opacity = Math.Clamp(opacity.Value, 60, 100),
             Zoom = Math.Clamp(zoom.Value, 70, 150)
         };
         overlay = new Overlay(panel, message => Log.LogInfo(message), () =>
         {
-            theme.Value = panel.Theme;
-            opacity.Value = panel.Opacity;
             zoom.Value = panel.Zoom;
             try { Config.Save(); }
             catch (Exception ex) { Log.LogWarning(ex); }
@@ -45,15 +39,12 @@ public sealed class Plugin : BasePlugin
                 prefix: new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.BeforeGUI)),
                 postfix: new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.AfterGUI)));
 
-            // Kairo also polls input outside OnGUI. Keep the game loop running and gate only input.
+            // Only gate pointer callbacks. The game keeps polling its keyboard and controller.
             var guard = new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.Guard));
-            foreach (string name in new[] { nameof(GameCanvas.CheckInputGuard), nameof(GameCanvas.CheckJoystickGuard),
-                         nameof(GameCanvas.OnTouchEvent), nameof(GameCanvas.OnTrackballEvent) })
+            foreach (string name in new[] { nameof(GameCanvas.OnTouchEvent), nameof(GameCanvas.OnTrackballEvent) })
                 hooks.Patch(AccessTools.Method(typeof(GameCanvas), name), prefix: guard);
-            var allow = new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.AllowGameInput));
-            hooks.Patch(AccessTools.Method(typeof(GameCanvas), nameof(GameCanvas.OnInputUpdate)), prefix: allow);
-            foreach (string name in new[] { nameof(KInput.GetKey), nameof(KInput.GetKeyDown), nameof(KInput.GetKeyUp),
-                         nameof(KInput.GetMouseWheel), nameof(KInput.IsMouseWheelMove) })
+            var allow = new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.AllowGamePointer));
+            foreach (string name in new[] { nameof(KInput.GetMouseWheel), nameof(KInput.IsMouseWheelMove) })
                 hooks.Patch(AccessTools.Method(typeof(KInput), name), prefix: allow);
         }
         catch

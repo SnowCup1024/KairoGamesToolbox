@@ -11,11 +11,15 @@ internal static class OverlayHost
         catch (Exception ex) { Disable(ex); }
     }
 
-    public static bool AllowGameInput() => Active?.BlocksInput != true;
+    public static bool AllowGamePointer()
+    {
+        try { return Active?.BlocksPointer() != true; }
+        catch (Exception ex) { Disable(ex); return true; }
+    }
 
     public static bool Guard(ref bool __result)
     {
-        if (AllowGameInput()) return true;
+        if (AllowGamePointer()) return true;
         __result = true;
         return false;
     }

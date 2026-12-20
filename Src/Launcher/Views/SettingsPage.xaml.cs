@@ -45,6 +45,10 @@ public sealed partial class SettingsPage : UserControl
         this.library = library;
         this.defaultBounds = defaultBounds;
         InitializeComponent();
+        SyncDetails.SizeChanged += (_, e) =>
+        {
+            if (e.NewSize.Width != e.PreviousSize.Width) LayoutSyncDetails();
+        };
         Motion.Feedback(Scan);
         Motion.Feedback(SaveKeyButton);
         Motion.Feedback(RemoveKey);
@@ -72,7 +76,7 @@ public sealed partial class SettingsPage : UserControl
         void RefreshSteam()
         {
             var steam = library.Steam;
-            SyncDetails.Text = steam.SyncDetails;
+            LayoutSyncDetails();
             SteamPath.Text = steam.PathLabel;
             SteamAccount.Text = steam.AccountLabel;
             SteamSync.Text = steam.Connected ? steam.Status : "";
@@ -95,7 +99,21 @@ public sealed partial class SettingsPage : UserControl
             section.ExpandInitially();
     }
 
+    private void LayoutSyncDetails()
+    {
+        var text = library.Steam.SyncDetails;
+        int split = text.IndexOf('（');
+        if (split > 0 && SyncDetails.ActualWidth > 0)
+        {
+            var measure = new TextBlock { Text = text, Style = SyncDetails.Style, TextWrapping = TextWrapping.NoWrap };
+            measure.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            if (measure.DesiredSize.Width > SyncDetails.ActualWidth) text = text.Insert(split, "\n");
+        }
+        SyncDetails.Text = text;
+    }
+
     private bool? dependencyReady;
+    private CancellationTokenSource? download;
 
     private async Task RefreshDependencyAsync()
     {
@@ -118,21 +136,48 @@ public sealed partial class SettingsPage : UserControl
 
     private async void ChangeDependency(object sender, RoutedEventArgs e)
     {
+        if (download != null)
+        {
+            DependencyButton.IsEnabled = false;
+            download.Cancel();
+            return;
+        }
         DependencyButton.IsEnabled = false;
         try
         {
             if (dependencyReady == null) return;
             DependencyButton.Content = dependencyReady == true ? "卸载中…" : "下载中…";
             if (dependencyReady == true) ModDependency.Remove();
-            else await ModDependency.DownloadAsync();
+            else
+            {
+                using var request = download = new CancellationTokenSource();
+                DependencyProgress.Visibility = Visibility.Visible;
+                DependencyProgress.Value = 0;
+                DependencyButton.Content = "取消";
+                DependencyButton.IsEnabled = true;
+                DependencyStatus.Text = "正在连接…";
+                await ModDependency.DownloadAsync(new Progress<Transfer>(p =>
+                {
+                    if (download != request) return;
+                    DependencyProgress.Value = p.Percent;
+                    DependencyStatus.Text = p.Label;
+                }), request.Token);
+            }
         }
+        catch (OperationCanceledException) when (download?.IsCancellationRequested == true) { }
         catch (Exception error)
         {
             BetaLog.Write("管理模组依赖失败", error);
             Model.Notify(error is InvalidDataException ? "共用依赖校验失败，请重新下载。" :
                 dependencyReady == true ? "卸载失败，请检查文件占用和权限。" : "下载失败，请检查网络和目录权限。", InfoBarSeverity.Error);
         }
-        finally { await RefreshDependencyAsync(); }
+        finally
+        {
+            download = null;
+            DependencyProgress.Visibility = Visibility.Collapsed;
+            DependencyButton.IsEnabled = false;
+            await RefreshDependencyAsync();
+        }
     }
 
     private async void ChooseSteamRoot(object sender, RoutedEventArgs e)
@@ -174,7 +219,7 @@ public sealed partial class SettingsPage : UserControl
         ApiKey.PlaceholderText = keyAccount == null ? "请先登录 Steam 并重新扫描" :
             !saved ? "输入密钥" :
             library.Steam.Scanning ? "正在同步…" :
-            (library.Steam.ApiStatus ?? "已加密保存") + "（输入并保存可替换）";
+            "已保存，输入新密钥可替换";
         ApiKey.IsEnabled = keyAccount != null && !savingKey;
         SaveKeyButton.IsEnabled = ApiKey.IsEnabled && entered;
         SaveKeyButton.Content = savingKey ? "保存中…" : "保存";

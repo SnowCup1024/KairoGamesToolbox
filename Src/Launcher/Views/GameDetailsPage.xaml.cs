@@ -47,6 +47,7 @@ public sealed partial class GameDetailsPage : UserControl
         Unloaded += (_, _) =>
         {
             artwork?.Cancel();
+            modRequest?.Cancel();
             model.Runtime.Changed -= UpdateAction;
             model.Clock.Updated -= RefreshTime;
         };
@@ -173,7 +174,8 @@ public sealed partial class GameDetailsPage : UserControl
         var id = tile.Game.Appid;
         var previous = sources;
         sources = actions.Options(tile);
-        if (previous.SequenceEqual(sources)) return;
+        if (previous.SequenceEqual(sources) && modGame == id) return;
+        modGame = id;
         SourceList.Children.Clear();
         var choice = actions.Preferred(id, sources.FindAll(s => s.Action == Operation.Play)) ?? sources[0];
         if (selected?.Action == Operation.Install && sources.Find(s => s.Action == Operation.Install) is { } install)
@@ -186,6 +188,7 @@ public sealed partial class GameDetailsPage : UserControl
     private void Select(Source? source)
     {
         selected = source;
+        RefreshMod();
         Store.Visibility = Show(source?.Action != Operation.Store);
         UpdateAction();
     }
@@ -194,7 +197,8 @@ public sealed partial class GameDetailsPage : UserControl
     {
         var source = selected;
         var state = source is { Action: Operation.Play, Path: { } path } ? model.Runtime.Status(path) : null;
-        Launch.IsEnabled = !requesting && source != null && state == null;
+        Launch.IsEnabled = !modBusy && !requesting && source != null && state == null;
+        UpdateModButtons();
         if (state != null)
         {
             ActionTitle.Text = state;

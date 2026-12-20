@@ -133,12 +133,37 @@
                                 <TextBlock Text="暂未开放" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                             </Border>
                         </Grid>
-                        <Grid Style="{StaticResource DetailCard}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                            <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xEA86;"/>
-                            <TextBlock Grid.Column="1" Style="{StaticResource CardTitle}" Text="游戏模组" VerticalAlignment="Center"/>
-                            <Border Grid.Column="2" Padding="10,4" CornerRadius="12" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                                <TextBlock Text="暂未开放" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            </Border>
+                        <Grid Style="{StaticResource DetailCard}" RowDefinitions="Auto,Auto">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <FontIcon Style="{StaticResource DetailIcon}" Glyph="&#xEA86;"/>
+                                <TextBlock Grid.Column="1" Style="{StaticResource CardTitle}" Text="游戏模组" VerticalAlignment="Center"/>
+                                <Border Grid.Column="2" Padding="10,4" CornerRadius="12" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                                    <TextBlock x:Name="ModBadge" Text="暂未开放" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                </Border>
+                            </Grid>
+                            <StackPanel Grid.Row="1" x:Name="ModPanel" Margin="0,16,0,0" Spacing="12" Visibility="Collapsed">
+                                <Grid Padding="16,13" CornerRadius="12" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Grid.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#FF123453" Offset="0"/>
+                                            <GradientStop Color="#FF166669" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Grid.Background>
+                                    <StackPanel Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="海洋盛宴 · 悬浮面板" Foreground="White" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="ModSource" Foreground="#FFB3EDE7" TextWrapping="Wrap" FontSize="13"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" CornerRadius="7" Padding="8,6" VerticalAlignment="Center" Background="#29000000" BorderBrush="#55FFFFFF" BorderThickness="1">
+                                        <TextBlock Text="Ctrl + 左 Alt + F10" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="ModState" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" FontSize="13"/>
+                                <ProgressBar x:Name="ModProgress" Height="3" Visibility="Collapsed"/>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Button x:Name="InstallMod" Style="{StaticResource AccentButtonStyle}" CornerRadius="8" HorizontalAlignment="Stretch" Click="ChangeMod"/>
+                                    <Button x:Name="RemoveMod" Grid.Column="1" CornerRadius="8" Content="卸载模组" Click="ChangeMod"/>
+                                </Grid>
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Grid>

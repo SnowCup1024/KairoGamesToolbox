@@ -196,8 +196,7 @@
                                 <FontIcon Glyph="&#xE895;" Style="{StaticResource SettingIcon}"/>
                                 <StackPanel Grid.Column="1" Spacing="4">
                                     <TextBlock Text="同步状态"/>
-                                    <TextBlock x:Name="SyncDetails" Style="{StaticResource SettingHint}" TextWrapping="NoWrap"
-                                               TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    <TextBlock x:Name="SyncDetails" Style="{StaticResource SettingHint}" TextWrapping="Wrap" TextTrimming="None" MaxLines="0"/>
                                 </StackPanel>
                             </Grid>
                         </StackPanel>
@@ -210,6 +209,7 @@
                         <FontIcon Glyph="&#xE896;" Style="{StaticResource SettingIcon}"/>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                             <TextBlock Text="共用依赖"/>
+                            <ProgressBar x:Name="DependencyProgress" Height="4" Visibility="Collapsed" Margin="0,5,0,4"/>
                             <TextBlock x:Name="DependencyStatus" Text="正在检查…" Style="{StaticResource SettingHint}"/>
                         </StackPanel>
                         <Button x:Name="DependencyButton" Grid.Column="2" Content="下载" IsEnabled="False"

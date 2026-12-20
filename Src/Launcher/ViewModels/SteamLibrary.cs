@@ -15,14 +15,6 @@ public sealed partial class SteamLibrary : ObservableObject, IDisposable
     private SteamLibraryCache? inventory;
     private enum DataSource { Local, Api, ApiEmpty, ApiFailed }
     private DataSource source;
-    public string? ApiStatus => !Connected || Scanning ? null : source switch
-    {
-        DataSource.Api => "同步成功，使用 Steam API 数据",
-        DataSource.ApiEmpty => "同步成功，使用本地数据",
-        DataSource.ApiFailed => "同步失败，已回退到本地数据",
-        _ => "使用本地数据"
-    };
-
     private bool synced;
     private string status = "正在识别…";
     public string Status => status;

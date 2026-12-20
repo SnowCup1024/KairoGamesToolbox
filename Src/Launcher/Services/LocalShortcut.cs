@@ -32,7 +32,7 @@ internal sealed record LocalShortcut(uint Id, string Key)
         dynamic link = shell.CreateShortcut(file);
         link.TargetPath = Environment.ProcessPath!;
         link.Arguments = "--local " + For(copy).Command;
-        link.IconLocation = Path.Combine(copy.Directory, "KairoGames.exe") + ",0";
+        link.IconLocation = copy.Executable() + ",0";
         link.Description = copy.Directory;
         link.Save();
     }

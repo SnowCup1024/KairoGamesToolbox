@@ -152,8 +152,6 @@ public sealed partial class LocalGamesPage
         try
         {
             // 解除关联或屏蔽不代表原文件已失效。只检查有计时记录的旧路径。
-            _ = File.GetAttributes(Path.Combine(copy.Directory, "KairoGames.exe"));
-            _ = File.GetAttributes(Path.Combine(copy.Directory, "KairoGames_Data", "app.info"));
             LocalGames.LaunchFile(copy, games);
             return false;
         }

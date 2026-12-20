@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using KairosoftGameToolbox.Core.Games;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -49,9 +50,8 @@ public sealed class GameRuntime : IDisposable
 
     public string? Status(string directory)
     {
-        var file = Path.Combine(directory, "KairoGames.exe");
-        if (pending.ContainsKey(file)) return "启动中";
-        return running.Any(p => Same(p.File, file)) ? "运行中" : null;
+        if (pending.Keys.Any(file => Same(Path.GetDirectoryName(file)!, directory))) return "启动中";
+        return running.Any(p => Same(Path.GetDirectoryName(p.File)!, directory)) ? "运行中" : null;
     }
 
     private static bool Same(string a, string b) => StringComparer.OrdinalIgnoreCase.Equals(a, b);
@@ -144,14 +144,21 @@ public sealed class GameRuntime : IDisposable
         Changed?.Invoke();
     }
 
+    private string[] names = ["KairoGames", "OPGG"];
+    public void SetEntries(IEnumerable<LocalInstall> copies) =>
+        names = copies.Select(c => Path.GetFileNameWithoutExtension(c.Executable()))
+            .Append("KairoGames").Append("OPGG").Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
     // 只查询同一 Windows 会话下的同名进程，使用受限查询权限读取完整路径。
-    private static (List<Instance> Games, HashSet<int> Ids) ReadProcesses()
+    private (List<Instance> Games, HashSet<int> Ids) ReadProcesses()
     {
         using var current = Process.GetCurrentProcess();
         var session = current.SessionId;
         List<Instance> games = [];
         HashSet<int> ids = [];
-        foreach (var process in Process.GetProcessesByName("KairoGames"))
+        foreach (var name in names.Concat(launched.Select(p => Path.GetFileNameWithoutExtension(p.File)))
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var process in Process.GetProcessesByName(name))
         {
             using (process)
             {

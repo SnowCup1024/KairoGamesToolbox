@@ -1,4 +1,5 @@
 using KairosoftGameToolbox.Core;
+using KairosoftGameToolbox.Core.Games;
 using KairosoftGameToolbox.ViewModels;
 using System.Diagnostics;
 using Windows.System;
@@ -88,7 +89,7 @@ internal sealed class GameActions(LibraryViewModel model, Action<string> warn)
                     return;
                 }
                 var file = source.Local ? await model.ResolveLaunchFileAsync(new(id, source.Path))
-                    : Path.Combine(source.Path, "KairoGames.exe");
+                    : Path.Combine(source.Path, LocalGames.DefaultEntry(id));
                 if (!current()) return;
                 await model.Runtime.StartAsync(file, async () =>
                 {

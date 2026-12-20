@@ -58,7 +58,7 @@ public sealed partial class SteamLibrary
                 if (!inventory.Games.TryGetValue(id, out var old)) continue;
                 var game = new SteamGame(old.Owned || state.Owned, state.Installed);
                 var directory = result.InstallDirectories.GetValueOrDefault(id);
-                if (game.Installed && (directory == null || !File.Exists(Path.Combine(directory, "KairoGames.exe")))) continue;
+                if (game.Installed && (directory == null || !File.Exists(Path.Combine(directory, LocalGames.DefaultEntry(id))))) continue;
                 if (game.Installed) installations.Remove(id);
                 if (old == game && directory == InstallDirectory(id)) continue;
                 if (directory == null) original.InstallDirectories.Remove(id);

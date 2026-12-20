@@ -76,6 +76,8 @@ public sealed class LibraryViewModel : ObservableObject
     public async Task<string> ResolveLaunchFileAsync(LocalInstall install)
     {
         var games = catalog?.Games ?? [];
+        install = local.FirstOrDefault(c => c.AppId == install.AppId &&
+            c.Directory.Equals(install.Directory, StringComparison.OrdinalIgnoreCase)) ?? throw new IOException("本地游戏已移除。");
         var file = await Task.Run(() => LocalGames.LaunchFile(install, games));
         if (!local.Contains(install)) throw new IOException("本地游戏已移除。");
         return file;
@@ -86,6 +88,7 @@ public sealed class LibraryViewModel : ObservableObject
         var copies = installs.OrderBy(g => g.Directory, StringComparer.OrdinalIgnoreCase).ToArray();
         if (local.SequenceEqual(copies)) return;
         local = copies;
+        Runtime.SetEntries(copies);
         Filter();
     }
     private LibraryTile[] visible = [];

@@ -104,7 +104,7 @@ public sealed partial class LocalGamesPage : UserControl
 
     private void UpdateControls()
     {
-        Add.IsEnabled = !busy && ready;
+        Manual.IsEnabled = Add.IsEnabled = !busy && ready;
         Merge.IsEnabled = !busy && roots.Any(r => r.Games.Length > 0);
         Rescan.IsEnabled = !busy && roots.Length > 0;
         FolderScroll.IsEnabled = !busy;
@@ -145,6 +145,65 @@ public sealed partial class LocalGamesPage : UserControl
             }
         }
     }
+
+    private async void Manual_Click(object sender, RoutedEventArgs args) => await RunAsync(async () =>
+    {
+        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add(".exe");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(window));
+        var file = await picker.PickSingleFileAsync();
+        if (file == null || lifetime.IsCancellationRequested) return;
+        var folder = LocalGames.Normalize(Path.GetDirectoryName(file.Path)!);
+        var root = roots.FirstOrDefault(r => LocalGames.Includes(r.Path, folder));
+        if (LocalGames.IsRoot(folder) || (root == null && roots.Any(r => LocalGames.Overlap(r.Path, folder))))
+        {
+            window.Model.Notify("请选择具体游戏文件夹内的主程序，不能包含已有目录。", InfoBarSeverity.Warning);
+            return;
+        }
+
+        var options = catalog.OrderBy(g => g.Title).ToArray();
+        var choice = new ComboBox { ItemsSource = options, DisplayMemberPath = nameof(Game.Title),
+            HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = "选择对应游戏" };
+        try
+        {
+            var match = LocalGames.Inspect(file.Path, catalog);
+            choice.SelectedItem = options.First(g => g.Appid == match.AppId);
+        }
+        catch (InvalidDataException) { /* 未识别的标题可由用户指定。 */ }
+        var body = new StackPanel { Spacing = 12 };
+        body.Children.Add(new TextBlock { Text = file.Path, TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(choice);
+        var dialog = Dialog("手动关联游戏", body, "确认关联");
+        dialog.IsPrimaryButtonEnabled = choice.SelectedItem != null;
+        choice.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = choice.SelectedItem != null;
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || choice.SelectedItem is not Game game) return;
+        LocalInstall copy;
+        try { copy = LocalGames.Inspect(file.Path, catalog, new(game.Appid, folder)); }
+        catch (InvalidDataException error)
+        {
+            window.Model.Notify(error.Message, InfoBarSeverity.Warning);
+            return;
+        }
+        bool Other(LocalInstall c) => !c.Directory.Equals(folder, StringComparison.OrdinalIgnoreCase);
+        var current = root ?? new LocalRoot(folder, []);
+        var next = current with
+        {
+            Games = [.. current.Games.Where(Other), copy],
+            Blocked = current.Blocked.Where(Other).ToArray()
+        };
+        var updated = root == null ? roots.Append(next).ToArray() : roots.Select(r => r == root ? next : r).ToArray();
+        LocalGames.Save(updated);
+        roots = updated;
+        var scan = new LocalScan(next);
+        if (scans.TryGetValue(next.Path, out var prior))
+        {
+            scan.Found.AddRange(prior.Found.Where(Other));
+            scan.Issues.AddRange(prior.Issues.Where(i => !i.Directory.Equals(folder, StringComparison.OrdinalIgnoreCase)));
+        }
+        scan.Found.Add(copy);
+        scans[next.Path] = scan;
+        Render();
+    });
 
     private async void Add_Click(object sender, RoutedEventArgs args) => await RunAsync(() => PickAsync(null));
     private async void Rescan_Click(object sender, RoutedEventArgs args) => await RunAsync(() => ScanAsync(roots));

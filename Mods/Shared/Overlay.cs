@@ -11,7 +11,9 @@ internal sealed class Overlay : IDisposable
     private Surface? surface;
     private bool open, dirty = true;
     private Part held;
-    private float centerX = .5f, centerY = .5f, grabX, grabY;
+    private float offsetX, offsetY, grabX, grabY;
+    private int releaseFrames;
+    public bool BlocksInput => open || releaseFrames > 0;
     private readonly Stopwatch animation = new();
     private float from, progress;
 
@@ -28,6 +30,12 @@ internal sealed class Overlay : IDisposable
             Release();
             return;
         }
+        // Keep the closing click and key-up out of the game's next input sample.
+        if (!open && releaseFrames > 0)
+        {
+            if (Input.anyKey || Input.touchCount > 0) releaseFrames = 2;
+            else releaseFrames--;
+        }
         if (Input.GetKeyDown(KeyCode.F1 + (panel.FunctionKey - 1)) && Input.GetKey(KeyCode.LeftAlt) &&
             (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))) Toggle();
     }
@@ -37,6 +45,7 @@ internal sealed class Overlay : IDisposable
         Release();
         from = progress;
         open = !open;
+        releaseFrames = open ? 0 : 2;
         animation.Restart();
     }
 
@@ -53,13 +62,11 @@ internal sealed class Overlay : IDisposable
         float fit = Math.Min(sw / Panel.Width, sh / Panel.Height);
         float scale = Math.Min(fit, Math.Clamp(sh / 900, 1, 2) * panel.Zoom / 100f);
         float w = Panel.Width * scale, h = Panel.Height * scale;
-        float cx = Math.Clamp(centerX * sw, w/2, Math.Max(w/2, sw-w/2));
-        float cy = Math.Clamp(centerY * sh, h/2, Math.Max(h/2, sh-h/2));
-        scale *= .91f + .09f * progress;
-        float left = cx - Panel.Width * scale/2, top = cy - Panel.Height * scale/2;
+        float left = Math.Clamp(10*scale + offsetX*sw, 0, Math.Max(0, sw-w));
+        float top = Math.Clamp(10*scale + offsetY*sh, 0, Math.Max(0, sh-h));
+        scale *= .96f + .04f * progress;
         float x = (e.mousePosition.x-left)/scale, y = (e.mousePosition.y-top)/scale;
-        bool inside = x is >= 10 and <= 566 && y is >= 10 and <= 386;
-        Part hit = inside ? Panel.Hit(x,y) : Part.None;
+        Part hit = Panel.Hit(x,y);
         if (panel.Hover != hit) { panel.Hover = hit; dirty = true; }
 
         if (e.type == EventType.Repaint)
@@ -72,23 +79,23 @@ internal sealed class Overlay : IDisposable
             return;
         }
 
-        if (!open || !Application.isFocused || (!inside && held == Part.None)) return;
+        if (!open || !Application.isFocused) return;
         switch (e.type)
         {
             case EventType.MouseDown:
                 if (Input.GetMouseButton(0) || Input.GetMouseButtonDown(0))
                 {
                     held = hit;
-                    grabX = e.mousePosition.x-cx;
-                    grabY = e.mousePosition.y-cy;
+                    grabX = x;
+                    grabY = y;
                     if (held == Part.Opacity) Slide(x);
                 }
                 break;
             case EventType.MouseDrag:
                 if (held == Part.Drag)
                 {
-                    centerX = Math.Clamp((e.mousePosition.x-grabX)/sw, 0, 1);
-                    centerY = Math.Clamp((e.mousePosition.y-grabY)/sh, 0, 1);
+                    offsetX = (e.mousePosition.x - (grabX+10)*scale)/sw;
+                    offsetY = (e.mousePosition.y - (grabY+10)*scale)/sh;
                 }
                 if (held == Part.Opacity) Slide(x);
                 break;
@@ -99,6 +106,8 @@ internal sealed class Overlay : IDisposable
                     Release();
                 }
                 break;
+            case EventType.KeyDown:
+            case EventType.KeyUp:
             case EventType.ScrollWheel: break;
             default: return;
         }
@@ -107,7 +116,7 @@ internal sealed class Overlay : IDisposable
 
     private void Slide(float x)
     {
-        int value = Math.Clamp(60 + (int)MathF.Round((x-276)/4.7f), 60, 100);
+        int value = Math.Clamp(60 + (int)MathF.Round((x-Panel.Track)*40/Panel.TrackLength), 60, 100);
         if (value == panel.Opacity) return;
         panel.Opacity = value;
         dirty = true;
@@ -128,10 +137,10 @@ internal sealed class Overlay : IDisposable
             case Part.Minus: panel.Zoom = Math.Max(70, panel.Zoom-10); break;
             case Part.Plus: panel.Zoom = Math.Min(150, panel.Zoom+10); break;
             case Part.Reset:
-                centerX = centerY = .5f;
+                offsetX = offsetY = 0;
                 panel.Zoom = 100;
                 panel.Opacity = 96;
-                panel.Theme = 0;
+                panel.Theme = 2;
                 break;
             default: return;
         }

@@ -2,141 +2,88 @@ namespace KairoMods;
 
 internal sealed class Panel
 {
-    public const int Width = 576, Height = 396;
+    public const int Width = 274, Height = 224, Edge = 5;
+    private const int Head = 34, Row = 35;
+    public const int Track = 102, TrackLength = 106;
     public enum Part { None, Drag, Close, Aqua, Gold, Iris, Minus, Plus, Opacity, Reset }
-    private readonly string title, subtitle;
     public int FunctionKey { get; }
     public string Shortcut { get; }
-    public Panel(string title, string subtitle, int functionKey)
+    public int Theme, Zoom = 100, Opacity = 96;
+    public Part Hover;
+
+    private const uint White = 0xFFF4F4F8, Muted = 0xFFBDBDCB, Ink = 0xFF19191F;
+    private static readonly uint[] Colors = { 0xFF5ADBC9, 0xFFFAC163, 0xFFC096FF };
+    private uint Accent => Colors[Theme];
+
+    public Panel(int functionKey)
     {
         FunctionKey = functionKey;
         Shortcut = $"Ctrl + 左 Alt + F{functionKey}";
-        this.title = title;
-        this.subtitle = subtitle;
     }
 
-    public int Theme, Zoom = 100, Opacity = 96;
-    public Part Hover;
-    private const uint White = 0xFFF4F9FF, Muted = 0xFFA5B9CE, Ink = 0xFF101E30;
-    private static readonly uint[] Colors = { 0xFF58E4D2, 0xFFFFC565, 0xFFB8A1FF };
-    private uint Accent => Colors[Theme];
-
-    public static Part Hit(float x, float y) => (x, y) switch
+    public static Part Hit(float x, float y)
     {
-        (>= 514 and <= 554, >= 20 and <= 60) => Part.Close,
-        (_, < 127) => Part.Drag,
-        (>= 400 and < 448, >= 161 and < 212) => Part.Aqua,
-        (>= 448 and < 496, >= 161 and < 212) => Part.Gold,
-        (>= 496 and < 544, >= 161 and < 212) => Part.Iris,
-        (>= 393 and < 436, >= 218 and < 268) => Part.Minus,
-        (>= 502 and < 544, >= 218 and < 268) => Part.Plus,
-        (>= 264 and < 475, >= 274 and < 327) => Part.Opacity,
-        (>= 459 and < 553, >= 342 and < 382) => Part.Reset,
-        _ => Part.None
-    };
+        if (x < Edge || x >= Width-Edge || y < Edge || y >= Height-Edge) return Part.None;
+        if (y < Edge+Head) return x >= 234 ? Part.Close : Part.Drag;
+        return (int)((y-Edge-Head)/Row) switch
+        {
+            0 when x is >= 154 and < 259 => Part.Aqua + (int)((x-154)/35),
+            1 when x is >= 154 and < 186 => Part.Minus,
+            1 when x is >= 228 and < 260 => Part.Plus,
+            2 when x is >= Track-8 and <= Track+TrackLength+8 => Part.Opacity,
+            4 when x is >= 16 and <= 258 => Part.Reset,
+            _ => Part.None
+        };
+    }
 
     public void Paint(Surface s)
     {
         s.Clear();
-        for (int i=8; i>0; i--) s.Box(10-i, 13-i, 556+2*i, 376+2*i, 0x0C000815, 20+i);
-        s.Box(10, 10, 556, 376, Ink, 20);
-        s.Box(11, 11, 554, 110, 0xFF19354A, 19);
-        s.Box(11, 87, 554, 42, 0xFF19354A);
-        Sea(s);
-        s.Box(34, 31, 10, 10, Accent, 5);
-        s.Text("开罗模组", 52, 25, 15, Accent, true);
-        s.Text(title, 32, 48, 32, White, true);
-        s.Text(subtitle, 35, 93, 12, Muted, true);
-        s.Box(517, 23, 34, 34, Hover == Part.Close ? 0xFFBB4957 : 0x66101E30, 12);
-        s.Text("×", 526, 23, 23, White);
+        s.Box(2, 4, Width-4, Height-4, 0x55000000, 7);
+        s.Box(Edge, Edge, Width-2*Edge, Height-2*Edge, Ink, 5);
+        s.Box(Edge, Edge, Width-2*Edge, Head, Accent, 5);
+        s.Box(Edge, Edge+Head-5, Width-2*Edge, 5, Accent);
+        s.Text("界面设置", 17, 11, 15, Ink, true);
+        if (Hover == Part.Close) s.Box(239, 9, 25, 25, 0x25000000, 4);
+        s.Text("×", 245, 8, 19, Ink, true);
 
-        s.Text("面板外观", 34, 139, 14, Accent, true);
-        s.Box(29, 166, 518, 160, 0xFF1B2D42, 15);
-        s.Box(47, 216, 482, 1, 0x18FFFFFF);
-        s.Box(47, 271, 482, 1, 0x18FFFFFF);
-        s.Text("主题色", 48, 179, 16, White, true);
-        s.Text(new[] { "浅海青", "日落金", "鸢尾紫" }[Theme], 139, 181, 14, Muted);
-        for (int i=0; i<3; i++)
+        for (int i=0; i<4; i++)
         {
-            int x = 424 + 48*i;
-            if (Theme == i || Hover == Part.Aqua + i)
-            {
-                s.Box(x-17, 174, 34, 34, Theme == i ? Colors[i] : Muted, 17);
-                s.Box(x-15, 176, 30, 30, 0xFF1B2D42, 15);
-            }
-            s.Box(x-11, 180, 22, 22, Colors[i], 11);
-            if (Theme == i) s.Box(x-4, 187, 8, 8, Ink, 4);
+            int y = Edge + Head + i*Row;
+            s.Box(16, y+8, 2, 19, i == 3 ? 0xFF737383 : Accent, 1);
+            if (i < 3) s.Box(25, y+Row, 232, 1, 0x10FFFFFF);
         }
-        s.Text("界面缩放", 48, 232, 16, White, true);
-        s.Box(397, 226, 35, 35, Hover == Part.Minus ? Accent : 0xFF30465E, 10);
-        s.Box(504, 226, 35, 35, Hover == Part.Plus ? Accent : 0xFF30465E, 10);
-        s.Box(408, 243, 13, 2, Hover == Part.Minus ? Ink : White);
-        s.Box(515, 243, 13, 2, Hover == Part.Plus ? Ink : White);
-        s.Box(521, 237, 2, 14, Hover == Part.Plus ? Ink : White);
-        s.Text($"{Zoom}%", Zoom < 100 ? 452 : 446, 232, 16, White, true);
-        s.Text("不透明度", 48, 287, 16, White, true);
-        float thumb = 276 + (Opacity - 60) * 4.7f;
-        s.Box(276, 296, 188, 6, 0xFF395066, 3);
-        s.Box(276, 296, thumb-276, 6, Accent, 3);
-        if (Hover == Part.Opacity) s.Box(thumb-14, 285, 28, 28, 0x30FFFFFF, 14);
-        s.Box(thumb-9, 290, 18, 18, Accent, 9);
-        s.Box(thumb-4, 295, 8, 8, Ink, 4);
-        s.Text($"{Opacity}%", 489, 287, 16, White, true);
-        s.Box(34, 346, 132, 26, 0xFF294056, 6);
-        s.Text(Shortcut, 43, 349, 13, White, true);
-        s.Text("开关面板    ·    拖动顶部移动", 178, 349, 13, Muted);
-        s.Text("恢复默认", 478, 348, 14, Hover == Part.Reset ? White : Accent, true);
+        s.Text("主题色", 26, 47, 14, White);
+        for (int i=0; i<Colors.Length; i++)
+        {
+            int x = 171 + i*35;
+            if (Theme == i || Hover == Part.Aqua+i)
+                s.Box(x-12, 44, 24, 24, Theme == i ? White : Muted, 5);
+            s.Box(x-10, 46, 20, 20, Ink, 4);
+            s.Box(x-8, 48, 16, 16, Colors[i], 3);
+        }
+
+        s.Text("缩放", 26, 82, 14, White);
+        Step(158, Part.Minus);
+        Step(229, Part.Plus);
+        s.Text($"{Zoom}%", Zoom < 100 ? 191 : 187, 82, 14, White, true);
+        s.Text("不透明度", 26, 117, 14, White);
+        float fill = (Opacity-60)*TrackLength/40f;
+        s.Box(Track, 124, TrackLength, 4, 0xFF484853, 2);
+        s.Box(Track, 124, fill, 4, Accent, 2);
+        s.Box(Track+fill-5, 121, 10, 10, Hover == Part.Opacity ? White : Accent, 3);
+        s.Text($"{Opacity}%", Opacity == 100 ? 218 : 226, 117, 14, White, true);
+        s.Text("开关菜单", 26, 152, 14, Muted);
+        s.Text(Shortcut, 138, 153, 13, Muted, true);
+        s.Box(16, 183, 242, 27, Hover == Part.Reset ? 0xFF464650 : 0xFF33333D, 4);
+        s.Text("恢复默认", 111, 187, 13, White);
         s.Upload();
-    }
 
-    private void Sea(Surface s)
-    {
-        // Small pixel-art harbour, independent of the game's textures.
-        s.Box(430, 35, 54, 54, 0xFFFFCE77, 27);
-        s.Box(427, 67, 62, 3, 0xFF19354A);
-        s.Box(425, 75, 63, 3, 0xFF19354A);
-        for (int i=0; i<3; i++)
+        void Step(int x, Part part)
         {
-            int x=263+i*72, y=54-(i%2)*22;
-            s.Box(x,y,36,4,0x909ACFDA);
-            s.Box(x+8,y-5,16,5,0x909ACFDA);
+            s.Box(x, 79, 26, 25, Hover == part ? 0xFF51515F : 0xFF373741, 4);
+            s.Box(x+7, 91, 12, 2, White);
+            if (part == Part.Plus) s.Box(x+12, 86, 2, 12, White);
         }
-        for (int i=0; i<17; i++)
-        {
-            int x = 225 + i*20, y = 86 + (i*7%4)*4;
-            s.Box(x,y,20,129-y,0xFF215066);
-            s.Box(x,y,20,3,0xFF31728A);
-            s.Box(x,110+i*5%14,12,3,0xFF418396);
-        }
-        string[] boat = {
-            "         rrrr        ",
-            "         rr          ",
-            "        wn           ",
-            "       wwn w         ",
-            "      wwwn ww        ",
-            "     wwwwn www       ",
-            "    wwwwwn wwww      ",
-            "   wwwwwwn wwwww     ",
-            "  aaaaaaan aaaaaa    ",
-            "         n       nn  ",
-            "nnnnnnnnnnnnnnnnnnnnn",
-            " nrrrrrrrrrrrrrrrrrn ",
-            "  nnnyynnnyynnnyynn  ",
-            "    nnnnnnnnnnnnn    "
-        };
-        for (int y=0; y<boat.Length; y++)
-        for (int x=0; x<boat[y].Length; x++)
-        {
-            char p=boat[y][x];
-            if (p == ' ') continue;
-            s.Box(335+x*5, 39+y*5, 5, 5, p switch
-            {
-                'r' => 0xFFFF805C, 'w' => White, 'a' => Accent, 'y' => 0xFFFFCE77, _ => Ink
-            });
-        }
-        s.Box(326,109,76,4,Accent);
-        s.Box(414,109,36,4,Accent);
-        s.Box(443,92,32,3,0xFFFFCE77);
-        s.Box(452,99,18,3,0xFFFFCE77);
     }
 }

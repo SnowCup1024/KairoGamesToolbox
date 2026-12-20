@@ -11,9 +11,28 @@ internal static class OverlayHost
         catch (Exception ex) { Disable(ex); }
     }
 
-    public static void OnGUI()
+    public static bool AllowGameInput() => Active?.BlocksInput != true;
+
+    public static bool Guard(ref bool __result)
     {
-        try { Active?.Draw(); }
+        if (AllowGameInput()) return true;
+        __result = true;
+        return false;
+    }
+
+    public static void BeforeGUI() => Draw(false);
+    public static void AfterGUI() => Draw(true);
+
+    // Consume input before the game sees it, paint after the game's own GUI.
+    private static void Draw(bool repaint)
+    {
+        if (Active == null) return;
+        try
+        {
+            var e = UnityEngine.Event.current;
+            if (e == null || (e.type == UnityEngine.EventType.Repaint) != repaint) return;
+            Active.Draw();
+        }
         catch (Exception ex) { Disable(ex); }
     }
 

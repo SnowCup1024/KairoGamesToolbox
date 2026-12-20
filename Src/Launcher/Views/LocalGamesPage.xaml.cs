@@ -198,7 +198,8 @@ public sealed partial class LocalGamesPage : UserControl
         if (scans.TryGetValue(next.Path, out var prior))
         {
             scan.Found.AddRange(prior.Found.Where(Other));
-            scan.Issues.AddRange(prior.Issues.Where(i => !i.Directory.Equals(folder, StringComparison.OrdinalIgnoreCase)));
+            scan.UncheckedPaths.UnionWith(prior.UncheckedPaths);
+            scan.UncheckedPaths.Remove(folder);
         }
         scan.Found.Add(copy);
         scans[next.Path] = scan;
@@ -491,7 +492,6 @@ public sealed partial class LocalGamesPage : UserControl
             var section = new SettingsSection();
             var status = active.Length > 0 ? $"{active.Length} 个安装目录" : "未发现游戏";
             if (pending > 0) status = $"{pending} 个待添加";
-            else if (scan.Issues.Count > 0) status = "扫描有异常";
             else if (active.Length == 0 && root.Blocked.Length > 0) status = $"已屏蔽 {root.Blocked.Length} 个副本";
             section.ExpansionChanged += expanded =>
             {
@@ -531,8 +531,6 @@ public sealed partial class LocalGamesPage : UserControl
                 row.Children.Add(buttons);
                 body.Children.Add(row);
             }
-            foreach (var issue in scan.Issues)
-                body.Children.Add(new TextBlock { Text = $"{issue.Message} · {issue.Directory}", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 10, 16, 10) });
             var empty = body.Children.Count == 0;
             section.ConfigureDirectory(root.Path, empty ? "" : scan.Warning ?? status, menu);
             if (empty)

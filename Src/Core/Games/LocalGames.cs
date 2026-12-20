@@ -14,13 +14,12 @@ public sealed record LocalRoot(string Path, LocalInstall[] Games)
     public bool IsBlocked(LocalInstall item) => Blocked.Any(old => old.AppId == item.AppId &&
         old.Directory.Equals(item.Directory, StringComparison.OrdinalIgnoreCase));
 }
-public sealed record LocalIssue(string Directory, string Message);
 
 public sealed class LocalScan(LocalRoot root)
 {
     public LocalRoot Root { get; } = root;
     public List<LocalInstall> Found { get; } = [];
-    public List<LocalIssue> Issues { get; } = [];
+    public HashSet<string> UncheckedPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
     public string? Warning { get; set; }
 
     // 路径或游戏身份任一改变，都需要重新确认。
@@ -32,7 +31,7 @@ public sealed class LocalScan(LocalRoot root)
     {
         var keep = Found.Where(g => Confirmed(g) || selected.Contains(g)).ToList();
         // 扫描不完整时保留未能检查的关联，但本次不视为已安装。
-        if (Warning != null || Issues.Count > 0)
+        if (Warning != null || UncheckedPaths.Count > 0)
             foreach (var old in Root.Games)
                 if (!Found.Any(g => g.Directory.Equals(old.Directory, StringComparison.OrdinalIgnoreCase)))
                     keep.Add(old);
@@ -126,10 +125,14 @@ public static class LocalGames
                             scan.Found.Add(item);
                             found = true;
                         }
-                        catch (InvalidDataException ex) { scan.Issues.Add(new(path, ex.Message)); }
+                        catch (InvalidDataException)
+                        {
+                            // 混合目录中的其他游戏直接跳过。已关联副本暂时无法识别时保留关联。
+                            if (saved != null) scan.UncheckedPaths.Add(path);
+                        }
                         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                         {
-                            scan.Issues.Add(new(path, "无法读取游戏标识"));
+                            scan.UncheckedPaths.Add(path);
                         }
                     }
                 }
@@ -139,7 +142,7 @@ public static class LocalGames
                 if (path == root.Path)
                     scan.Warning = ex is UnauthorizedAccessException ? "无法访问" :
                         Directory.Exists(Path.GetPathRoot(path)) ? "目录不存在或不可用" : "驱动器不可用";
-                else scan.Issues.Add(new(path, "无法访问此目录"));
+                else scan.UncheckedPaths.Add(path);
             }
         }
         scan.Found.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Directory, b.Directory));

@@ -202,7 +202,6 @@ internal sealed class Gameplay : Controls
     private static void LeaveSession()
     {
         if (active == null) return;
-        active.SetSteam(false);
         active.Ready = false;
         active.Session++;
         active.Reset();
@@ -238,7 +237,6 @@ internal sealed class Gameplay : Controls
             int current = app == null ? -1 : AppData.currentSaveSlot_;
             if (form != next || slot != current || inventory != data)
             {
-                SetSteam(false);
                 Reset();
                 Session++;
                 (form, slot, inventory) = (next, current, data);
@@ -258,7 +256,6 @@ internal sealed class Gameplay : Controls
             Status = "无法读取当前经营状态";
             if (!failedRead) warn(ex.ToString());
             failedRead = true;
-            SetSteam(false);
             Reset();
         }
     }

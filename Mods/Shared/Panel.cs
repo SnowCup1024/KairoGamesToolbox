@@ -20,9 +20,12 @@ internal sealed class Panel
     private Option? edit;
     private string input = "", message = "";
     private long expires, nextRefresh;
-    private bool replace, confirming;
+    private enum Risk { None, EnableCheats, Block, Unblock, ExitAndUnblock }
+    private Risk pending;
+    private bool Confirming => pending != Risk.None;
+    private bool replace;
     public bool Typing => edit?.Kind is ControlKind.Amount or ControlKind.Factor;
-    private bool Warning => controls.Cheats && controls.GuardFailed && !controls.AllowSteam;
+    private bool Warning => controls.BlockSteam && controls.GuardFailed;
     private int Top => Warning ? 126 : 94;
     private Group Section => controls.Cheats ? controls.Groups[group] : controls.Normal;
     private readonly Action<string> log;
@@ -60,7 +63,7 @@ internal sealed class Panel
         }
 
         cheatSlide = Move(cheatSlide,controls.Cheats ? 1 : 0,.015f);
-        steamSlide = Move(steamSlide,controls.AllowSteam ? 1 : 0,.015f);
+        steamSlide = Move(steamSlide,controls.BlockSteam ? 1 : 0,.015f);
         enabledCount = 0;
         foreach (var item in options)
         {
@@ -89,7 +92,7 @@ internal sealed class Panel
     {
         get
         {
-            if (confirming) return Top + 258;
+            if (Confirming) return Top + 286;
             if (edit?.Kind == ControlKind.Action) return Top + 394;
             if (!controls.Cheats) return Top + Header + Rows(controls.Normal) + 96;
             int height = Top + (2 + body.Length)*Header + (int)summary + 96;
@@ -112,7 +115,7 @@ internal sealed class Panel
 
     public void Cancel()
     {
-        confirming = false;
+        pending = Risk.None;
         edit = null;
         message = "";
         Hover = Part.None;
@@ -130,7 +133,7 @@ internal sealed class Panel
         if (!open && !controls.Cheats && !controls.Items.Any(i => i.Enabled)) return redraw;
         var previous = controls.Status;
         controls.Refresh();
-        if (session != controls.Session || (!controls.Ready && (edit != null || confirming)))
+        if (session != controls.Session || (!controls.Ready && (edit != null || Confirming)))
         {
             session = controls.Session;
             Cancel();
@@ -189,25 +192,33 @@ internal sealed class Panel
         }
         if (part is Part.Body or Part.None or Part.Drag) return;
         if (part == Part.Cancel) { Cancel(); return; }
-        if (confirming)
+        if (Confirming)
         {
             if (part == Part.Confirm)
             {
                 controls.Refresh();
-                if (controls.Ready && session == controls.Session) controls.SetSteam(true);
+                if (controls.Ready && session == controls.Session)
+                {
+                    switch (pending)
+                    {
+                        case Risk.EnableCheats: controls.SetCheats(true); break;
+                        case Risk.Block: controls.SetSteamBlocked(true); break;
+                        case Risk.Unblock: controls.SetSteamBlocked(false); break;
+                        case Risk.ExitAndUnblock: controls.SetCheats(false); group = 0; break;
+                    }
+                }
                 Cancel();
             }
             return;
         }
         if (part == Part.Stop) { controls.Reset(); Notice("已关闭所有持续效果"); return; }
-        if (part == Part.Cheats && controls.Cheats)
+        if (part == Part.Cheats && controls.Cheats && !controls.BlockSteam)
         {
             controls.SetCheats(false);
             group = 0;
             Cancel();
             return;
         }
-        if (part == Part.Steam && controls.AllowSteam) { controls.SetSteam(false); return; }
         if (part >= Part.Group && part < Part.Row)
         {
             group = group == part-Part.Group ? -1 : part-Part.Group;
@@ -223,13 +234,14 @@ internal sealed class Panel
         }
         if (part == Part.Cheats)
         {
-            controls.SetCheats(true);
-            Cancel();
-            Notice("恢复提交后，游戏可能重新判定成就");
-            expires += 3400;
+            pending = controls.Cheats ? Risk.ExitAndUnblock : Risk.EnableCheats;
             return;
         }
-        if (part == Part.Steam) { confirming = true; return; }
+        if (part == Part.Steam)
+        {
+            pending = controls.BlockSteam ? Risk.Unblock : Risk.Block;
+            return;
+        }
         if (edit != null)
         {
             if (part == Part.Apply)
@@ -319,15 +331,7 @@ internal sealed class Panel
             s.Box(20,92,304,29,0xFF982D32,8);
             s.Text("拦截失败，Steam 成就仍可能解锁",31,96,14,0xFFFFFFFF,true);
         }
-        if (confirming)
-        {
-            s.Text("允许解锁 Steam 成就？",26,Top+4,18,White,true);
-            s.Box(22,Top+44,300,82,0xFF303030,12);
-            s.Text("作弊模式下的进度可能解锁成就。",34,Top+58,14,White);
-            s.Text("关闭开关不会撤销已解锁的成就。",34,Top+88,14,Muted);
-            Button(s,Part.Cancel,22,Top+146,144,38,"取消");
-            Button(s,Part.Confirm,174,Top+146,148,38,"确认开启",true);
-        }
+        if (Confirming) DrawRisk(s);
         else if (edit == null || Typing)
         {
             Button(s,Part.Stop,238,58,84,30,"全部关闭",false,count > 0);
@@ -349,6 +353,30 @@ internal sealed class Panel
             right -= 4;
         }
         s.Upload();
+    }
+
+    private void DrawRisk(Surface s)
+    {
+        var (title, first, second, third, action) = pending switch
+        {
+            Risk.EnableCheats => ("开启作弊模式？", "默认允许解锁 Steam 成就。",
+                "作弊进度可能随存档保留。", "如需屏蔽，请在使用作弊功能前开启。", "确认开启"),
+            Risk.Block => ("屏蔽 Steam 成就？", "屏蔽可能不完整，成就仍可能解锁。",
+                "游戏进度仍会保存。", "解除屏蔽或重启后可能补发成就。", "确认屏蔽"),
+            Risk.Unblock => ("解除 Steam 成就屏蔽？", "可能一次性解锁大量 Steam 成就。",
+                "游戏可能重新检查已达成的条件。", "再次屏蔽不会撤销已解锁的成就。", "解除屏蔽"),
+            Risk.ExitAndUnblock => ("关闭作弊并解除屏蔽？", "可能一次性解锁大量 Steam 成就。",
+                "退出作弊模式会恢复成就提交。", "此前保存的作弊进度仍会保留。", "关闭并解除"),
+            _ => throw new InvalidOperationException()
+        };
+        s.Text(title,24,Top+3,18,White,true);
+        s.Box(20,Top+42,304,108,0xFF392928,12);
+        s.Box(20,Top+54,3,84,0xFFFF9283,1.5f);
+        s.Text(first,33,Top+56,14,0xFFFFB1A5,true);
+        s.Text(second,33,Top+87,13,White);
+        s.Text(third,33,Top+113,13,White);
+        Button(s,Part.Cancel,20,Top+170,148,38,"取消");
+        Button(s,Part.Confirm,176,Top+170,148,38,action,true);
     }
 
     private void Toggle(Surface s, Part id, int y, string label)
@@ -373,13 +401,13 @@ internal sealed class Panel
         y += Header;
         if (controls.Cheats)
         {
-            Toggle(s,Part.Steam,y,"Steam 成就");
+            Toggle(s,Part.Steam,y,"屏蔽 Steam 成就");
             y += Header;
         }
         string hint = controls.Cheats ? "点击倍率可键盘输入，1 倍即关闭" : "勾选启用 2 倍，取消恢复 1 倍";
         if (Hover == Part.Cheats) hint = "关闭后恢复普通上限，已产生的变化保留";
-        if (Hover == Part.Steam) hint = controls.AllowSteam ? "允许解锁 Steam 成就" :
-            Warning ? "拦截未完全生效，重新开启作弊模式可重试" : "已屏蔽 Steam 成就提交";
+        if (Hover == Part.Steam) hint = !controls.BlockSteam ? "当前允许解锁 Steam 成就" :
+            Warning ? "屏蔽未完全生效，成就仍可能解锁" : "正在屏蔽 Steam 成就提交";
         for (int n = 0; n < (controls.Cheats ? controls.Groups.Length : 1); n++)
         {
             var section = controls.Cheats ? controls.Groups[n] : controls.Normal;

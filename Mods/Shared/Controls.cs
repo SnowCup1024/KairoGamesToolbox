@@ -33,30 +33,27 @@ internal abstract class Controls
 {
     public abstract Group[] Groups { get; }
     public abstract Group Normal { get; }
-    private enum Mode { Normal, Protected, AllowSteam }
+    private enum Mode { Normal, Cheats, BlockAchievements }
     private volatile Mode mode;
     public bool Cheats => mode != Mode.Normal;
-    public bool AllowSteam => mode == Mode.AllowSteam;
-    protected bool BlockSteam => mode == Mode.Protected;
+    public bool BlockSteam => mode == Mode.BlockAchievements;
     protected abstract bool EnsureSteamGuard();
-
     public bool GuardFailed { get; private set; }
 
     public void SetCheats(bool enabled)
     {
-        if (enabled)
-        {
-            mode = Mode.Protected;
-            GuardFailed = !EnsureSteamGuard();
-        }
         foreach (var option in Items) option.SetLimits(enabled);
-        if (!enabled) mode = Mode.Normal;
+        mode = enabled ? Mode.Cheats : Mode.Normal;
+        GuardFailed = false;
     }
 
-    public void SetSteam(bool allowed)
+    public void SetSteamBlocked(bool blocked)
     {
-        if (Cheats) mode = allowed ? Mode.AllowSteam : Mode.Protected;
+        if (!Cheats) return;
+        mode = blocked ? Mode.BlockAchievements : Mode.Cheats;
+        GuardFailed = blocked && !EnsureSteamGuard();
     }
+
     public IEnumerable<Option> Items => Groups.SelectMany(g => g.Items);
     public bool Ready { get; protected set; }
     public string Status { get; protected set; } = "进入经营画面后可用";

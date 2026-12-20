@@ -1,3 +1,5 @@
+using KairosoftGameToolbox.Core.Settings;
+
 namespace KairoMods;
 
 internal sealed class Panel
@@ -6,8 +8,8 @@ internal sealed class Panel
     private const int Head = 34, Row = 35;
     public const int Track = 102, TrackLength = 106;
     public enum Part { None, Drag, Close, Aqua, Gold, Iris, Minus, Plus, Opacity, Reset }
-    public int FunctionKey { get; }
-    public string Shortcut { get; }
+    public ModShortcut Binding { get; set; }
+    public string Shortcut => Binding.ToString();
     public int Theme, Zoom = 100, Opacity = 96;
     public Part Hover;
 
@@ -15,11 +17,7 @@ internal sealed class Panel
     private static readonly uint[] Colors = { 0xFF5ADBC9, 0xFFFAC163, 0xFFC096FF };
     private uint Accent => Colors[Theme];
 
-    public Panel(int functionKey)
-    {
-        FunctionKey = functionKey;
-        Shortcut = $"Ctrl + 左 Alt + F{functionKey}";
-    }
+    public Panel(ModShortcut binding) => Binding = binding;
 
     public static Part Hit(float x, float y)
     {
@@ -74,7 +72,7 @@ internal sealed class Panel
         s.Box(Track+fill-5, 121, 10, 10, Hover == Part.Opacity ? White : Accent, 3);
         s.Text($"{Opacity}%", Opacity == 100 ? 218 : 226, 117, 14, White, true);
         s.Text("开关菜单", 26, 152, 14, Muted);
-        s.Text(Shortcut, 138, 153, 13, Muted, true);
+        s.Text(Shortcut, 104, 153, 12, Muted, true);
         s.Box(16, 183, 242, 27, Hover == Part.Reset ? 0xFF464650 : 0xFF33333D, 4);
         s.Text("恢复默认", 111, 187, 13, White);
         s.Upload();

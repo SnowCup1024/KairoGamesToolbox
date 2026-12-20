@@ -6,7 +6,7 @@ using kairo.unity.ui;
 
 namespace KairoMods;
 
-[BepInPlugin("snowcup.kairomods.grandgourmet", "海洋盛宴 · 模组面板", PluginVersion.Loader)]
+[BepInPlugin("snowcup.kairomods.grandgourmet", "ONE PIECE 海洋盛宴 · 模组面板", PluginVersion.Loader)]
 [BepInProcess("OPGG.exe")]
 public sealed class Plugin : BasePlugin
 {
@@ -15,12 +15,12 @@ public sealed class Plugin : BasePlugin
 
     public override void Load()
     {
-        var key = Config.Bind("Overlay", "FunctionKey", 10, "Ctrl + Left Alt + F1-F12").Value;
+        var key = MenuShortcut.Read();
         Config.SaveOnConfigSet = false;
         var theme = Config.Bind("Overlay", "Theme", 2);
         var opacity = Config.Bind("Overlay", "Opacity", 96);
         var zoom = Config.Bind("Overlay", "Zoom", 100);
-        var panel = new Panel(Math.Clamp(key, 1, 12))
+        var panel = new Panel(key)
         {
             Theme = Math.Clamp(theme.Value, 0, 2),
             Opacity = Math.Clamp(opacity.Value, 60, 100),
@@ -61,7 +61,7 @@ public sealed class Plugin : BasePlugin
             Unload();
             throw;
         }
-        Log.LogInfo($"海洋盛宴模组面板 {PluginVersion.Package} 已加载 · {panel.Shortcut}");
+        Log.LogInfo($"ONE PIECE 海洋盛宴模组面板 {PluginVersion.Package} 已加载 · {panel.Shortcut}");
     }
 
     public override bool Unload()

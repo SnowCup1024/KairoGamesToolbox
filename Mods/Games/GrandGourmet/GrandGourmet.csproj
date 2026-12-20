@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>KairoMods.GrandGourmet</AssemblyName>
-    <ModRevision Condition="'$(ModRevision)' == ''">3</ModRevision>
+    <ModRevision Condition="'$(ModRevision)' == ''">1</ModRevision>
     <InformationalVersion>$(ToolboxVersion).$(ModRevision)</InformationalVersion>
     <Dependencies>$(MSBuildThisFileDirectory)../../../.Build/Dependencies</Dependencies>
     <CoreDir>$(Dependencies)/BepInEx-794/BepInEx/core</CoreDir>
@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Shared/*.cs" />
+    <Compile Include="../../../Src/Core/Settings/ModShortcut.cs" Link="ModShortcut.cs" />
     <Reference Include="$(CoreDir)/0Harmony.dll;$(CoreDir)/BepInEx.Core.dll;$(CoreDir)/BepInEx.Unity.IL2CPP.dll;$(CoreDir)/Il2CppInterop.Runtime.dll" Private="false" />
     <Reference Include="$(InteropDir)/KairoLibrary.dll;$(InteropDir)/UnityEngine.CoreModule.dll;$(InteropDir)/UnityEngine.IMGUIModule.dll;$(InteropDir)/UnityEngine.InputLegacyModule.dll;$(InteropDir)/Il2Cppmscorlib.dll" Private="false" />
   </ItemGroup>

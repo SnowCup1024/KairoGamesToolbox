@@ -9,7 +9,7 @@ internal sealed class Overlay : IDisposable
     private readonly Panel panel;
     private readonly Action save;
     private readonly Action<string> log;
-    private readonly MenuShortcut shortcut;
+    private MenuShortcut shortcut;
     private bool ticked, awaitingPaint;
     private Surface? surface;
     private bool open, dirty = true;
@@ -25,7 +25,7 @@ internal sealed class Overlay : IDisposable
         this.panel = panel;
         this.save = save;
         this.log = log;
-        shortcut = new MenuShortcut(panel.FunctionKey, log);
+        shortcut = new MenuShortcut(panel.Binding, log);
     }
 
     public void Tick()
@@ -33,12 +33,24 @@ internal sealed class Overlay : IDisposable
         if (!Application.isFocused)
         {
             Release();
+            ticked = false;
             return;
         }
         if (!ticked)
         {
             ticked = true;
-            log("菜单快捷键监听已就绪");
+            try
+            {
+                var binding = MenuShortcut.Read();
+                if (binding != panel.Binding)
+                {
+                    shortcut = new MenuShortcut(binding, log);
+                    panel.Binding = binding;
+                    dirty = true;
+                }
+                log($"菜单快捷键监听已就绪 · {panel.Shortcut}");
+            }
+            catch (Exception ex) { log($"重新读取快捷键失败：{ex.Message}"); }
         }
         // Keep the closing click and key-up out of the game's next input sample.
         if (!open && releaseFrames > 0)

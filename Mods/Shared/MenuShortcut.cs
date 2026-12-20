@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using UnityEngine;
+using BepInEx;
+using KairosoftGameToolbox.Core.Settings;
 
 namespace KairoMods;
 
@@ -12,12 +14,17 @@ internal sealed class MenuShortcut
     private readonly Action<string> log;
     private bool latched, observed;
     private long lastDown;
-    private const int Control = 0x11, LeftAlt = 0xA4, RightAlt = 0xA5;
+    private const int Control = 0x11, Alt = 0x12, Shift = 0x10;
+    private readonly ModShortcut binding;
 
-    public MenuShortcut(int number, Action<string> log)
+    internal static ModShortcut Read() => ModShortcut.Parse(
+        File.ReadAllText(Path.Combine(Paths.ConfigPath, ModShortcut.FileName)));
+
+    public MenuShortcut(ModShortcut binding, Action<string> log)
     {
-        key = KeyCode.F1 + (number - 1);
-        virtualKey = 0x70 + number - 1;
+        this.binding = binding;
+        key = KeyCode.F1 + (binding.Function - 1);
+        virtualKey = 0x70 + binding.Function - 1;
         this.log = log;
     }
 
@@ -42,14 +49,16 @@ internal sealed class MenuShortcut
         if (latched) return false;
         bool ctrl = Down(Control) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)
             || (eventDown && input!.control);
-        bool alt = Down(LeftAlt) || Input.GetKey(KeyCode.LeftAlt) ||
-            (eventDown && input!.alt && !Down(RightAlt) && !Input.GetKey(KeyCode.RightAlt));
+        bool alt = Down(Alt) || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)
+            || (eventDown && input!.alt);
+        bool shift = Down(Shift) || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)
+            || (eventDown && input!.shift);
         if (!observed)
         {
-            log($"菜单快捷键 {key} · Ctrl={ctrl} · LeftAlt={alt}");
+            log($"菜单快捷键 {key} · Ctrl={ctrl} · Alt={alt} · Shift={shift}");
             observed = true;
         }
-        if (!ctrl || !alt) return false;
+        if (ctrl != binding.Ctrl || alt != binding.Alt || shift != binding.Shift) return false;
         latched = true;
         return true;
     }

@@ -205,16 +205,46 @@
             </views:SettingsSection>
             <views:SettingsSection x:Name="ModSection">
                 <views:SettingsSection.Body>
-                    <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14">
-                        <FontIcon Glyph="&#xE896;" Style="{StaticResource SettingIcon}"/>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                            <TextBlock Text="共用依赖"/>
-                            <ProgressBar x:Name="DependencyProgress" Height="4" Visibility="Collapsed" Margin="0,5,0,4"/>
-                            <TextBlock x:Name="DependencyStatus" Text="正在检查…" Style="{StaticResource SettingHint}"/>
-                        </StackPanel>
-                        <Button x:Name="DependencyButton" Grid.Column="2" Content="下载" IsEnabled="False"
-                                Style="{StaticResource SettingButton}" Click="ChangeDependency"/>
-                    </Grid>
+                    <StackPanel>
+                        <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14">
+                            <FontIcon Glyph="&#xE896;" Style="{StaticResource SettingIcon}"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                <TextBlock Text="共用依赖"/>
+                                <ProgressBar x:Name="DependencyProgress" Height="4" Visibility="Collapsed" Margin="0,5,0,4"/>
+                                <TextBlock x:Name="DependencyStatus" Text="正在检查…" Style="{StaticResource SettingHint}"/>
+                            </StackPanel>
+                            <Button x:Name="DependencyButton" Grid.Column="2" Content="下载" IsEnabled="False"
+                                    Style="{StaticResource SettingButton}" Click="ChangeDependency"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14" BorderThickness="0,1,0,0"
+                              BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                            <FontIcon Glyph="&#xE765;" Style="{StaticResource SettingIcon}"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                <TextBlock Text="打开模组菜单"/>
+                                <TextBlock Text="统一用于所有已安装的模组。" Style="{StaticResource SettingHint}"/>
+                            </StackPanel>
+                            <Button x:Name="MenuKey" Grid.Column="2" Padding="14,7" CornerRadius="8">
+                                <Button.Flyout>
+                                    <Flyout x:Name="MenuEditor" Opening="EditMenuKey">
+                                        <StackPanel Width="260" Spacing="12">
+                                            <TextBlock Text="菜单快捷键" FontSize="16" FontWeight="SemiBold"/>
+                                            <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="5">
+                                                <ToggleButton x:Name="UseCtrl" Content="Ctrl" HorizontalAlignment="Stretch"/>
+                                                <ToggleButton Grid.Column="1" x:Name="UseAlt" Content="Alt" HorizontalAlignment="Stretch"/>
+                                                <ToggleButton Grid.Column="2" x:Name="UseShift" Content="Shift" HorizontalAlignment="Stretch"/>
+                                                <ComboBox Grid.Column="3" x:Name="FunctionKey" Width="78" AutomationProperties.Name="功能键"/>
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                <Button Content="恢复默认" HorizontalAlignment="Stretch" Click="ResetMenuKey"/>
+                                                <Button Grid.Column="1" Content="保存" HorizontalAlignment="Stretch"
+                                                        Style="{StaticResource AccentButtonStyle}" Click="SaveMenuKey"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
                 </views:SettingsSection.Body>
             </views:SettingsSection>
             <views:SettingsSection x:Name="DiagnosticsSection">

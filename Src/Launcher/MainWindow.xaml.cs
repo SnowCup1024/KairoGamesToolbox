@@ -58,6 +58,8 @@ public sealed partial class MainWindow : Window
     public MainWindow(ShellViewModel model, ViewModels.LibraryViewModel library, Services.CoverService covers)
     {
         Model = model;
+        try { Services.ModMenus.Load(); }
+        catch (Exception ex) { BetaLog.Write("读取模组设置失败", ex); }
         InitializeComponent();
 
         Title = AppName.Text = ProductVersion.IsBeta ? $"{ShellText.Title}（{ProductVersion.Display}）" : ShellText.Title;

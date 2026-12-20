@@ -69,6 +69,8 @@ public sealed partial class SettingsPage : UserControl
         WindowSection.Configure("窗口与托盘", "\uE7F4", false);
         ModSection.Configure("模组管理", "\uE74C", false);
         Motion.Feedback(DependencyButton);
+        FunctionKey.ItemsSource = Enumerable.Range(1, 12).Select(i => $"F{i}").ToArray();
+        MenuKey.Content = ModMenus.Current.ToString();
         _ = RefreshDependencyAsync();
         DiagnosticsSection.Configure("日志与诊断", "\uE9D9", false);
         MaintenanceSection.Configure("应用维护", "\uE90F", false);
@@ -97,6 +99,40 @@ public sealed partial class SettingsPage : UserControl
         ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
         foreach (var section in new[] { AppearanceSection, WindowSection, SteamSection })
             section.ExpandInitially();
+    }
+
+    private void EditMenuKey(object sender, object args) => SelectMenuKey(ModMenus.Current);
+    private void ResetMenuKey(object sender, RoutedEventArgs args) => SelectMenuKey(ModMenus.Default);
+
+    private void SelectMenuKey(ModShortcut key)
+    {
+        UseCtrl.IsChecked = key.Ctrl;
+        UseAlt.IsChecked = key.Alt;
+        UseShift.IsChecked = key.Shift;
+        FunctionKey.SelectedIndex = key.Function - 1;
+    }
+
+    private async void SaveMenuKey(object sender, RoutedEventArgs args)
+    {
+        if (FunctionKey.SelectedIndex < 0) return;
+        var key = new ModShortcut(UseCtrl.IsChecked == true, UseAlt.IsChecked == true,
+            UseShift.IsChecked == true, FunctionKey.SelectedIndex + 1);
+        MenuEditor.Hide();
+        MenuKey.IsEnabled = false;
+        try
+        {
+            var roots = library.Copies(GameMod.Id).Select(copy => copy.Directory).ToList();
+            if (library.Steam.InstallDirectory(GameMod.Id) is { } steam) roots.Add(steam);
+            int failed = await ModMenus.ApplyAsync(key, roots.ToArray());
+            MenuKey.Content = key.ToString();
+            if (failed > 0) Model.Notify($"快捷键已保存，{failed} 个副本同步失败。请检查目录权限后重新保存。");
+        }
+        catch (Exception ex)
+        {
+            BetaLog.Write("保存模组设置失败", ex);
+            Model.Notify("无法保存模组快捷键，请检查设置文件和目录权限。");
+        }
+        finally { MenuKey.IsEnabled = true; }
     }
 
     private void LayoutSyncDetails()

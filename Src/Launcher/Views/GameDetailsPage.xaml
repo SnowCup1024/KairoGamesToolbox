@@ -150,11 +150,11 @@
                                         </LinearGradientBrush>
                                     </Grid.Background>
                                     <StackPanel Spacing="4" VerticalAlignment="Center">
-                                        <TextBlock Text="海洋盛宴 · 悬浮面板" Foreground="White" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="ModTitle" Foreground="White" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock x:Name="ModSource" Foreground="#FFB3EDE7" TextWrapping="Wrap" FontSize="13"/>
                                     </StackPanel>
                                     <Border Grid.Column="1" CornerRadius="7" Padding="8,6" VerticalAlignment="Center" Background="#29000000" BorderBrush="#55FFFFFF" BorderThickness="1">
-                                        <TextBlock Text="Ctrl + 左 Alt + F10" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="ModShortcutLabel" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
                                     </Border>
                                 </Grid>
                                 <TextBlock x:Name="ModState" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" FontSize="13"/>

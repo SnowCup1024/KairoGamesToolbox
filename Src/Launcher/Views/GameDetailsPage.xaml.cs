@@ -33,6 +33,7 @@ public sealed partial class GameDetailsPage : UserControl
         Motion.Feedback(Launch, ActionDisc, 1.11f);
         Motion.Feedback(Back);
         Launch.SizeChanged += (_, _) => FitLaunchLogo();
+        ModMenus.Changed += () => ModShortcutLabel.Text = ModMenus.Current.ToString();
         ActionTitle.SizeChanged += (_, _) => FitLaunchLogo();
         Loaded += async (_, _) =>
         {
@@ -79,6 +80,8 @@ public sealed partial class GameDetailsPage : UserControl
         var game = tile.Game;
         var previous = (DataContext as LibraryTile)?.Game;
         DataContext = tile;
+        ModTitle.Text = game.Title + " · 悬浮面板";
+        ModShortcutLabel.Text = ModMenus.Current.ToString();
         English.Visibility = game.English == game.Title ? Visibility.Collapsed : Visibility.Visible;
         Description.Visibility = Show(!string.IsNullOrWhiteSpace(game.Description));
         Stats.Display(model.Sources(tile), tile.Section == "已安装");

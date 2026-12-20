@@ -41,7 +41,7 @@ internal static class GameMod
     }
 
     // Only the fixed plugin and verified framework entries may reach the selected copy.
-    private static string Target(string root, string relative)
+    internal static string Target(string root, string relative)
     {
         AppPaths.CheckDirectory(root);
         var path = root;
@@ -129,7 +129,7 @@ internal static class GameMod
             var cfg = Target(root, "BepInEx/config/BepInEx.cfg");
             var original = File.Exists(cfg) ? File.ReadAllBytes(cfg) : null;
             Configure(root, cfg);
-            try { File.Move(temp, dest, installed != null); }
+            try { ModMenus.Deploy(root, () => File.Move(temp, dest, installed != null)); }
             catch
             {
                 if (original == null) File.Delete(cfg);

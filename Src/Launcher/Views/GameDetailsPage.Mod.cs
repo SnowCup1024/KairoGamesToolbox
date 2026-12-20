@@ -56,11 +56,11 @@ public sealed partial class GameDetailsPage
             latest = release;
             InstallMod.Content = version == null ? "安装模组" : canInstall ? "更新模组" : "已是最新版本";
             ModState.Text = canInstall ? $"可用版本  {release.Version}  ·  需在设置中下载共用依赖" :
-                "游戏内开关面板，支持拖动、主题色、缩放和不透明度。";
+                "在设置 → 模组管理中更改菜单快捷键。";
         }
         catch (Exception error) when (!request.IsCancellationRequested)
         {
-            BetaLog.Write("检查海洋盛宴模组失败", error);
+            BetaLog.Write("检查游戏模组失败", error);
             InstallMod.Content = "重新检查";
             ModBadge.Text = hasMod ? ModBadge.Text : "检查失败";
             ModState.Text = error is InvalidDataException && hasMod ? "本地版本信息无效，请卸载后重新安装。" :
@@ -117,7 +117,7 @@ public sealed partial class GameDetailsPage
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception error)
         {
-            BetaLog.Write("管理海洋盛宴模组失败", error);
+            BetaLog.Write("管理游戏模组失败", error);
             warn(error is InvalidDataException or IOException ? error.Message : "操作失败，请检查网络和游戏目录写入权限。");
         }
         finally

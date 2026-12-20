@@ -18,7 +18,7 @@ public sealed class Plugin : BasePlugin
         var key = MenuShortcut.Read(message => Log.LogWarning(message));
         Config.SaveOnConfigSet = false;
         var zoom = Config.Bind("Overlay", "Zoom", 100);
-        var gameplay = new Gameplay(message => Log.LogWarning(message));
+        var gameplay = new Gameplay(hooks, message => Log.LogWarning(message));
         var panel = new Panel(key, gameplay, message => Log.LogWarning(message))
         {
             Zoom = Math.Clamp(zoom.Value, 70, 150)
@@ -34,7 +34,6 @@ public sealed class Plugin : BasePlugin
         // Reuse the game's existing callbacks. No new native IL2CPP class or delegate is registered.
         try
         {
-            gameplay.Install(hooks);
             hooks.Patch(AccessTools.Method(typeof(IApplication), nameof(IApplication.Update)),
                 prefix: new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.Update)));
             hooks.Patch(AccessTools.Method(typeof(IApplication), nameof(IApplication.OnGUI)),

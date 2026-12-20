@@ -1,4 +1,7 @@
+using Marshal = System.Runtime.InteropServices.Marshal;
 using HarmonyLib;
+using Il2CppInterop.Runtime;
+using kairo.unity.ui;
 using main;
 using game;
 using static KairoMods.ControlKind;
@@ -32,8 +35,12 @@ internal sealed class Gameplay : Controls
     private int slot;
     private bool failedRead;
 
-    public Gameplay(Action<string> warn)
+    private readonly Harmony hooks;
+    private bool installed;
+
+    public Gameplay(Harmony hooks, Action<string> warn)
     {
+        this.hooks = hooks;
         this.warn = warn;
         Groups = new[]
         {
@@ -43,7 +50,20 @@ internal sealed class Gameplay : Controls
         };
     }
 
-    public void Install(Harmony hooks)
+    // Resolving AppData through Harmony triggers its native class initializer.
+    // Check an already running form through KairoLibrary before touching game types.
+    private static bool InGame()
+    {
+        var manager = IApplication.GetCurrentApp()?.GetFormManager();
+        if (manager == null || manager.GetFormsNum() <= 0) return false;
+        var current = manager.GetTopForm();
+        if (current == null) return false;
+        var klass = IL2CPP.il2cpp_object_get_class(current.Pointer);
+        return klass != IntPtr.Zero &&
+            Marshal.PtrToStringUTF8(IL2CPP.il2cpp_class_get_name(klass)) == nameof(global::form.GameForm);
+    }
+
+    private void Install()
     {
         active = this;
         // Invalidate effects before deserialization, including reloads of the same slot.
@@ -97,7 +117,18 @@ internal sealed class Gameplay : Controls
     {
         try
         {
+            if (!installed && !InGame())
+            {
+                Ready = false;
+                Status = "进入经营主画面后可用";
+                return;
+            }
             var app = Playing();
+            if (!installed && app != null)
+            {
+                Install();
+                installed = true;
+            }
             var next = app?.frmGame_?.Pointer ?? IntPtr.Zero;
             var data = app?.ingredientList_?.Pointer ?? IntPtr.Zero;
             int current = app == null ? -1 : AppData.currentSaveSlot_;

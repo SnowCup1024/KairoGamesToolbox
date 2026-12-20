@@ -46,12 +46,9 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         // 查询 Steam 的子进程已在构造函数中分流。主窗口就绪前收到的唤起信号也会保留。
-        activation = new EventWaitHandle(false, EventResetMode.AutoReset,
-            @"Local\KairoGamesToolbox.Activate", out var first);
-        if (!first)
+        activation = Services.InstanceSwitch.Acquire();
+        if (activation == null)
         {
-            activation.Set();
-            activation.Dispose();
             Exit();
             return;
         }
@@ -89,6 +86,12 @@ public partial class App : Application
     private void ActivateWindow(Window window)
     {
         var queue = window.DispatcherQueue;
+        var requests = new Services.InstanceSwitch();
+        _ = requests.ListenAsync(() => queue.TryEnqueue(() =>
+        {
+            if (window is MainWindow main) main.ExitToolbox();
+            else window.Close();
+        }));
         var wait = ThreadPool.RegisterWaitForSingleObject(activation!, (_, _) =>
             queue.TryEnqueue(() =>
             {
@@ -101,6 +104,7 @@ public partial class App : Application
             }), null, Timeout.Infinite, false);
         window.Closed += (_, _) =>
         {
+            requests.Dispose();
             wait.Unregister(null);
             activation?.Dispose();
             activation = null;

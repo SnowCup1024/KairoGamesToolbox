@@ -158,7 +158,11 @@
                                     <TextBlock Text="Steam 安装路径"/>
                                     <TextBlock x:Name="SteamPath" IsTextSelectionEnabled="True" Style="{StaticResource SettingHint}"/>
                                 </StackPanel>
-                                <Button x:Name="Scan" Grid.Column="2" Content="重新扫描" Style="{StaticResource SettingButton}"/>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="Scan" Content="重新检测" Style="{StaticResource SettingButton}"/>
+                                    <Button x:Name="ChooseSteam" Content="手动选择" Style="{StaticResource SettingButton}" Click="ChooseSteamRoot"/>
+                                    <Button x:Name="AutoSteam" Content="恢复自动识别" Style="{StaticResource SettingButton}" Click="ChooseSteamRoot"/>
+                                </StackPanel>
                             </Grid>
                             <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,12" BorderThickness="0,1"
                                   BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">

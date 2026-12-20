@@ -36,8 +36,11 @@ public sealed partial class SettingsPage : UserControl
 
     private readonly Func<WindowBounds> defaultBounds;
 
-    public SettingsPage(ShellViewModel model, Func<WindowBounds> defaultBounds, ViewModels.LibraryViewModel library)
+    private readonly Window owner;
+
+    public SettingsPage(Window owner, ShellViewModel model, Func<WindowBounds> defaultBounds, ViewModels.LibraryViewModel library)
     {
+        this.owner = owner;
         Model = model;
         this.library = library;
         this.defaultBounds = defaultBounds;
@@ -69,7 +72,9 @@ public sealed partial class SettingsPage : UserControl
             SteamPath.Text = steam.PathLabel;
             SteamAccount.Text = steam.AccountLabel;
             SteamSync.Text = steam.Connected ? steam.Status : "";
-            Scan.IsEnabled = !steam.Scanning;
+            Scan.IsEnabled = ChooseSteam.IsEnabled = AutoSteam.IsEnabled = !steam.Scanning;
+            ChooseSteam.Visibility = steam.MissingRoot ? Visibility.Visible : Visibility.Collapsed;
+            AutoSteam.Visibility = string.IsNullOrEmpty(SteamSession.ManualRoot) ? Visibility.Collapsed : Visibility.Visible;
             if (keyAccount != steam.SteamId)
             {
                 keyAccount = steam.SteamId;
@@ -84,6 +89,35 @@ public sealed partial class SettingsPage : UserControl
         ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
         foreach (var section in new[] { AppearanceSection, WindowSection, SteamSection })
             section.ExpandInitially();
+    }
+
+    private async void ChooseSteamRoot(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string? path = null;
+            if (ReferenceEquals(sender, ChooseSteam))
+            {
+                var picker = new Windows.Storage.Pickers.FolderPicker();
+                picker.FileTypeFilter.Add("*");
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(owner));
+                var folder = await picker.PickSingleFolderAsync();
+                if (folder == null) return;
+                path = folder.Path;
+                if (!SteamSession.IsInstallation(path))
+                {
+                    Model.Notify("请选择包含 steam.exe 和 steamclient64.dll 的 Steam 安装目录。", InfoBarSeverity.Warning);
+                    return;
+                }
+            }
+            SteamSession.SetRoot(path);
+            await library.ScanAsync();
+        }
+        catch (Exception error)
+        {
+            BetaLog.Write("选择 Steam 安装目录失败", error);
+            Model.Notify("无法应用 Steam 路径，请检查目录和设置权限。", InfoBarSeverity.Error);
+        }
     }
 
     private ulong? keyAccount;

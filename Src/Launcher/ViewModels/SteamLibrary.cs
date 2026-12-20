@@ -48,6 +48,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
 
     private string status = "正在识别…";
     public string Status => status;
+    public bool MissingRoot => session is { Root: null };
     public string PathLabel { get; private set; } = "未检测到 Steam";
 
     // 注册表路径可能全为小写。仅修正展示，保留会话校验和文件访问用的原路径。

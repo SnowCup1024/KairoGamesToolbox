@@ -24,6 +24,14 @@ public sealed partial class MainWindow : Window
     private Action? resumeImages;
     private bool wasMaximized;
 
+    internal void ExitToolbox()
+    {
+        if (exiting) return;
+        exiting = true;
+        Model.Save();
+        Close();
+    }
+
     internal void ShowToolbox()
     {
         if (exiting) return;
@@ -147,9 +155,7 @@ public sealed partial class MainWindow : Window
             if (Environment.TickCount64 - openedAt >= TimeSpan.FromSeconds(604800).TotalMilliseconds)
             {
                 monitor.Stop();
-                exiting = true;
-                Model.Save();
-                Close();
+                ExitToolbox();
                 return;
             }
             if (hidden && !exiting)
@@ -228,7 +234,7 @@ public sealed partial class MainWindow : Window
             {
                 try
                 {
-                    SettingsHost.Content = new Views.SettingsPage(Model, DefaultBounds, library);
+                    SettingsHost.Content = new Views.SettingsPage(this, Model, DefaultBounds, library);
                 }
                 catch (Exception error)
                 {
@@ -285,7 +291,7 @@ public sealed partial class MainWindow : Window
         if (large != 0) SendMessageW(hwnd, WM_SETICON, 1, large);
         tray = new Services.TrayIcon(hwnd, small != 0 ? small : large,
             () => DispatcherQueue.TryEnqueue(ShowToolbox),
-            () => DispatcherQueue.TryEnqueue(() => { exiting = true; Model.Save(); Close(); }));
+            () => DispatcherQueue.TryEnqueue(ExitToolbox));
         tray.Minimized += () => DispatcherQueue.TryEnqueue(() =>
         {
             if (exiting || hidden || !Model.MinimizeToTray ||

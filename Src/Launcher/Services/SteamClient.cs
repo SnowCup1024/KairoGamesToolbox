@@ -11,18 +11,28 @@ internal sealed record SteamSession(string? Root = null, int Pid = 0, uint Accou
 {
     public ulong SteamId => 76561197960265728UL + Account;
 
+    private const string Preferences = @"HKEY_CURRENT_USER\Software\KairoGamesToolbox";
+    public static string? ManualRoot => Registry.GetValue(Preferences, "SteamRoot", null) as string;
+    public static void SetRoot(string? path) => Registry.SetValue(Preferences, "SteamRoot", path ?? "");
+
+    public static bool IsInstallation(string path) =>
+        Path.IsPathFullyQualified(path) && !path.StartsWith(@"\\") && !path.StartsWith("//")
+        && File.Exists(Path.Combine(path, "steam.exe")) && File.Exists(Path.Combine(path, "steamclient64.dll"));
+
     public static SteamSession Current()
     {
         string? root = null;
         try
         {
             using var steam = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
-            if (steam?.GetValue("SteamPath") is not string path || !Path.IsPathFullyQualified(path)
+            var manual = ManualRoot;
+            var path = string.IsNullOrEmpty(manual) ? steam?.GetValue("SteamPath") as string : manual;
+            if (path == null || !Path.IsPathFullyQualified(path)
                 || path.StartsWith(@"\\") || path.StartsWith("//")) return new();
             var exe = Path.GetFullPath(Path.Combine(path, "steam.exe"));
-            if (!File.Exists(exe)) return new();
+            if (!IsInstallation(path)) return new();
             root = Path.GetDirectoryName(exe);
-            using var active = steam.OpenSubKey("ActiveProcess");
+            using var active = steam?.OpenSubKey("ActiveProcess");
             if (active?.GetValue("ActiveUser") is not int id || id == 0 ||
                 active.GetValue("pid") is not int pid || pid <= 0) return new(root);
             using var process = Process.GetProcessById(pid);

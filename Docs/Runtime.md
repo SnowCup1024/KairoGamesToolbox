@@ -4,7 +4,7 @@
 
 ## 启动和刷新
 
-同一 Windows 会话通过命名事件限制主窗口为单实例。重复启动会通知已有窗口还原并激活。Steam 查询子进程在检查单实例前单独分流。
+同一 Windows 会话通过命名事件限制主窗口为单实例。同版本恢复已有窗口。通过当前用户的会话管道比较四段版本，打开较旧版本先询问，打开新版直接请求正常退出并等待原进程结束。无法通信或退出时提示从托盘退出。Steam 查询子进程在检查单实例前单独分流。
 
 游戏库是首页。[LibraryViewModel.RefreshAsync](../Src/Launcher/ViewModels/LibraryViewModel.cs) 协调公开目录、Steam 账号和本地游戏。公开目录决定收录范围，Steam 提供授权、安装状态和游玩信息，用户确认的本地副本也参与安装分类。
 
@@ -18,7 +18,7 @@
 
 ## Steam 与账号边界
 
-- 自动检测 Steam 安装路径。Windows x64 查询子进程核对活动进程路径、账号和客户端登录状态，按收录的 AppID 查询授权及安装状态，不依赖第三方 Steam 组件。
+- 自动检测不到安装目录时，可在设置中选择包含 steam.exe 和 steamclient64.dll 的本地目录。手动路径保存在当前用户注册表 Software/KairoGamesToolbox 的 SteamRoot，恢复自动识别后清空。Windows x64 查询子进程核对活动进程路径、账号和客户端登录状态，按收录的 AppID 查询授权及安装状态，不依赖第三方 Steam 组件。
 - 仅对已安装的游戏调用 `GetAppInstallDir`。有效的本机目录只在实时会话中保留，路径读取失败不改变安装标记。
 - 密钥按 SteamID 分开保存，保存后直接同步，不要求网页登录或验证归属。已保存密钥时，输入框以占位文字显示同步状态和数据来源。只通过 HTTPS 请求头 `x-webapi-key` 发送到 `api.steampowered.com`，不跟随重定向，不写入 URL 或日志。移除密钥只删除本机副本。
 - `GetPlayerSummaries` 仅补充昵称。`GetOwnedGames` 和 `GetRecentlyPlayedGames` 的原始响应仅在内存中处理。只合并工具箱目录内的游戏。Web API 未返回的授权沿用客户端结果，时间字段缺失时逐项使用当前账号的 `localconfig.vdf`。安装状态始终取自本机。仅取得昵称时不标为使用 API 游戏数据。

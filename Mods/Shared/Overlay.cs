@@ -18,6 +18,10 @@ internal sealed class Overlay : IDisposable
     private float drawnLeft, drawnTop, drawnScale;
     private bool pointerDown, captured;
     private bool releasing;
+    private KeyCode submitted;
+
+    public bool BlocksKey(KeyCode key) => open && (panel.Typing ||
+        (submitted != KeyCode.None && submitted == key));
 
     // Both input paths use the last painted bounds. A drag belongs to the
     // surface where it began, including the frame the button is released.
@@ -63,6 +67,8 @@ internal sealed class Overlay : IDisposable
             pointerDown = captured = false;
             releasing = false;
             ticked = false;
+            submitted = KeyCode.None;
+            if (panel.Typing) { panel.Cancel(); dirty = true; }
             return;
         }
         if (!ticked)
@@ -77,6 +83,7 @@ internal sealed class Overlay : IDisposable
             }
             log($"菜单快捷键监听已就绪 · {panel.Shortcut}");
         }
+        if (submitted != KeyCode.None && !Input.GetKey(submitted)) submitted = KeyCode.None;
         if (panel.Tick(open)) dirty = true;
         if (open || pointerDown || releasing) BlocksPointer();
         if (shortcut.Pressed()) Toggle();
@@ -107,6 +114,18 @@ internal sealed class Overlay : IDisposable
         {
             Toggle();
             if (e.type == EventType.KeyDown) { e.Use(); return; }
+        }
+        if (open && panel.Typing && Application.isFocused && e.type is EventType.KeyDown or EventType.KeyUp)
+        {
+            if (e.type == EventType.KeyDown)
+            {
+                var key = e.keyCode;
+                panel.Key(key, e.control);
+                if (!panel.Typing) submitted = key;
+                dirty = true;
+            }
+            e.Use();
+            return;
         }
         if ((!open && progress <= 0) || Screen.width <= 0 || Screen.height <= 0) return;
         float t = Math.Min(1, (float)animation.Elapsed.TotalMilliseconds / (open ? 215 : 145));
@@ -150,7 +169,11 @@ internal sealed class Overlay : IDisposable
         switch (e.type)
         {
             case EventType.MouseDown:
-                if (hit == Part.None) return;
+                if (hit == Part.None)
+                {
+                    if (panel.Typing) { panel.Cancel(); dirty = true; }
+                    return;
+                }
                 pointerDown = captured = true;
                 if (Input.GetMouseButtonDown(0) || Input.GetMouseButton(0))
                 {
@@ -187,6 +210,11 @@ internal sealed class Overlay : IDisposable
 
     private void Activate(Part part)
     {
+        if (panel.Typing && part is Part.Minus or Part.Reset or Part.Plus)
+        {
+            panel.Cancel();
+            dirty = true;
+        }
         int previous = panel.Zoom;
         switch (part)
         {

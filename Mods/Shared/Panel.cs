@@ -7,20 +7,21 @@ internal sealed class Panel
     public const int Width = 344, Height = 710;
     private const int Edge = 7, Radius = 19;
     private const uint White = 0xFFF6F6F6, Muted = 0xFFBDBDBD, Dark = 0xFF171717;
-    public enum Part { None, Body, Drag, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Clear, Back, Cheats, Steam, Confirm,
-        Group = 20, Row = 30, Less = 40, More = 50, Digit = 60, Preset = 70 }
+    public enum Part { None, Body, Drag, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Field, Cheats, Steam, Confirm,
+        Group = 20, Row = 30, Less = 40, More = 50 }
     public ModShortcut Binding { get; set; }
     public string Shortcut => Binding.ToString();
     public int Zoom = 100;
     public Part Hover;
     private readonly Controls controls;
     private readonly List<(int X, int Y, int W, int H, Part Id)> targets = new();
-    private static readonly int[] Steps = { 1, 2, 3, 5, 10, 20, 50, 100 };
+    private static readonly int[] Steps = { 1, 2, 3, 5, 10, 20 };
     private int group, session;
     private Option? edit;
     private string input = "", message = "";
     private long expires, nextRefresh;
     private bool replace, confirming;
+    public bool Typing => edit?.Kind is ControlKind.Amount or ControlKind.Factor;
     private bool Warning => controls.Cheats && controls.GuardFailed && !controls.AllowSteam;
     private int Top => Warning ? 126 : 94;
     private Group Section => controls.Cheats ? controls.Groups[group] : controls.Normal;
@@ -34,7 +35,7 @@ internal sealed class Panel
         get
         {
             if (confirming) return Top + 258;
-            if (edit != null) return Top + 450;
+            if (edit?.Kind == ControlKind.Action) return Top + 394;
             if (controls.Cheats && group < 0) return Top + 576;
             var section = Section;
             return Top + (controls.Cheats ? 76 + controls.Groups.Length * 42 : 38) + (section.Items.Length + (section.ShowZoom ? 1 : 0)) * 38
@@ -91,8 +92,41 @@ internal sealed class Panel
 
     private long Max => edit?.Kind == ControlKind.Factor ? edit.Max : controls.Limit;
 
+    public void Key(UnityEngine.KeyCode key, bool control)
+    {
+        if (!Typing) return;
+        if (key == UnityEngine.KeyCode.Escape) { Cancel(); return; }
+        if (key is UnityEngine.KeyCode.Return or UnityEngine.KeyCode.KeypadEnter)
+        {
+            Activate(Part.Apply);
+            return;
+        }
+        if (control && key == UnityEngine.KeyCode.A) { replace = true; return; }
+        if (key is UnityEngine.KeyCode.Backspace or UnityEngine.KeyCode.Delete)
+        {
+            if (replace || key == UnityEngine.KeyCode.Delete) input = "";
+            else if (input.Length > 0) input = input[..^1];
+        }
+        else
+        {
+            int digit = key - UnityEngine.KeyCode.Alpha0;
+            if (digit is < 0 or > 9) digit = key - UnityEngine.KeyCode.Keypad0;
+            if (digit is < 0 or > 9 || control) return;
+            string next = (replace || input == "0" ? "" : input) + digit;
+            if ((edit!.Kind == ControlKind.Factor && next.Length > 3) || !long.TryParse(next, out _)) { Notice($"上限   {Max:N0}"); return; }
+            input = next;
+        }
+        message = "";
+        replace = false;
+    }
+
     public void Activate(Part part)
     {
+        if (Typing)
+        {
+            if (part == Part.Field) { replace = true; return; }
+            if (part != Part.Apply) Cancel();
+        }
         if (part is Part.Body or Part.None or Part.Drag) return;
         if (part == Part.Cancel) { Cancel(); return; }
         if (confirming)
@@ -127,7 +161,14 @@ internal sealed class Panel
             Notice("请在当前经营画面重新选择");
             return;
         }
-        if (part == Part.Cheats) { controls.SetCheats(true); Cancel(); return; }
+        if (part == Part.Cheats)
+        {
+            controls.SetCheats(true);
+            Cancel();
+            Notice("恢复提交后，游戏可能重新判定成就");
+            expires += 3400;
+            return;
+        }
         if (part == Part.Steam) { confirming = true; return; }
         if (edit != null)
         {
@@ -146,7 +187,7 @@ internal sealed class Panel
                 if (edit.Kind == ControlKind.Amount)
                 {
                     if (!long.TryParse(input, out long number) || number < 0 || number > Max)
-                    { Notice("请输入有效金额"); return; }
+                    { Notice($"金额范围 0 至 {Max:N0}"); return; }
                     amount = number;
                 }
                 var action = edit;
@@ -156,36 +197,18 @@ internal sealed class Panel
                 controls.Refresh();
                 return;
             }
-            if (edit.Kind == ControlKind.Action) return;
-            message = "";
-            if (part == Part.Clear) input = "";
-            if (part == Part.Back && input.Length > 0) input = input[..^1];
-            if (part >= Part.Preset)
-            {
-                input = Steps[part-Part.Preset].ToString();
-                replace = true;
-                return;
-            }
-            if (part >= Part.Digit && part < Part.Preset)
-            {
-                string candidate = (replace || input == "0" ? "" : input) + (part-Part.Digit);
-                if (!long.TryParse(candidate, out long number) || number > Max)
-                { Notice($"上限   {Max:N0}"); return; }
-                input = candidate;
-            }
-            replace = false;
             return;
         }
-        if (group < 0 || part < Part.Row || part >= Part.Digit) return;
+        if (group < 0 || part < Part.Row || part >= Part.More+10) return;
         int row = (part-Part.Row)%10;
         if (row >= Section.Items.Length) return;
         var item = Section.Items[row];
         if (!item.Available) { Notice("该功能在当前游戏中不可用"); return; }
         message = "";
-        if (item.Kind == ControlKind.Switch) { item.Value = item.Enabled ? 1 : 2; return; }
+        if (item.Kind == ControlKind.Switch || item.Max == 2) { item.Value = item.Enabled ? 1 : 2; return; }
         if (part >= Part.More)
         {
-            item.Value = Steps.FirstOrDefault(n => n > item.Value && n <= item.Max, item.Max);
+            item.Value = Steps.FirstOrDefault(n => n > item.Value && n <= item.Max, item.Value);
             return;
         }
         if (part >= Part.Less)
@@ -245,7 +268,7 @@ internal sealed class Panel
             Button(s,Part.Cancel,22,Top+146,144,38,"取消");
             Button(s,Part.Confirm,174,Top+146,148,38,"确认开启",true);
         }
-        else if (edit == null)
+        else if (edit == null || Typing)
         {
             Button(s,Part.Stop,238,58,84,30,"全部关闭",false,count > 0);
             ListGroups(s);
@@ -287,7 +310,7 @@ internal sealed class Panel
             Toggle(s,Part.Steam,y,"Steam 成就",controls.AllowSteam);
             y += 38;
         }
-        string hint = "点击倍率可输入数值，1 倍即关闭";
+        string hint = controls.Cheats ? "点击倍率可键盘输入，1 倍即关闭" : "勾选启用 2 倍，取消恢复 1 倍";
         if (Hover == Part.Cheats) hint = "关闭后恢复普通上限，已产生的变化保留";
         if (Hover == Part.Steam) hint = controls.AllowSteam ? "允许解锁 Steam 成就" :
             Warning ? "拦截未完全生效，重新开启作弊模式可重试" : "已屏蔽 Steam 成就提交";
@@ -319,16 +342,34 @@ internal sealed class Panel
                 }
                 bool hot = Hover == Part.Row+i || Hover == Part.Less+i || Hover == Part.More+i;
                 bool ready = item.Available && controls.Ready;
-                if (hot) hint = controls.Cheats ? item.Hint : $"普通模式最高 {item.Max} 倍";
+                if (hot) hint = controls.Cheats ? item.Hint : item.Max == 2 ? "勾选启用 2 倍，取消恢复 1 倍" : $"点击倍率可输入 1 至 {item.Max}";
                 if (hot || item.Enabled) s.Box(20,y,304,35,hot ? 0xFF343434 : 0xFF252525,9);
                 if (item.Enabled) s.Box(24,y+10,3,15,White,1.5f);
                 s.Text(item.Label,35,y+7,14,ready ? White : Muted,item.Enabled);
                 if (!ready) { s.Text(controls.Ready ? "不可用" : "待进入",263,y+8,12,Muted); continue; }
-                if (item.Kind == ControlKind.Factor)
+                if (item == edit && Typing)
+                {
+                    int x = item.Kind == ControlKind.Amount ? 109 : 188;
+                    s.Box(x,y+2,281-x,30,White,7);
+                    s.Box(x+1,y+3,279-x,28,replace ? 0xFF494949 : Dark,6);
+                    string shown = replace ? input : input + "|";
+                    s.Text(shown,x+6,y+6,input.Length > 16 ? 12 : 14,White,true);
+                    targets.Add((x,y+2,281-x,30,Part.Field));
+                    Button(s,Part.Apply,285,y+2,32,30,"✓",true);
+                    continue;
+                }
+                if (item.Kind == ControlKind.Factor && item.Max == 2)
+                {
+                    s.Text("2×",242,y+7,14,item.Enabled ? White : Muted,true);
+                    s.Box(289,y+6,23,23,item.Enabled ? White : 0xFF878787,6);
+                    if (item.Enabled) s.Text("✓",293,y+5,16,Dark,true);
+                    else s.Box(290,y+7,21,21,Dark,5);
+                }
+                else if (item.Kind == ControlKind.Factor)
                 {
                     Button(s,Part.Less+i,187,y+2,32,30,"−",false,item.Value>1);
                     Button(s,Part.Row+i,222,y+2,60,30,$"{item.Value}×",item.Enabled);
-                    Button(s,Part.More+i,285,y+2,32,30,"+",false,item.Value<item.Max);
+                    Button(s,Part.More+i,285,y+2,32,30,"+",false,item.Value<Math.Min(item.Max,Steps[^1]));
                 }
                 else if (item.Kind == ControlKind.Switch)
                 {
@@ -336,7 +377,7 @@ internal sealed class Panel
                     s.Box(item.Enabled ? 293 : 271,y+9,17,17,item.Enabled ? Dark : White,9);
                 }
                 else Button(s,Part.Row+i,236,y+2,81,30,item.Kind == ControlKind.Amount ? "输入" : "查看");
-                targets.Add((20,y,item.Kind == ControlKind.Factor ? 164 : 304,35,Part.Row+i));
+                targets.Add((20,y,item.Kind == ControlKind.Factor && item.Max > 2 ? 164 : 304,35,Part.Row+i));
             }
             if (section.ShowZoom)
             {
@@ -363,6 +404,8 @@ internal sealed class Panel
             if (index == 0) s.Text("暂未启用，展开上方分组可调整",26,y+50,13,Muted);
             if (Hover is not (Part.Cheats or Part.Steam)) hint = "读档或新开游戏时自动关闭持续效果";
         }
+        if (Typing) hint = edit!.Kind == ControlKind.Amount ? "回车确认金额并随游戏保存，Esc 取消" :
+            $"输入 1 至 {Max}，回车确认，Esc 取消";
         s.Text(message.Length > 0 ? message : hint,26,VisibleHeight-88,13,Muted);
     }
 
@@ -370,38 +413,12 @@ internal sealed class Panel
     {
         s.Text(item.Label,26,offset+98,18,White,true);
         s.Text(controls.Cheats ? item.Hint : $"普通模式最高 {item.Max} 倍",26,offset+129,13,Muted);
-        bool factor = item.Kind == ControlKind.Factor;
-        if (item.Kind == ControlKind.Action)
-        {
-            s.Box(22,offset+167,300,126,0xFF292929,14);
-            s.Text("确认补充",38,offset+185,14,Muted);
-            s.Text(controls.Preview(item),38,offset+216,19,White,true);
-            s.Text("操作结果会随游戏存档保留",26,offset+322,14,White);
-            s.Text("关闭持续效果不会撤回本次修改",26,offset+349,13,Muted);
-        }
-        else
-        {
-            s.Box(22,offset+157,300,48,0xFF333333,10);
-            string shown = long.TryParse(input,out long number) ? $"{number:N0}" : "—";
-            s.Text(shown+(factor ? " ×" : ""),35,offset+166,19,White,true);
-            if (factor)
-            {
-                int j = 0;
-                foreach (int value in Steps.Where(v => v <= item.Max))
-                {
-                    Button(s,Part.Preset+j,22+j*38,offset+213,34,28,value.ToString(),value == number);
-                    j++;
-                }
-            }
-            else s.Text($"上限   {Max:N0}",26,offset+215,13,Muted);
-            for (int i = 0; i < 9; i++)
-                Button(s,Part.Digit+i+1,22+(i%3)*102,offset+248+(i/3)*39,96,34,(i+1).ToString());
-            Button(s,Part.Clear,22,offset+365,96,34,"清空");
-            Button(s,Part.Digit,124,offset+365,96,34,"0");
-            Button(s,Part.Back,226,offset+365,96,34,"退格");
-            s.Text(message.Length > 0 ? message : factor ? "设为 1 可关闭此项" : "确认后将覆盖余额，随游戏存档保留",26,offset+405,12,Muted);
-        }
-        Button(s,Part.Cancel,22,offset+435,144,38,"取消");
-        Button(s,Part.Apply,174,offset+435,148,38,factor ? "应用倍率" : "确认修改",true);
+        s.Box(22,offset+167,300,126,0xFF292929,14);
+        s.Text("确认补充",38,offset+185,14,Muted);
+        s.Text(controls.Preview(item),38,offset+216,19,White,true);
+        s.Text("操作结果会随游戏存档保留",26,offset+322,14,White);
+        s.Text("关闭持续效果不会撤回本次修改",26,offset+349,13,Muted);
+        Button(s,Part.Cancel,22,offset+380,144,38,"取消");
+        Button(s,Part.Apply,174,offset+380,148,38,"确认修改",true);
     }
 }

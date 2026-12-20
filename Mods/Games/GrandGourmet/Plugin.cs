@@ -40,7 +40,11 @@ public sealed class Plugin : BasePlugin
                 prefix: new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.BeforeGUI)),
                 postfix: new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.AfterGUI)));
 
-            // Only gate pointer callbacks. The game keeps polling its keyboard and controller.
+            // Suppress game key polling only while a numeric field has focus.
+            var keyGuard = new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.AllowGameKey));
+            foreach (string name in new[] { nameof(KInput.GetKey), nameof(KInput.GetKeyDown), nameof(KInput.GetKeyUp) })
+                hooks.Patch(AccessTools.Method(typeof(KInput), name), prefix: keyGuard);
+
             var guard = new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.Guard));
             foreach (string name in new[] { nameof(GameCanvas.OnTouchEvent), nameof(GameCanvas.OnTrackballEvent) })
                 hooks.Patch(AccessTools.Method(typeof(GameCanvas), name), prefix: guard);

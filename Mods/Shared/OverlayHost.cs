@@ -11,6 +11,8 @@ internal static class OverlayHost
         catch (Exception ex) { Disable(ex); }
     }
 
+    public static bool AllowGameKey(UnityEngine.KeyCode __0) => Active?.BlocksKey(__0) != true;
+
     public static bool AllowGamePointer()
     {
         try { return Active?.BlocksPointer() != true; }

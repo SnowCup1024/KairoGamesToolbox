@@ -42,7 +42,7 @@ public sealed partial class LocalGamesPage : UserControl
         {
             var title = catalog.First(g => g.Appid == copy.AppId).Title;
             var alias = library.CopyName(copy.AppId, copy.Directory);
-            LocalShortcut.Create(copy, alias == null ? title : $"{title} - {alias}");
+            LocalShortcut.Create(copy, alias ?? title);
             window.Model.Notify("已创建桌面快捷方式。", InfoBarSeverity.Success);
         }
         catch (Exception error)
@@ -75,6 +75,7 @@ public sealed partial class LocalGamesPage : UserControl
             if (busy) recheck = true;
             else await RunAsync(() => ScanAsync(roots));
         };
+        library.CopyRenamed += Render;
         library.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(library.Sort)) RefreshOrder();
@@ -327,16 +328,16 @@ public sealed partial class LocalGamesPage : UserControl
     {
         var row = (Grid)((DataTemplate)Resources["InstallRow"]).LoadContent();
         var game = catalog.FirstOrDefault(g => g.Appid == item.AppId);
-        ((TextBlock)row.FindName("NameLabel")).Text = game?.Title ?? $"AppID {item.AppId}";
+        var title = game?.Title ?? $"AppID {item.AppId}";
+        var label = (TextBlock)row.FindName("NameLabel");
+        label.Text = library.CopyName(item.AppId, item.Directory) is { } alias ? $"{alias}（{title}）" : title;
         ((TextBlock)row.FindName("PathLabel")).Text = item.Directory;
         var preview = (Grid)row.FindName("Preview");
         var banner = (Image)row.FindName("Banner");
         var mark = (Image)row.FindName("Mark");
         if (compact)
         {
-            var label = (TextBlock)row.FindName("NameLabel");
             label.FontSize = 15;
-            if (library.CopyName(item.AppId, item.Directory) is { } alias) label.Text += $" · {alias}";
             ((TextBlock)row.FindName("PathLabel")).FontSize = 12;
             preview.Width = 108;
             preview.Height = 44;

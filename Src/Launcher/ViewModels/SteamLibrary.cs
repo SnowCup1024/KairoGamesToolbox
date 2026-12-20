@@ -13,7 +13,15 @@ public sealed partial class SteamLibrary : ObservableObject, IDisposable
     private CancellationTokenSource? pending;
     private SteamSnapshot? snapshot;
     private SteamLibraryCache? inventory;
-    public string? ApiStatus { get; private set; }
+    private enum DataSource { Local, Api, ApiEmpty, ApiFailed }
+    private DataSource source;
+    public string? ApiStatus => !Connected || Scanning ? null : source switch
+    {
+        DataSource.Api => "同步成功，使用 Steam API 数据",
+        DataSource.ApiEmpty => "同步成功，使用本地数据",
+        DataSource.ApiFailed => "同步失败，已回退到本地数据",
+        _ => "使用本地数据"
+    };
 
     private bool synced;
     private string status = "正在识别…";
@@ -24,11 +32,20 @@ public sealed partial class SteamLibrary : ObservableObject, IDisposable
     {
         get
         {
-            var source = Scanning ? "正在同步游戏库…" : !Connected ? status :
-                synced ? $"客户端已连接，{ApiStatus}" : status;
-            var time = lastSync is { } at ? $"上次成功同步游戏库 {at.ToLocalTime():yyyy-MM-dd HH:mm:ss}" : "";
-            return string.Join("\n", new[] { source, time, WaitingForTime ? "正在等待 Steam 更新游玩时间" : "" }
-                .Where(line => line.Length > 0));
+            var text = Scanning ? "正在同步游戏库…" : status;
+            if (Connected && synced)
+            {
+                var data = source switch
+                {
+                    DataSource.Api => "正在使用 Steam API 数据",
+                    DataSource.ApiFailed => "Steam API 请求失败，正在使用本地数据",
+                    _ => "正在使用本地数据"
+                };
+                text = $"Steam 连接成功，游戏库同步成功，{data}";
+            }
+            if (lastSync is { } at) text += $"（上次成功同步时间：{at.ToLocalTime():yyyy-MM-dd HH:mm:ss}）";
+            if (WaitingForTime) text += "，正在等待 Steam 更新游玩时间";
+            return text;
         }
     }
     public bool MissingRoot => session is { Root: null };
@@ -103,11 +120,10 @@ public sealed partial class SteamLibrary : ObservableObject, IDisposable
             Updated?.Invoke();
         }
         synced = false;
-        ApiStatus = null;
         status = "正在读取 Steam 游戏库…";
         OnPropertyChanged(string.Empty);
         var complete = false;
-        var apiStatus = "使用本地数据";
+        var dataSource = DataSource.Local;
         SteamSnapshot? result = null;
         Dictionary<uint, SteamPlaytime> records = [];
         try
@@ -164,7 +180,7 @@ public sealed partial class SteamLibrary : ObservableObject, IDisposable
                     // 读取密钥或请求异常时只使用本地数据，不记录敏感内容。
                     request.Token.ThrowIfCancellationRequested();
                 }
-                apiStatus = web?.LibraryAvailable == true ? "同步成功，使用本地数据" : "同步失败，已回退到本地数据";
+                dataSource = web?.LibraryAvailable == true ? DataSource.ApiEmpty : DataSource.ApiFailed;
             }
             request.Token.ThrowIfCancellationRequested();
             if (web != null)
@@ -190,7 +206,7 @@ public sealed partial class SteamLibrary : ObservableObject, IDisposable
                         records[id] = new(online.Minutes ?? local?.Minutes, online.Fortnight ?? local?.Fortnight,
                             online.LastPlayed ?? local?.LastPlayed);
                     }
-                if (usedApi) apiStatus = "同步成功，使用 Steam API 数据";
+                if (usedApi) dataSource = DataSource.Api;
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException
@@ -223,7 +239,7 @@ public sealed partial class SteamLibrary : ObservableObject, IDisposable
                     PathLabel = DisplayPath(null);
                     status = "Steam 会话已变化";
                 }
-                ApiStatus = result == null ? null : apiStatus;
+                source = dataSource;
                 if (result == null && current.Account != 0)
                 {
                     var seconds = (++failures) switch { 1 => 10, 2 => 30, 3 => 60, _ => 300 };

@@ -21,6 +21,18 @@ internal static class StorageSetup
             if (state.GetValue("StorageInitialized") is not 1)
             {
                 ArchiveLegacy(root);
+                // 仅首次初始化清理可再下载的图片，拒绝通过链接删除目录外的文件。
+                var covers = AppPaths.Covers;
+                if (Directory.Exists(covers))
+                {
+                    AppPaths.CheckDirectory(Path.Combine(root, "Cache"));
+                    AppPaths.CheckDirectory(covers);
+                    try { Directory.Delete(covers, recursive: true); }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                    {
+                        BetaLog.Write("首次初始化未能完全清除图片缓存", error);
+                    }
+                }
                 state.SetValue("StorageInitialized", 1);
             }
             foreach (var name in new[] { "Settings", "Cache", @"Cache\Catalog", @"Cache\Covers" })
@@ -36,7 +48,7 @@ internal static class StorageSetup
     private static void ArchiveLegacy(string root)
     {
         // 保留原文件；旧归档不再嵌套，跳过指向其他目录的链接。
-        var covers = Path.Combine(root, "Cache", "Covers");
+        var covers = AppPaths.Covers;
         var options = new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
         IEnumerable<FileInfo> Enumerate(DirectoryInfo directory)
         {

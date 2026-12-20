@@ -196,7 +196,8 @@
                                 <FontIcon Glyph="&#xE895;" Style="{StaticResource SettingIcon}"/>
                                 <StackPanel Grid.Column="1" Spacing="4">
                                     <TextBlock Text="同步状态"/>
-                                    <TextBlock x:Name="SyncDetails" Style="{StaticResource SettingHint}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="SyncDetails" Style="{StaticResource SettingHint}" TextWrapping="NoWrap"
+                                               TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                 </StackPanel>
                             </Grid>
                         </StackPanel>

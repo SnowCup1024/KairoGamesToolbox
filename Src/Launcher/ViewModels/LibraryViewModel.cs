@@ -63,7 +63,13 @@ public sealed class LibraryViewModel : ObservableObject
     public bool IsFavorite(uint id) => settings.IsFavorite(id);
     public bool ToggleFavorite(uint id) => settings.ToggleFavorite(id);
     public string? CopyName(uint id, string path) => settings.CopyName(id, path);
-    public bool RenameCopy(uint id, string path, string name) => settings.RenameCopy(id, path, name);
+    public event Action? CopyRenamed;
+    public bool RenameCopy(uint id, string path, string name)
+    {
+        if (!settings.RenameCopy(id, path, name)) return false;
+        CopyRenamed?.Invoke();
+        return true;
+    }
     public string? PreferredSource(uint id) => settings.Source(id);
     public bool SelectSource(uint id, string source) => settings.SaveSource(id, source);
 

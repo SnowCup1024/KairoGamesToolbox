@@ -5,8 +5,12 @@ internal sealed class Panel
     public const int Width = 576, Height = 396;
     public enum Part { None, Drag, Close, Aqua, Gold, Iris, Minus, Plus, Opacity, Reset }
     private readonly string title, subtitle;
-    public Panel(string title, string subtitle)
+    public int FunctionKey { get; }
+    public string Shortcut { get; }
+    public Panel(string title, string subtitle, int functionKey)
     {
+        FunctionKey = functionKey;
+        Shortcut = $"Ctrl + 左 Alt + F{functionKey}";
         this.title = title;
         this.subtitle = subtitle;
     }
@@ -78,9 +82,9 @@ internal sealed class Panel
         s.Box(thumb-9, 290, 18, 18, Accent, 9);
         s.Box(thumb-4, 295, 8, 8, Ink, 4);
         s.Text($"{Opacity}%", 489, 287, 16, White, true);
-        s.Box(34, 346, 35, 26, 0xFF294056, 6);
-        s.Text("F6", 43, 349, 13, White, true);
-        s.Text("显示 / 隐藏     ·     拖动顶部移动面板", 79, 349, 13, Muted);
+        s.Box(34, 346, 132, 26, 0xFF294056, 6);
+        s.Text(Shortcut, 43, 349, 13, White, true);
+        s.Text("开关面板    ·    拖动顶部移动", 178, 349, 13, Muted);
         s.Text("恢复默认", 478, 348, 14, Hover == Part.Reset ? White : Accent, true);
         s.Upload();
     }

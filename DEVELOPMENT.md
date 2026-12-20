@@ -64,7 +64,9 @@ Version.props        产品数字版本和发布通道
 
 《海洋盛宴》插件独立于 WinUI 工程，使用 BepInEx 6 IL2CPP x86 #794 自带的 .NET 6 运行时。将官方依赖包解压到 `.Build/Dependencies/BepInEx-794`。编译时使用同一游戏生成的 interop 引用，默认目录为 `.Build/Dependencies/OPGG-interop`，也可用 `-p:InteropDir=绝对路径` 指向测试副本的 `BepInEx/interop`。
 
-运行 `dotnet build Mods/Games/GrandGourmet -c Release`，将 `.Build/Output/GrandGourmet/Release/net6.0/KairoMods.GrandGourmet.dll` 放到已安装对应依赖的测试副本的 `BepInEx/plugins/GrandGourmet`。游戏获得焦点后用 F6 开关面板。依赖、生成引用与游戏文件均只保存在 Git 已忽略的目录。
+运行 `dotnet build Mods/Games/GrandGourmet -c Release`，将 `.Build/Output/GrandGourmet/Release/net6.0/KairoMods.GrandGourmet.dll` 放到已安装对应依赖的测试副本的 `BepInEx/plugins/GrandGourmet`。首次手动部署时在该副本的 BepInEx.cfg 中关闭 Logging 下的 UnityLogListening 和 Logging.Console 下的 Enabled，将 IL2CPP 下的 UnityBaseLibrariesSource 留空。游戏获得焦点后用 Ctrl + 左 Alt + F10 开关面板。插件配置的 Overlay / FunctionKey 可改为 1 至 12。依赖、生成引用与游戏文件均只保存在 Git 已忽略的目录。
+
+模组可以单独发布。使用 `dotnet build Mods/Games/GrandGourmet -c Release -p:ModRevision=1` 编译，然后运行 `pwsh -NoProfile -File Scripts/PackageGrandGourmet.ps1 -Revision 1`。示例中的 1 是当前工具箱轮次内的模组序号，同一轮迭代必须递增。包名与 DLL 产品版本使用 Version.props 的四段版本加序号，BepInEx 加载器使用阶段、轮次和序号。将生成的独立 ZIP 与 latest.json 一起提交到同仓库的 Mods/Packages/3905010，禁止混入第三方依赖和游戏文件。
 
 ## 版本命名
 

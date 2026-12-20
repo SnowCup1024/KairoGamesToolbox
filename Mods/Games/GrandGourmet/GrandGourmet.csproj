@@ -2,13 +2,25 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>KairoMods.GrandGourmet</AssemblyName>
+    <ModRevision Condition="'$(ModRevision)' == ''">1</ModRevision>
+    <InformationalVersion>$(ToolboxVersion).$(ModRevision)</InformationalVersion>
     <Dependencies>$(MSBuildThisFileDirectory)../../../.Build/Dependencies</Dependencies>
     <CoreDir>$(Dependencies)/BepInEx-794/BepInEx/core</CoreDir>
     <InteropDir Condition="'$(InteropDir)' == ''">$(Dependencies)/OPGG-interop</InteropDir>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Shared/*.cs" />
-    <Reference Include="$(CoreDir)/BepInEx.Core.dll;$(CoreDir)/BepInEx.Unity.IL2CPP.dll;$(CoreDir)/Il2CppInterop.Runtime.dll" Private="false" />
-    <Reference Include="$(InteropDir)/UnityEngine.CoreModule.dll;$(InteropDir)/UnityEngine.IMGUIModule.dll;$(InteropDir)/UnityEngine.InputLegacyModule.dll;$(InteropDir)/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(CoreDir)/0Harmony.dll;$(CoreDir)/BepInEx.Core.dll;$(CoreDir)/BepInEx.Unity.IL2CPP.dll;$(CoreDir)/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(InteropDir)/KairoLibrary.dll;$(InteropDir)/UnityEngine.CoreModule.dll;$(InteropDir)/UnityEngine.IMGUIModule.dll;$(InteropDir)/UnityEngine.InputLegacyModule.dll;$(InteropDir)/Il2Cppmscorlib.dll" Private="false" />
   </ItemGroup>
+  <Target Name="WritePluginVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <PluginVersion>$([System.Version]::Parse('$(ToolboxVersion)').Build).$([System.Version]::Parse('$(ToolboxVersion)').Revision).$(ModRevision)</PluginVersion>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)PluginVersion.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace KairoMods { internal static class PluginVersion { internal const string Loader = &quot;$(PluginVersion)&quot;%3B internal const string Package = &quot;$(InformationalVersion)&quot;%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)PluginVersion.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

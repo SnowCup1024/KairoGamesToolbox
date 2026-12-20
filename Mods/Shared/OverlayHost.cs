@@ -1,20 +1,17 @@
-using UnityEngine;
-
 namespace KairoMods;
 
-public sealed class OverlayHost : MonoBehaviour
+internal static class OverlayHost
 {
     internal static Overlay? Active;
     internal static Action<Exception>? Report;
-    public OverlayHost(IntPtr pointer) : base(pointer) { }
 
-    public void Update()
+    public static void Update()
     {
         try { Active?.Tick(); }
         catch (Exception ex) { Disable(ex); }
     }
 
-    public void OnGUI()
+    public static void OnGUI()
     {
         try { Active?.Draw(); }
         catch (Exception ex) { Disable(ex); }

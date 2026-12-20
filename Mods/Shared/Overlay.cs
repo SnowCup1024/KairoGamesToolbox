@@ -28,7 +28,8 @@ internal sealed class Overlay : IDisposable
             Release();
             return;
         }
-        if (Input.GetKeyDown(KeyCode.F6)) Toggle();
+        if (Input.GetKeyDown(KeyCode.F1 + (panel.FunctionKey - 1)) && Input.GetKey(KeyCode.LeftAlt) &&
+            (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))) Toggle();
     }
 
     private void Toggle()

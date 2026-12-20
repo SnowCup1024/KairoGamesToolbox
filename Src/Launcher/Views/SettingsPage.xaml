@@ -204,6 +204,19 @@
                     </Grid>
                 </views:SettingsSection.Body>
             </views:SettingsSection>
+            <views:SettingsSection x:Name="ModSection">
+                <views:SettingsSection.Body>
+                    <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14" Padding="0,14">
+                        <FontIcon Glyph="&#xE896;" Style="{StaticResource SettingIcon}"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Text="共用依赖"/>
+                            <TextBlock x:Name="DependencyStatus" Text="正在检查…" Style="{StaticResource SettingHint}"/>
+                        </StackPanel>
+                        <Button x:Name="DependencyButton" Grid.Column="2" Content="下载" IsEnabled="False"
+                                Style="{StaticResource SettingButton}" Click="ChangeDependency"/>
+                    </Grid>
+                </views:SettingsSection.Body>
+            </views:SettingsSection>
             <views:SettingsSection x:Name="DiagnosticsSection">
                 <views:SettingsSection.Body>
                     <StackPanel>

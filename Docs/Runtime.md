@@ -80,6 +80,10 @@
 - 关于页从程序内嵌的[更新记录](../DEVELOPMENT.md#更新记录)读取各轮说明，离线也能阅读。点击短提交号可在浏览器中查看对应的 GitHub 提交。
 - 临时反馈通过 `ShellViewModel.Notify` 发送到窗口底部，按信息、成功、警告、错误区分。最多同时显示三条，各自显示六秒，超出的排队等待。持续异常保留在对应页面。
 
+## 模组管理
+
+设置页的共用依赖从 BepInEx 官方构建站下载 Unity IL2CPP Windows x86 开发构建 #794。下载后通过 SHA-256 校验再保存到应用数据目录的 Dependencies 文件夹。卸载仅移除这份压缩包，不修改游戏目录。
+
 ## 本机数据
 
 应用数据目录为 `%LocalAppData%\KairoGamesToolbox`。缺少首次初始化标记时，将已有文件归档到本目录下的 `legacy-yyyyMMddHHmmss.zip`，跳过整个 `Cache\Covers` 图片缓存目录，保留其他原文件，不跟随链接或重复打包已有归档。归档后清除并重建图片缓存目录，常规启动不清除。成功时写入 `HKCU\Software\KairoGamesToolbox` 的 `StorageInitialized`。该标记跨版本保留，禁止在日常升版、偏好重置时删除。

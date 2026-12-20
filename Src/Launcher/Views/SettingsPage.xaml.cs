@@ -63,6 +63,9 @@ public sealed partial class SettingsPage : UserControl
         ArrangePreview(MaterialRow, Materials);
         AppearanceSection.Configure("外观", "\uE790", false);
         WindowSection.Configure("窗口与托盘", "\uE7F4", false);
+        ModSection.Configure("模组管理", "\uE74C", false);
+        Motion.Feedback(DependencyButton);
+        _ = RefreshDependencyAsync();
         DiagnosticsSection.Configure("日志与诊断", "\uE9D9", false);
         MaintenanceSection.Configure("应用维护", "\uE90F", false);
         SteamSection.Configure("Steam", null, false);
@@ -90,6 +93,46 @@ public sealed partial class SettingsPage : UserControl
         ConfigurePending(Updates, "更新", "\uE895", "启动时检查更新", "更新渠道", "手动检查更新");
         foreach (var section in new[] { AppearanceSection, WindowSection, SteamSection })
             section.ExpandInitially();
+    }
+
+    private bool? dependencyReady;
+
+    private async Task RefreshDependencyAsync()
+    {
+        try
+        {
+            dependencyReady = await ModDependency.AvailableAsync();
+            DependencyStatus.Text = ModDependency.Label + (dependencyReady == true ? " · 已下载" : " · 35.8 MiB");
+            DependencyButton.Content = dependencyReady == true ? "卸载" : "下载";
+            DependencyButton.IsEnabled = true;
+        }
+        catch (Exception error)
+        {
+            dependencyReady = null;
+            BetaLog.Write("检查模组依赖失败", error);
+            DependencyStatus.Text = "无法读取共用依赖，请检查目录权限。";
+            DependencyButton.Content = "重试";
+            DependencyButton.IsEnabled = true;
+        }
+    }
+
+    private async void ChangeDependency(object sender, RoutedEventArgs e)
+    {
+        DependencyButton.IsEnabled = false;
+        try
+        {
+            if (dependencyReady == null) return;
+            DependencyButton.Content = dependencyReady == true ? "卸载中…" : "下载中…";
+            if (dependencyReady == true) ModDependency.Remove();
+            else await ModDependency.DownloadAsync();
+        }
+        catch (Exception error)
+        {
+            BetaLog.Write("管理模组依赖失败", error);
+            Model.Notify(error is InvalidDataException ? "共用依赖校验失败，请重新下载。" :
+                dependencyReady == true ? "卸载失败，请检查文件占用和权限。" : "下载失败，请检查网络和目录权限。", InfoBarSeverity.Error);
+        }
+        finally { await RefreshDependencyAsync(); }
     }
 
     private async void ChooseSteamRoot(object sender, RoutedEventArgs e)

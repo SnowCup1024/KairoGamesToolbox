@@ -4,10 +4,10 @@ namespace KairoMods;
 
 internal sealed class Panel
 {
-    public const int Width = 344, Height = 594;
+    public const int Width = 344, Height = 710;
     private const int Edge = 7, Radius = 19;
     private const uint White = 0xFFF6F6F6, Muted = 0xFFBDBDBD, Dark = 0xFF171717;
-    public enum Part { None, Body, Drag, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Clear, Back,
+    public enum Part { None, Body, Drag, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Clear, Back, Cheats, Steam, Confirm,
         Group = 20, Row = 30, Less = 40, More = 50, Digit = 60, Preset = 70 }
     public ModShortcut Binding { get; set; }
     public string Shortcut => Binding.ToString();
@@ -20,7 +20,10 @@ internal sealed class Panel
     private Option? edit;
     private string input = "", message = "";
     private long expires, nextRefresh;
-    private bool replace;
+    private bool replace, confirming;
+    private bool Warning => controls.Cheats && controls.GuardFailed && !controls.AllowSteam;
+    private int Top => Warning ? 126 : 94;
+    private Group Section => controls.Cheats ? controls.Groups[group] : controls.Normal;
     private readonly Action<string> log;
 
     public Panel(ModShortcut binding, Controls controls, Action<string> log)
@@ -30,10 +33,11 @@ internal sealed class Panel
     {
         get
         {
-            if (edit != null) return 544;
-            if (group < 0) return Height;
-            var section = controls.Groups[group];
-            return 94 + controls.Groups.Length * 42 + (section.Items.Length + (section.ShowZoom ? 1 : 0)) * 38
+            if (confirming) return Top + 258;
+            if (edit != null) return Top + 450;
+            if (controls.Cheats && group < 0) return Top + 576;
+            var section = Section;
+            return Top + (controls.Cheats ? 76 + controls.Groups.Length * 42 : 38) + (section.Items.Length + (section.ShowZoom ? 1 : 0)) * 38
                 + (section.DividerBefore == null ? 0 : 8) + 96;
         }
     }
@@ -52,6 +56,7 @@ internal sealed class Panel
 
     public void Cancel()
     {
+        confirming = false;
         edit = null;
         message = "";
         Hover = Part.None;
@@ -66,10 +71,10 @@ internal sealed class Panel
         if (now < nextRefresh) return redraw;
         nextRefresh = now + 350;
         controls.Prepare();
-        if (!open && !controls.Items.Any(i => i.Enabled)) return redraw;
+        if (!open && !controls.Cheats && !controls.Items.Any(i => i.Enabled)) return redraw;
         var previous = controls.Status;
         controls.Refresh();
-        if (session != controls.Session || (!controls.Ready && edit != null))
+        if (session != controls.Session || (!controls.Ready && (edit != null || confirming)))
         {
             session = controls.Session;
             Cancel();
@@ -89,8 +94,26 @@ internal sealed class Panel
     public void Activate(Part part)
     {
         if (part is Part.Body or Part.None or Part.Drag) return;
-        if (part == Part.Stop) { controls.Reset(); Notice("已关闭所有持续效果"); return; }
         if (part == Part.Cancel) { Cancel(); return; }
+        if (confirming)
+        {
+            if (part == Part.Confirm)
+            {
+                controls.Refresh();
+                if (controls.Ready && session == controls.Session) controls.SetSteam(true);
+                Cancel();
+            }
+            return;
+        }
+        if (part == Part.Stop) { controls.Reset(); Notice("已关闭所有持续效果"); return; }
+        if (part == Part.Cheats && controls.Cheats)
+        {
+            controls.SetCheats(false);
+            group = 0;
+            Cancel();
+            return;
+        }
+        if (part == Part.Steam && controls.AllowSteam) { controls.SetSteam(false); return; }
         if (part >= Part.Group && part < Part.Row)
         {
             group = group == part-Part.Group ? -1 : part-Part.Group;
@@ -104,6 +127,8 @@ internal sealed class Panel
             Notice("请在当前经营画面重新选择");
             return;
         }
+        if (part == Part.Cheats) { controls.SetCheats(true); Cancel(); return; }
+        if (part == Part.Steam) { confirming = true; return; }
         if (edit != null)
         {
             if (part == Part.Apply)
@@ -152,7 +177,9 @@ internal sealed class Panel
             return;
         }
         if (group < 0 || part < Part.Row || part >= Part.Digit) return;
-        var item = controls.Groups[group].Items[(part-Part.Row)%10];
+        int row = (part-Part.Row)%10;
+        if (row >= Section.Items.Length) return;
+        var item = Section.Items[row];
         if (!item.Available) { Notice("该功能在当前游戏中不可用"); return; }
         message = "";
         if (item.Kind == ControlKind.Switch) { item.Value = item.Enabled ? 1 : 2; return; }
@@ -204,12 +231,26 @@ internal sealed class Panel
         s.Box(294,16,29,29,Hover == Part.Close ? 0xFF585858 : 0xFF383838,14.5f);
         s.Text("×",301,15,20,White);
         s.Text(controls.Status,25,64,13,White,true);
-        if (edit == null)
+        if (Warning)
+        {
+            s.Box(20,92,304,29,0xFF982D32,8);
+            s.Text("拦截失败，Steam 成就仍可能解锁",31,96,14,0xFFFFFFFF,true);
+        }
+        if (confirming)
+        {
+            s.Text("允许解锁 Steam 成就？",26,Top+4,18,White,true);
+            s.Box(22,Top+44,300,82,0xFF303030,12);
+            s.Text("作弊模式下的进度可能解锁成就。",34,Top+58,14,White);
+            s.Text("关闭开关不会撤销已解锁的成就。",34,Top+88,14,Muted);
+            Button(s,Part.Cancel,22,Top+146,144,38,"取消");
+            Button(s,Part.Confirm,174,Top+146,148,38,"确认开启",true);
+        }
+        else if (edit == null)
         {
             Button(s,Part.Stop,238,58,84,30,"全部关闭",false,count > 0);
             ListGroups(s);
         }
-        else Editor(s,edit);
+        else Editor(s,edit,Top-94);
 
         int footer = height - 56;
         s.Box(25,footer,294,1,0xFF333333);
@@ -227,25 +268,47 @@ internal sealed class Panel
         s.Upload();
     }
 
+    private void Toggle(Surface s, Part id, int y, string label, bool on)
+    {
+        targets.Add((20,y,304,35,id));
+        s.Box(20,y,304,35,Hover == id ? 0xFF414141 : 0xFF2C2C2C,9);
+        s.Text(label,35,y+7,14,White,true);
+        s.Box(268,y+6,45,23,on ? White : 0xFF535353,12);
+        s.Box(on ? 293 : 271,y+9,17,17,on ? Dark : White,9);
+    }
+
     private void ListGroups(Surface s)
     {
-        int y = 94;
-        string hint = "点击倍率可输入数值，1 倍即关闭";
-        for (int n = 0; n < controls.Groups.Length; n++)
+        int y = Top;
+        Toggle(s,Part.Cheats,y,"作弊模式",controls.Cheats);
+        y += 38;
+        if (controls.Cheats)
         {
-            var section = controls.Groups[n];
-            int total = section.Items.Count(i => i.Enabled);
-            bool expanded = n == group;
-            targets.Add((20,y,304,34,Part.Group+n));
-            s.Box(20,y,304,34,expanded ? 0xFFDFDFDF : Hover == Part.Group+n ? 0xFF464646 : 0xFF303030,10);
-            uint ink = expanded ? Dark : White;
-            s.Text(expanded ? "−" : "+",32,y+5,16,ink,true);
-            s.Text(section.Title,58,y+6,14,ink,true);
-            if (section.ShowZoom)
-                s.Text($"{section.Items[0].Value}×  ·  {Zoom}%",226,y+7,13,ink,true);
-            else s.Text($"{total} / {section.Items.Length}",273,y+7,13,ink,true);
-            y += 42;
-            if (!expanded) continue;
+            Toggle(s,Part.Steam,y,"Steam 成就",controls.AllowSteam);
+            y += 38;
+        }
+        string hint = "点击倍率可输入数值，1 倍即关闭";
+        if (Hover == Part.Cheats) hint = "关闭后恢复普通上限，已产生的变化保留";
+        if (Hover == Part.Steam) hint = controls.AllowSteam ? "允许解锁 Steam 成就" :
+            Warning ? "拦截未完全生效，重新开启作弊模式可重试" : "已屏蔽 Steam 成就提交";
+        for (int n = 0; n < (controls.Cheats ? controls.Groups.Length : 1); n++)
+        {
+            var section = controls.Cheats ? controls.Groups[n] : controls.Normal;
+            if (controls.Cheats)
+            {
+                int total = section.Items.Count(i => i.Enabled);
+                bool expanded = n == group;
+                targets.Add((20,y,304,34,Part.Group+n));
+                s.Box(20,y,304,34,expanded ? 0xFFDFDFDF : Hover == Part.Group+n ? 0xFF464646 : 0xFF303030,10);
+                uint ink = expanded ? Dark : White;
+                s.Text(expanded ? "−" : "+",32,y+5,16,ink,true);
+                s.Text(section.Title,58,y+6,14,ink,true);
+                if (section.ShowZoom)
+                    s.Text($"{section.Items[0].Value}×  ·  {Zoom}%",226,y+7,13,ink,true);
+                else s.Text($"{total} / {section.Items.Length}",273,y+7,13,ink,true);
+                y += 42;
+                if (!expanded) continue;
+            }
             for (int i = 0; i < section.Items.Length; i++, y += 38)
             {
                 var item = section.Items[i];
@@ -256,7 +319,7 @@ internal sealed class Panel
                 }
                 bool hot = Hover == Part.Row+i || Hover == Part.Less+i || Hover == Part.More+i;
                 bool ready = item.Available && controls.Ready;
-                if (hot) hint = item.Hint;
+                if (hot) hint = controls.Cheats ? item.Hint : $"普通模式最高 {item.Max} 倍";
                 if (hot || item.Enabled) s.Box(20,y,304,35,hot ? 0xFF343434 : 0xFF252525,9);
                 if (item.Enabled) s.Box(24,y+10,3,15,White,1.5f);
                 s.Text(item.Label,35,y+7,14,ready ? White : Muted,item.Enabled);
@@ -298,47 +361,47 @@ internal sealed class Panel
                 index++;
             }
             if (index == 0) s.Text("暂未启用，展开上方分组可调整",26,y+50,13,Muted);
-            hint = "读档或新开游戏时自动关闭持续效果";
+            if (Hover is not (Part.Cheats or Part.Steam)) hint = "读档或新开游戏时自动关闭持续效果";
         }
         s.Text(message.Length > 0 ? message : hint,26,VisibleHeight-88,13,Muted);
     }
 
-    private void Editor(Surface s, Option item)
+    private void Editor(Surface s, Option item, int offset)
     {
-        s.Text(item.Label,26,98,18,White,true);
-        s.Text(item.Hint,26,129,13,Muted);
+        s.Text(item.Label,26,offset+98,18,White,true);
+        s.Text(controls.Cheats ? item.Hint : $"普通模式最高 {item.Max} 倍",26,offset+129,13,Muted);
         bool factor = item.Kind == ControlKind.Factor;
         if (item.Kind == ControlKind.Action)
         {
-            s.Box(22,167,300,126,0xFF292929,14);
-            s.Text("确认补充",38,185,14,Muted);
-            s.Text(controls.Preview(item),38,216,19,White,true);
-            s.Text("操作结果会随游戏存档保留",26,322,14,White);
-            s.Text("关闭持续效果不会撤回本次修改",26,349,13,Muted);
+            s.Box(22,offset+167,300,126,0xFF292929,14);
+            s.Text("确认补充",38,offset+185,14,Muted);
+            s.Text(controls.Preview(item),38,offset+216,19,White,true);
+            s.Text("操作结果会随游戏存档保留",26,offset+322,14,White);
+            s.Text("关闭持续效果不会撤回本次修改",26,offset+349,13,Muted);
         }
         else
         {
-            s.Box(22,157,300,48,0xFF333333,10);
+            s.Box(22,offset+157,300,48,0xFF333333,10);
             string shown = long.TryParse(input,out long number) ? $"{number:N0}" : "—";
-            s.Text(shown+(factor ? " ×" : ""),35,166,19,White,true);
+            s.Text(shown+(factor ? " ×" : ""),35,offset+166,19,White,true);
             if (factor)
             {
                 int j = 0;
                 foreach (int value in Steps.Where(v => v <= item.Max))
                 {
-                    Button(s,Part.Preset+j,22+j*38,213,34,28,value.ToString(),value == number);
+                    Button(s,Part.Preset+j,22+j*38,offset+213,34,28,value.ToString(),value == number);
                     j++;
                 }
             }
-            else s.Text($"上限   {Max:N0}",26,215,13,Muted);
+            else s.Text($"上限   {Max:N0}",26,offset+215,13,Muted);
             for (int i = 0; i < 9; i++)
-                Button(s,Part.Digit+i+1,22+(i%3)*102,248+(i/3)*39,96,34,(i+1).ToString());
-            Button(s,Part.Clear,22,365,96,34,"清空");
-            Button(s,Part.Digit,124,365,96,34,"0");
-            Button(s,Part.Back,226,365,96,34,"退格");
-            s.Text(message.Length > 0 ? message : factor ? "设为 1 可关闭此项" : "确认后将覆盖余额，随游戏存档保留",26,405,12,Muted);
+                Button(s,Part.Digit+i+1,22+(i%3)*102,offset+248+(i/3)*39,96,34,(i+1).ToString());
+            Button(s,Part.Clear,22,offset+365,96,34,"清空");
+            Button(s,Part.Digit,124,offset+365,96,34,"0");
+            Button(s,Part.Back,226,offset+365,96,34,"退格");
+            s.Text(message.Length > 0 ? message : factor ? "设为 1 可关闭此项" : "确认后将覆盖余额，随游戏存档保留",26,offset+405,12,Muted);
         }
-        Button(s,Part.Cancel,22,435,144,38,"取消");
-        Button(s,Part.Apply,174,435,148,38,factor ? "应用倍率" : "确认修改",true);
+        Button(s,Part.Cancel,22,offset+435,144,38,"取消");
+        Button(s,Part.Apply,174,offset+435,148,38,factor ? "应用倍率" : "确认修改",true);
     }
 }

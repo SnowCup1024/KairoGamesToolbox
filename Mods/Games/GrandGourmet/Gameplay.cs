@@ -3,6 +3,8 @@ using HarmonyLib;
 using Il2CppInterop.Runtime;
 using kairo.unity.ui;
 using main;
+using Steamworks;
+using Trophy = kairo.unity.util.Trophy;
 using GameForm = form.GameForm;
 using SettingSub = form.SettingSub;
 using ItemId = MyFormEditor.SettingEx.ITEM_ID;
@@ -15,22 +17,23 @@ namespace KairoMods;
 internal sealed class Gameplay : Controls
 {
     private readonly Option keepCash = new("金钱不减", "支付时保留余额，仍需满足购买条件", Switch);
-    private readonly Option income = new("金钱收入", "只放大正向收入，不影响手动设置", Factor);
+    private readonly Option income = new("金钱收入", "只放大正向收入，不影响手动设置", Factor) { NormalMax = 2 };
     private readonly Option set = new("设置金钱", "输入新的余额，可低于当前余额", Amount);
     private readonly Option keepPoints = new("点数不减", "同时保留两种点数，不含金钱", Switch);
-    private readonly Option points = new("点数获得", "两种点数均生效，遵循各自上限", Factor);
+    private readonly Option points = new("点数获得", "两种点数均生效，遵循各自上限", Factor) { NormalMax = 2 };
     private readonly Option keepFood = new("食材不减", "消耗食材时保留库存", Switch);
-    private readonly Option food = new("食材获得", "只放大新增的食材数量", Factor);
+    private readonly Option food = new("食材获得", "只放大新增的食材数量", Factor) { NormalMax = 2 };
     private readonly Option fill = new("补满已有食材", "仅补充已发现且有库存的食材", ControlKind.Action);
     private readonly Option keepGifts = new("礼物不减", "送出礼物时保留库存", Switch);
     private readonly Option gifts = new("礼物获得", "遵循每种礼物各自的持有上限", Factor);
-    private readonly Option experience = new("角色经验", "仅放大获得的角色经验", Factor);
-    private readonly Option staff = new("员工经验", "仅放大获得的员工经验", Factor);
-    private readonly Option speed = new("员工移速", "仅调整店员移动，最高 5 倍", Factor, 5);
+    private readonly Option experience = new("角色经验", "仅放大获得的角色经验", Factor) { NormalMax = 2 };
+    private readonly Option staff = new("员工经验", "仅放大获得的员工经验", Factor) { NormalMax = 2 };
+    private readonly Option speed = new("员工移速", "仅调整店员移动", Factor, 5) { NormalMax = 3 };
     private readonly Option free = new("免费建造", "建筑费用归零，保留解锁条件", Switch);
-    private readonly Option gear = new("游戏速率", "加快游戏和界面，实际速率受性能影响", Factor, 5);
-    private readonly Option fever = new("狂热积累", "提高 FEVER 增量，保留触发条件", Factor);
+    private readonly Option gear = new("游戏速率", "加快游戏和界面，实际速率受性能影响", Factor, 5) { NormalMax = 5 };
+    private readonly Option fever = new("狂热积累", "提高 FEVER 增量，保留触发条件", Factor) { NormalMax = 2 };
 
+    public override Group Normal { get; }
     public override Group[] Groups { get; }
     private static Gameplay? active;
     private readonly Action<string> warn;
@@ -46,6 +49,8 @@ internal sealed class Gameplay : Controls
     {
         this.hooks = hooks;
         this.warn = warn;
+        Normal = new Group("", income, points, food, fever, experience, staff, speed, gear)
+            { DividerBefore = gear, ShowZoom = true };
         Groups = new[]
         {
             new Group("资金与点数", keepCash, income, set, free, keepPoints, points) { DividerBefore = keepPoints },
@@ -53,7 +58,52 @@ internal sealed class Gameplay : Controls
             new Group("成长与经营", experience, staff, speed, fever),
             new Group("速率与缩放", gear) { ShowZoom = true }
         };
+        SetCheats(false);
     }
+
+    // Keep the guard independent of the overlay lifetime, including rendering errors.
+    private static Gameplay? guarded;
+    private readonly HashSet<string> installedGuards = new();
+
+    protected override bool EnsureSteamGuard()
+    {
+        guarded = this;
+        try { return InstallSteamGuard(); }
+        catch (Exception ex)
+        {
+            warn($"Steam 成就接口不可用：{ex}");
+            return false;
+        }
+    }
+
+    private bool InstallSteamGuard()
+    {
+        bool complete = true;
+        Protect(typeof(Trophy), nameof(Trophy.Unlock));
+        Protect(typeof(SteamUserStats), nameof(SteamUserStats.SetAchievement));
+        Protect(typeof(SteamUserStats), nameof(SteamUserStats.IndicateAchievementProgress));
+        Protect(typeof(SteamUserStats), nameof(SteamUserStats.StoreStats));
+        return complete;
+
+        void Protect(Type type, string name)
+        {
+            if (installedGuards.Contains(name)) return;
+            try
+            {
+                hooks.Patch(AccessTools.Method(type, name),
+                    prefix: new HarmonyMethod(typeof(Gameplay), nameof(CanSend)));
+                installedGuards.Add(name);
+            }
+            catch (Exception ex)
+            {
+                complete = false;
+                warn($"Steam 成就拦截失败 {type.Name}.{name}：{ex}");
+            }
+        }
+    }
+
+    // Skipping the original returns false for Steam's boolean APIs.
+    private static bool CanSend() => guarded?.BlockSteam != true;
 
     // Resolving AppData through Harmony triggers its native class initializer.
     // Check an already running form through KairoLibrary before touching game types.
@@ -96,11 +146,12 @@ internal sealed class Gameplay : Controls
 
     private static void UnlockSpeed(ItemId __0, ref bool __1)
     {
-        if (__0 == ItemId.SPEED) __1 = false;
+        if (active?.Cheats == true && __0 == ItemId.SPEED) __1 = false;
     }
 
     private static void ApplySpeed(int __0)
     {
+        if (active?.Cheats != true) return;
         // SwitchSpeed ignores the user's selection before day 51. Apply only
         // that preference, leaving the actual day and unlock flag untouched.
         var values = AppData.GetInstance()?.sysSave_?.ints;
@@ -153,6 +204,7 @@ internal sealed class Gameplay : Controls
     private static void LeaveSession()
     {
         if (active == null) return;
+        active.SetSteam(false);
         active.Ready = false;
         active.Session++;
         active.Reset();
@@ -188,6 +240,7 @@ internal sealed class Gameplay : Controls
             int current = app == null ? -1 : AppData.currentSaveSlot_;
             if (form != next || slot != current || inventory != data)
             {
+                SetSteam(false);
                 Reset();
                 Session++;
                 (form, slot, inventory) = (next, current, data);
@@ -207,6 +260,7 @@ internal sealed class Gameplay : Controls
             Status = "无法读取当前经营状态";
             if (!failedRead) warn(ex.ToString());
             failedRead = true;
+            SetSteam(false);
             Reset();
         }
     }
@@ -216,7 +270,7 @@ internal sealed class Gameplay : Controls
     public override string Execute(Option action, long? amount)
     {
         var app = Playing();
-        if (!Ready || app == null || !action.Available || app.frmGame_.Pointer != form ||
+        if (!Cheats || !Ready || app == null || !action.Available || app.frmGame_.Pointer != form ||
             AppData.currentSaveSlot_ != slot || BaseScreen() != nameof(GameForm))
             return "当前经营会话不可用";
         if (action == set)

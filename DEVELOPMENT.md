@@ -37,6 +37,8 @@ Src/
     Services/        Steam 客户端与 Web API、存储初始化、缓存和封面
     Resources/       应用图片资源
 Catalog/             Steam 目录采集、人工修正与在线数据
+Mods/Shared/         游戏内面板、绘制和输入
+Mods/Games/          各游戏独立的 BepInEx 插件工程
 Scripts/             构建和打包工具
 Docs/                需要独立维护的专题资料
 global.json          SDK 选择
@@ -57,6 +59,12 @@ Version.props        产品数字版本和发布通道
 - **App** 集中注册依赖，设置、目录和封面缓存等共享服务按应用复用。接口按实际替换需求引入。
 
 维护文档使用中文。注释说明设计原因和边界条件，避免逐行复述代码。只使用当前数据格式，不引入旧版路径探测、字段别名、迁移或兼容分支。
+
+## 游戏内面板
+
+《海洋盛宴》插件独立于 WinUI 工程，使用 BepInEx 6 IL2CPP x86 #794 自带的 .NET 6 运行时。将官方依赖包解压到 `.Build/Dependencies/BepInEx-794`。编译时使用同一游戏生成的 interop 引用，默认目录为 `.Build/Dependencies/OPGG-interop`，也可用 `-p:InteropDir=绝对路径` 指向测试副本的 `BepInEx/interop`。
+
+运行 `dotnet build Mods/Games/GrandGourmet -c Release`，将 `.Build/Output/GrandGourmet/Release/net6.0/KairoMods.GrandGourmet.dll` 放到已安装对应依赖的测试副本的 `BepInEx/plugins/GrandGourmet`。游戏获得焦点后用 F6 开关面板。依赖、生成引用与游戏文件均只保存在 Git 已忽略的目录。
 
 ## 版本命名
 

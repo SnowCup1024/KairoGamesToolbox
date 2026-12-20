@@ -53,6 +53,7 @@ internal sealed class Panel
         if (message.Length != 0 && now >= expires) { message = ""; redraw = true; }
         if (now < nextRefresh) return redraw;
         nextRefresh = now + 350;
+        controls.Prepare();
         if (!open && !controls.Items.Any(i => i.Enabled)) return redraw;
         var previous = controls.Status;
         controls.Refresh();
@@ -104,9 +105,13 @@ internal sealed class Panel
                     Cancel();
                     return;
                 }
-                long amount = 0;
-                if (edit.Kind == ControlKind.Amount && (!long.TryParse(input, out amount) || amount > Max))
-                { Notice("请输入有效金额"); return; }
+                long? amount = null;
+                if (edit.Kind == ControlKind.Amount)
+                {
+                    if (!long.TryParse(input, out long number) || number < 0 || number > Max)
+                    { Notice("请输入有效金额"); return; }
+                    amount = number;
+                }
                 var action = edit;
                 Cancel();
                 try { Notice(controls.Execute(action, amount)); }
@@ -281,7 +286,7 @@ internal sealed class Panel
         if (item.Kind == ControlKind.Action)
         {
             s.Box(22,167,300,126,0xFF292929,14);
-            s.Text(item.Label,38,185,14,Muted);
+            s.Text("确认补充",38,185,14,Muted);
             s.Text(controls.Preview(item),38,216,19,White,true);
             s.Text("操作结果会随游戏存档保留",26,322,14,White);
             s.Text("关闭持续效果不会撤回本次修改",26,349,13,Muted);

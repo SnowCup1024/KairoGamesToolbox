@@ -4,7 +4,8 @@ internal enum ControlKind { Switch, Factor, Amount, Action }
 
 internal sealed class Option
 {
-    public readonly string Label, Hint;
+    public readonly string Label;
+    public string Hint { get; set; }
     public readonly ControlKind Kind;
     public readonly int Max;
     public int Value = 1;
@@ -26,9 +27,10 @@ internal abstract class Controls
     public long Balance { get; protected set; }
     public long Limit { get; protected set; }
     public int Session { get; protected set; }
+    public virtual void Prepare() { }
     public abstract void Refresh();
     public abstract string Preview(Option action);
-    public abstract string Execute(Option action, long amount);
+    public abstract string Execute(Option action, long? amount);
 
     public void Reset()
     {

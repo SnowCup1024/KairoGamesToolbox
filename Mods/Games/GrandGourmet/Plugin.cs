@@ -26,7 +26,7 @@ public sealed class Plugin : BasePlugin
             Opacity = Math.Clamp(opacity.Value, 60, 100),
             Zoom = Math.Clamp(zoom.Value, 70, 150)
         };
-        overlay = new Overlay(panel, () =>
+        overlay = new Overlay(panel, message => Log.LogInfo(message), () =>
         {
             theme.Value = panel.Theme;
             opacity.Value = panel.Opacity;

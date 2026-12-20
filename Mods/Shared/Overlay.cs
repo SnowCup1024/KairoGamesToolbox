@@ -8,6 +8,9 @@ internal sealed class Overlay : IDisposable
 {
     private readonly Panel panel;
     private readonly Action save;
+    private readonly Action<string> log;
+    private readonly MenuShortcut shortcut;
+    private bool ticked, awaitingPaint;
     private Surface? surface;
     private bool open, dirty = true;
     private Part held;
@@ -17,10 +20,12 @@ internal sealed class Overlay : IDisposable
     private readonly Stopwatch animation = new();
     private float from, progress;
 
-    public Overlay(Panel panel, Action save)
+    public Overlay(Panel panel, Action<string> log, Action save)
     {
         this.panel = panel;
         this.save = save;
+        this.log = log;
+        shortcut = new MenuShortcut(panel.FunctionKey, log);
     }
 
     public void Tick()
@@ -30,14 +35,18 @@ internal sealed class Overlay : IDisposable
             Release();
             return;
         }
+        if (!ticked)
+        {
+            ticked = true;
+            log("菜单快捷键监听已就绪");
+        }
         // Keep the closing click and key-up out of the game's next input sample.
         if (!open && releaseFrames > 0)
         {
             if (Input.anyKey || Input.touchCount > 0) releaseFrames = 2;
             else releaseFrames--;
         }
-        if (Input.GetKeyDown(KeyCode.F1 + (panel.FunctionKey - 1)) && Input.GetKey(KeyCode.LeftAlt) &&
-            (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))) Toggle();
+        if (shortcut.Pressed()) Toggle();
     }
 
     private void Toggle()
@@ -46,14 +55,21 @@ internal sealed class Overlay : IDisposable
         from = progress;
         open = !open;
         releaseFrames = open ? 0 : 2;
+        awaitingPaint = open;
+        log(open ? "菜单打开请求" : "菜单已关闭");
         animation.Restart();
     }
 
     public void Draw()
     {
-        if (!open && progress <= 0) return;
         var e = Event.current;
-        if (e == null || Screen.width <= 0 || Screen.height <= 0) return;
+        if (e == null) return;
+        if ((e.type == EventType.KeyDown || e.type == EventType.Repaint) && shortcut.Pressed(e))
+        {
+            Toggle();
+            if (e.type == EventType.KeyDown) { e.Use(); return; }
+        }
+        if ((!open && progress <= 0) || Screen.width <= 0 || Screen.height <= 0) return;
         float t = Math.Min(1, (float)animation.Elapsed.TotalMilliseconds / (open ? 215 : 145));
         progress = from + ((open ? 1 : 0) - from) * (1 - (1-t)*(1-t)*(1-t));
         if (progress <= 0) return;
@@ -76,6 +92,11 @@ internal sealed class Overlay : IDisposable
             GUI.DrawTexture(new Rect(left, top, Panel.Width*scale, Panel.Height*scale),
                 surface.Texture, ScaleMode.StretchToFill, true, 0,
                 new Color(1,1,1,progress*panel.Opacity/100f), 0, 0);
+            if (awaitingPaint)
+            {
+                awaitingPaint = false;
+                log("菜单首帧已提交绘制");
+            }
             return;
         }
 

@@ -17,8 +17,21 @@ internal sealed class MenuShortcut
     private const int Control = 0x11, Alt = 0x12, Shift = 0x10;
     private readonly ModShortcut binding;
 
-    internal static ModShortcut Read() => ModShortcut.Parse(
-        File.ReadAllText(Path.Combine(Paths.ConfigPath, ModShortcut.FileName)));
+    internal static ModShortcut Read(Action<string> log)
+    {
+        try
+        {
+            var path = Path.Combine(Paths.ConfigPath, ModShortcut.FileName);
+            return ModShortcut.Parse(File.ReadAllText(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
+                                   or ArgumentException or System.Security.SecurityException or NotSupportedException)
+        {
+            var fallback = new ModShortcut(true, true, false, 10);
+            log($"读取模组快捷键失败，已使用 {fallback}：{ex.Message}");
+            return fallback;
+        }
+    }
 
     public MenuShortcut(ModShortcut binding, Action<string> log)
     {

@@ -15,10 +15,11 @@ public sealed class Plugin : BasePlugin
 
     public override void Load()
     {
-        var key = MenuShortcut.Read();
+        var key = MenuShortcut.Read(message => Log.LogWarning(message));
         Config.SaveOnConfigSet = false;
         var zoom = Config.Bind("Overlay", "Zoom", 100);
-        var panel = new Panel(key)
+        var gameplay = new Gameplay(message => Log.LogWarning(message));
+        var panel = new Panel(key, gameplay, message => Log.LogWarning(message))
         {
             Zoom = Math.Clamp(zoom.Value, 70, 150)
         };
@@ -29,10 +30,11 @@ public sealed class Plugin : BasePlugin
             catch (Exception ex) { Log.LogWarning(ex); }
         });
         OverlayHost.Active = overlay;
-        OverlayHost.Report = ex => Log.LogError(ex);
+        OverlayHost.Report = ex => { Gameplay.Detach(); Log.LogError(ex); };
         // Reuse the game's existing callbacks. No new native IL2CPP class or delegate is registered.
         try
         {
+            gameplay.Install(hooks);
             hooks.Patch(AccessTools.Method(typeof(IApplication), nameof(IApplication.Update)),
                 prefix: new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.Update)));
             hooks.Patch(AccessTools.Method(typeof(IApplication), nameof(IApplication.OnGUI)),
@@ -57,6 +59,7 @@ public sealed class Plugin : BasePlugin
 
     public override bool Unload()
     {
+        Gameplay.Detach();
         OverlayHost.Active = null;
         OverlayHost.Report = null;
         hooks.UnpatchSelf();

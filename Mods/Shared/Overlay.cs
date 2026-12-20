@@ -35,7 +35,7 @@ internal sealed class Overlay : IDisposable
         }
         if (!open || drawnScale <= 0) return false;
         var mouse = Input.mousePosition;
-        bool inside = Panel.Hit((mouse.x-drawnLeft)/drawnScale,
+        bool inside = panel.Hit((mouse.x-drawnLeft)/drawnScale,
             (Screen.height-mouse.y-drawnTop)/drawnScale) != Part.None;
         if (down)
         {
@@ -68,19 +68,16 @@ internal sealed class Overlay : IDisposable
         if (!ticked)
         {
             ticked = true;
-            try
+            var binding = MenuShortcut.Read(log);
+            if (binding != panel.Binding)
             {
-                var binding = MenuShortcut.Read();
-                if (binding != panel.Binding)
-                {
-                    shortcut = new MenuShortcut(binding, log);
-                    panel.Binding = binding;
-                    dirty = true;
-                }
-                log($"菜单快捷键监听已就绪 · {panel.Shortcut}");
+                shortcut = new MenuShortcut(binding, log);
+                panel.Binding = binding;
+                dirty = true;
             }
-            catch (Exception ex) { log($"重新读取快捷键失败：{ex.Message}"); }
+            log($"菜单快捷键监听已就绪 · {panel.Shortcut}");
         }
+        if (panel.Tick(open)) dirty = true;
         if (open || pointerDown || releasing) BlocksPointer();
         if (shortcut.Pressed()) Toggle();
     }
@@ -90,7 +87,13 @@ internal sealed class Overlay : IDisposable
         held = Part.None;
         from = progress;
         open = !open;
-        if (open) drawnScale = 0;
+        panel.Cancel();
+        if (open)
+        {
+            drawnScale = 0;
+            panel.Tick(true);
+        }
+        dirty = true;
         awaitingPaint = open;
         log(open ? "菜单打开请求" : "菜单已关闭");
         animation.Restart();
@@ -122,7 +125,7 @@ internal sealed class Overlay : IDisposable
         float hitScale = repaint ? scale : drawnScale;
         float x = (e.mousePosition.x - (repaint ? left : drawnLeft)) / hitScale;
         float y = (e.mousePosition.y - (repaint ? top : drawnTop)) / hitScale;
-        Part hit = Panel.Hit(x, y);
+        Part hit = panel.Hit(x, y);
         if (panel.Hover != hit) { panel.Hover = hit; dirty = true; }
 
         if (repaint)
@@ -191,7 +194,10 @@ internal sealed class Overlay : IDisposable
             case Part.Minus: panel.Zoom = Math.Max(70, panel.Zoom-10); break;
             case Part.Plus: panel.Zoom = Math.Min(150, panel.Zoom+10); break;
             case Part.Reset: panel.Zoom = 100; break;
-            default: return;
+            default:
+                panel.Activate(part);
+                dirty = true;
+                return;
         }
         if (previous == panel.Zoom) return;
         dirty = true;

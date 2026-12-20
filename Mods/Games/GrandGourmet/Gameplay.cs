@@ -30,7 +30,7 @@ internal sealed class Gameplay : Controls
     private readonly Option staff = new("员工经验", "仅放大获得的员工经验", Factor) { NormalMax = 2 };
     private readonly Option speed = new("员工移速", "仅调整店员移动", Factor, 5) { NormalMax = 3 };
     private readonly Option free = new("免费建造", "建筑费用归零，保留解锁条件", Switch);
-    private readonly Option gear = new("游戏速率", "加快游戏和界面，实际速率受性能影响", Factor, 5) { NormalMax = 5 };
+    private readonly Option gear = new("游戏速率", "加快游戏和界面，实际速率受性能影响", Factor, 5);
     private readonly Option fever = new("狂热积累", "提高 FEVER 增量，保留触发条件", Factor) { NormalMax = 2 };
 
     public override Group Normal { get; }
@@ -49,8 +49,7 @@ internal sealed class Gameplay : Controls
     {
         this.hooks = hooks;
         this.warn = warn;
-        Normal = new Group("", income, points, food, fever, experience, staff, speed, gear)
-            { DividerBefore = gear, ShowZoom = true };
+        Normal = new Group("", income, points, food, fever, experience, staff, speed) { ShowZoom = true };
         Groups = new[]
         {
             new Group("资金与点数", keepCash, income, set, free, keepPoints, points) { DividerBefore = keepPoints },
@@ -146,12 +145,11 @@ internal sealed class Gameplay : Controls
 
     private static void UnlockSpeed(ItemId __0, ref bool __1)
     {
-        if (active?.Cheats == true && __0 == ItemId.SPEED) __1 = false;
+        if (__0 == ItemId.SPEED) __1 = false;
     }
 
     private static void ApplySpeed(int __0)
     {
-        if (active?.Cheats != true) return;
         // SwitchSpeed ignores the user's selection before day 51. Apply only
         // that preference, leaving the actual day and unlock flag untouched.
         var values = AppData.GetInstance()?.sysSave_?.ints;
@@ -367,7 +365,7 @@ internal sealed class Gameplay : Controls
     private static void FrameRate(ref int __result)
     {
         // Preserve the low-rate idle mode. Apply the multiplier to the native rate only.
-        if (__result is > 2 and <= 120 && active is { Ready: true } g && g.gear.Enabled)
+        if (__result is > 2 and <= 120 && active is { Ready: true, Cheats: true } g && g.gear.Enabled)
             __result *= g.gear.Value;
     }
 

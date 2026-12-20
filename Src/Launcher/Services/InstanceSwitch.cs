@@ -10,7 +10,7 @@ internal sealed class InstanceSwitch : IDisposable
     private static readonly string PipeName = $"KairoGamesToolbox.{Process.GetCurrentProcess().SessionId}";
     private readonly CancellationTokenSource stop = new();
 
-    public async Task ListenAsync(Action exit)
+    public async Task ListenAsync(Action exit, Action<LocalShortcut> launch)
     {
         var token = stop.Token;
         while (!token.IsCancellationRequested)
@@ -27,6 +27,7 @@ internal sealed class InstanceSwitch : IDisposable
                 await writer.WriteLineAsync($"{Environment.ProcessId} {ProductVersion.Internal}");
                 var command = await reader.ReadLineAsync(deadline.Token);
                 if (command == "exit") exit();
+                else if (LocalShortcut.Parse(command) is { } shortcut) launch(shortcut);
             }
             catch (OperationCanceledException) { }
             catch (IOException) when (!token.IsCancellationRequested) { await Task.Delay(150); }
@@ -52,6 +53,12 @@ internal sealed class InstanceSwitch : IDisposable
             if (running == null) throw new IOException();
             var (process, version) = (running.Process, running.Version);
             var target = Version.Parse(ProductVersion.Internal);
+            if (target == version && LocalShortcut.Requested is { } shortcut)
+            {
+                using var writer = new StreamWriter(pipe) { AutoFlush = true };
+                writer.WriteLine(shortcut.Command);
+                return null;
+            }
             if (target == version || (target < version && MessageBoxW(0,
                 $"正在运行 {version}，即将打开较旧的 {target}。是否退出当前版本并切换？",
                 "切换工具箱版本", 0x124) != 6))

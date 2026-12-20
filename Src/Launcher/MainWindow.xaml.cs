@@ -24,6 +24,14 @@ public sealed partial class MainWindow : Window
     private Action? resumeImages;
     private bool wasMaximized;
 
+    private Views.LocalGamesPage localPage = null!;
+
+    internal void LaunchShortcut(Services.LocalShortcut shortcut)
+    {
+        ShowToolbox();
+        localPage.LaunchShortcut(shortcut);
+    }
+
     internal void ExitToolbox()
     {
         if (exiting) return;
@@ -139,7 +147,7 @@ public sealed partial class MainWindow : Window
         };
         covers.DownloadWarning += Warn;
         Library.Content = libraryPage;
-        var localPage = new Views.LocalGamesPage(this, library, covers);
+        localPage = new Views.LocalGamesPage(this, library, covers);
         LocalHost.Content = localPage;
         resumeImages = () =>
         {

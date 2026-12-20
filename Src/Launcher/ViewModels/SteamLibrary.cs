@@ -48,6 +48,19 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
 
     private string status = "正在识别…";
     public string Status => status;
+    private DateTimeOffset? lastSync;
+    private bool WaitingForTime => timeDue.Values.Any(due => due != long.MaxValue);
+    public string SyncDetails
+    {
+        get
+        {
+            var source = Scanning ? "正在同步游戏库…" : !Connected ? status :
+                status == "已同步当前账号" ? $"客户端已连接，{ApiStatus}" : status;
+            var time = lastSync is { } at ? $"上次成功同步游戏库 {at.ToLocalTime():yyyy-MM-dd HH:mm:ss}" : "";
+            return string.Join("\n", new[] { source, time, WaitingForTime ? "正在等待 Steam 更新游玩时间" : "" }
+                .Where(line => line.Length > 0));
+        }
+    }
     public bool MissingRoot => session is { Root: null };
     public string PathLabel { get; private set; } = "未检测到 Steam";
 
@@ -108,6 +121,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         pending = request;
         if (session != current)
         {
+            lastSync = null;
             timeDue.Clear();
             retried.Clear();
             installations.Clear();
@@ -228,6 +242,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 {
                     result = null;
                     session = null;
+                    lastSync = null;
                     installations.Clear();
                     retried.Clear();
                     timeDue.Clear();
@@ -242,6 +257,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
                 }
                 else failures = 0;
                 snapshot = result;
+                if (result != null && status == "已同步当前账号") lastSync = DateTimeOffset.Now;
                 if (result == null)
                 {
                     // 实时连接失败不影响同账号缓存，但不能跨会话或套用不完整的目录。
@@ -341,6 +357,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         if (lifetime.IsCancellationRequested || snapshot == null || inventory == null ||
             session is not { Root: not null } owner) return;
         var now = Environment.TickCount64;
+        var waiting = WaitingForTime;
         foreach (var (id, directory) in snapshot.InstallDirectories)
         {
             if (runtime.Status(directory) != "运行中") continue;
@@ -350,6 +367,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         foreach (var id in timeDue.Keys.ToArray())
             if (timeDue[id] == long.MaxValue && (InstallDirectory(id) is not { } path || runtime.Status(path) == null))
                 timeDue[id] = now + 30000;
+        if (waiting != WaitingForTime) OnPropertyChanged(nameof(SyncDetails));
         if (Scanning || readingTimes || timeDue.Count == 0) return;
         var ids = timeDue.Where(p => p.Value <= now).Select(p => p.Key).ToHashSet();
         if (ids.Count > 0) _ = ReadExitedAsync(owner, ids, runtime, lifetime.Token);
@@ -422,7 +440,7 @@ public sealed class SteamLibrary : ObservableObject, IDisposable
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception e) { BetaLog.Write("退出后刷新 Steam 时间失败", e); }
-        finally { readingTimes = false; }
+        finally { readingTimes = false; OnPropertyChanged(nameof(SyncDetails)); }
     }
 
     private static int InstallSignal(uint id)

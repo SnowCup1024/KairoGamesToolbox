@@ -91,6 +91,9 @@ public partial class App : Application
         {
             if (window is MainWindow main) main.ExitToolbox();
             else window.Close();
+        }), shortcut => queue.TryEnqueue(() =>
+        {
+            if (window is MainWindow main) main.LaunchShortcut(shortcut);
         }));
         var wait = ThreadPool.RegisterWaitForSingleObject(activation!, (_, _) =>
             queue.TryEnqueue(() =>

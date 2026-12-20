@@ -20,6 +20,37 @@ public sealed partial class LocalGamesPage : UserControl
     private bool busy;
     private bool recheck;
     private bool ready;
+    private LocalShortcut? pendingShortcut = LocalShortcut.Requested;
+
+    internal async void LaunchShortcut(LocalShortcut shortcut)
+    {
+        if (!ready) { pendingShortcut = shortcut; return; }
+        var copy = library.Copies(shortcut.Id).FirstOrDefault(c => LocalShortcut.For(c) == shortcut);
+        void Warn(string text) => window.Model.Notify(text, InfoBarSeverity.Warning);
+        if (copy == null || library.IsSteamDirectory(copy.AppId, copy.Directory))
+        {
+            Warn("快捷方式对应的本地副本已不可用，请检查游戏关联。");
+            return;
+        }
+        await new GameActions(library, Warn).ExecuteAsync(copy.AppId,
+            new Source("本地游戏", copy.Directory, Operation.Play, true), () => !lifetime.IsCancellationRequested);
+    }
+
+    private void CreateShortcut(LocalInstall copy)
+    {
+        try
+        {
+            var title = catalog.First(g => g.Appid == copy.AppId).Title;
+            var alias = library.CopyName(copy.AppId, copy.Directory);
+            LocalShortcut.Create(copy, alias == null ? title : $"{title} - {alias}");
+            window.Model.Notify("已创建桌面快捷方式。", InfoBarSeverity.Success);
+        }
+        catch (Exception error)
+        {
+            KairosoftGameToolbox.Core.BetaLog.Write("创建桌面快捷方式失败", error);
+            window.Model.Notify("无法创建快捷方式，请检查桌面写入权限。", InfoBarSeverity.Error);
+        }
+    }
 
     public LocalGamesPage(MainWindow window, LibraryViewModel library, CoverService covers)
     {
@@ -59,6 +90,11 @@ public sealed partial class LocalGamesPage : UserControl
                 roots = LocalGames.Load();
                 ready = true;
                 library.SetLocalGames(roots.Where(root => !LocalGames.IsRoot(root.Path)).SelectMany(root => root.Games));
+            }
+            if (pendingShortcut is { } shortcut)
+            {
+                pendingShortcut = null;
+                LaunchShortcut(shortcut);
             }
             if (roots.Length > 0) await ScanAsync(roots);
         });
@@ -577,9 +613,18 @@ public sealed partial class LocalGamesPage : UserControl
                     Content = "解除关联", CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center
                 };
                 Motion.Feedback(unlink);
-                Grid.SetColumn(unlink, 2);
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                if (!library.IsSteamDirectory(game.AppId, game.Directory))
+                {
+                    var shortcut = new Button { Content = "创建桌面快捷方式", CornerRadius = new CornerRadius(8) };
+                    Motion.Feedback(shortcut);
+                    shortcut.Click += (_, _) => CreateShortcut(game);
+                    buttons.Children.Add(shortcut);
+                }
+                Grid.SetColumn(buttons, 2);
                 unlink.Click += async (_, _) => await RunAsync(() => UnlinkAsync(root, game));
-                row.Children.Add(unlink);
+                buttons.Children.Add(unlink);
+                row.Children.Add(buttons);
                 body.Children.Add(row);
             }
             foreach (var issue in scan.Issues)

@@ -69,6 +69,7 @@ public sealed partial class SettingsPage : UserControl
         void RefreshSteam()
         {
             var steam = library.Steam;
+            SyncDetails.Text = steam.SyncDetails;
             SteamPath.Text = steam.PathLabel;
             SteamAccount.Text = steam.AccountLabel;
             SteamSync.Text = steam.Connected ? steam.Status : "";

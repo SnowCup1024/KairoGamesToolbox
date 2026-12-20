@@ -191,6 +191,14 @@
                                     </Grid>
                                 </StackPanel>
                             </Grid>
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="14" Padding="0,14" BorderThickness="0,1,0,0"
+                                  BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                <FontIcon Glyph="&#xE895;" Style="{StaticResource SettingIcon}"/>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="同步状态"/>
+                                    <TextBlock x:Name="SyncDetails" Style="{StaticResource SettingHint}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Grid>
                 </views:SettingsSection.Body>

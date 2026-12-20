@@ -4,7 +4,7 @@ namespace KairoMods;
 
 internal sealed class Panel
 {
-    public const int Width = 344, Height = 710;
+    public const int Width = 344, Height = 750;
     private const int Edge = 7, Radius = 19;
     private const uint White = 0xFFF6F6F6, Muted = 0xFFBDBDBD, Dark = 0xFF171717;
     public enum Part { None, Body, Drag, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Field, Cheats, Steam, Confirm,
@@ -27,8 +27,63 @@ internal sealed class Panel
     private Group Section => controls.Cheats ? controls.Groups[group] : controls.Normal;
     private readonly Action<string> log;
 
+    private const int Header = 42, Row = 40;
+    private readonly float[] body;
+    private readonly Dictionary<Option, float> switches = new();
+    private readonly Option[] options;
+    private float summary, cheatSlide, steamSlide;
+    private int enabledCount;
+    private bool showingGroups;
+
     public Panel(ModShortcut binding, Controls controls, Action<string> log)
-        => (Binding, this.controls, this.log) = (binding, controls, log);
+    {
+        (Binding, this.controls, this.log) = (binding, controls, log);
+        body = new float[controls.Groups.Length];
+        options = controls.Items.ToArray();
+        foreach (var item in options) switches[item] = 0;
+    }
+
+    private static int Rows(Group section) =>
+        (section.Items.Length + (section.ShowZoom ? 1 : 0)) * Row + (section.DividerBefore == null ? 0 : 8);
+
+    // Use the same interpolated heights for painting, clipping and pointer bounds.
+    public bool Animate(float seconds)
+    {
+        bool moving = false;
+        float step = 1 - MathF.Exp(-19 * seconds);
+        float Move(float current, float goal, float epsilon = .6f)
+        {
+            if (current == goal) return goal;
+            moving = true;
+            float next = current + (goal-current)*step;
+            return Math.Abs(next-goal) < epsilon ? goal : next;
+        }
+
+        cheatSlide = Move(cheatSlide,controls.Cheats ? 1 : 0,.015f);
+        steamSlide = Move(steamSlide,controls.AllowSteam ? 1 : 0,.015f);
+        enabledCount = 0;
+        foreach (var item in options)
+        {
+            if (item.Enabled) enabledCount++;
+            if (item.Kind == ControlKind.Switch || item.Max == 2)
+                switches[item] = Move(switches[item],item.Enabled ? 1 : 0,.015f);
+        }
+        if (controls.Cheats != showingGroups)
+        {
+            showingGroups = controls.Cheats;
+            Array.Clear(body);
+            summary = 0;
+            if (showingGroups && group >= 0) body[group] = Rows(controls.Groups[group]);
+        }
+        if (showingGroups)
+        {
+            for (int i = 0; i < body.Length; i++)
+                body[i] = Move(body[i],i == group ? Rows(controls.Groups[i]) : 0);
+            int rows = Math.Max(1,(enabledCount+1)/2);
+            summary = Move(summary,group < 0 ? 36 + rows*32 : 0);
+        }
+        return moving;
+    }
 
     public int VisibleHeight
     {
@@ -36,10 +91,10 @@ internal sealed class Panel
         {
             if (confirming) return Top + 258;
             if (edit?.Kind == ControlKind.Action) return Top + 394;
-            if (controls.Cheats && group < 0) return Top + 576;
-            var section = Section;
-            return Top + (controls.Cheats ? 76 + controls.Groups.Length * 42 : 38) + (section.Items.Length + (section.ShowZoom ? 1 : 0)) * 38
-                + (section.DividerBefore == null ? 0 : 8) + 96;
+            if (!controls.Cheats) return Top + Header + Rows(controls.Normal) + 96;
+            int height = Top + (2 + body.Length)*Header + (int)summary + 96;
+            foreach (float size in body) height += (int)size;
+            return height;
         }
     }
 
@@ -113,7 +168,12 @@ internal sealed class Panel
             if (digit is < 0 or > 9) digit = key - UnityEngine.KeyCode.Keypad0;
             if (digit is < 0 or > 9 || control) return;
             string next = (replace || input == "0" ? "" : input) + digit;
-            if ((edit!.Kind == ControlKind.Factor && next.Length > 3) || !long.TryParse(next, out _)) { Notice($"上限   {Max:N0}"); return; }
+            int min = edit!.Kind == ControlKind.Factor ? 1 : 0;
+            if (!long.TryParse(next, out long candidate) || candidate < min || candidate > Max)
+            {
+                Notice($"允许范围   {min} 至 {Max:N0}");
+                return;
+            }
             input = next;
         }
         message = "";
@@ -249,7 +309,7 @@ internal sealed class Panel
             s.Box(i == 1 ? 35 : 28,y-2,4,5.5f,White,2);
         }
         s.Text("模组设置菜单",54,19,16,White,true);
-        int count = controls.Items.Count(i => i.Enabled);
+        int count = enabledCount;
         s.Text($"已启用 {count}",223,22,12,count > 0 ? White : Muted);
         s.Box(294,16,29,29,Hover == Part.Close ? 0xFF585858 : 0xFF383838,14.5f);
         s.Text("×",301,15,20,White);
@@ -291,24 +351,30 @@ internal sealed class Panel
         s.Upload();
     }
 
-    private void Toggle(Surface s, Part id, int y, string label, bool on)
+    private void Toggle(Surface s, Part id, int y, string label)
     {
         targets.Add((20,y,304,35,id));
         s.Box(20,y,304,35,Hover == id ? 0xFF414141 : 0xFF2C2C2C,9);
         s.Text(label,35,y+7,14,White,true);
-        s.Box(268,y+6,45,23,on ? White : 0xFF535353,12);
-        s.Box(on ? 293 : 271,y+9,17,17,on ? Dark : White,9);
+        Switch(s,y,id == Part.Cheats ? cheatSlide : steamSlide);
+    }
+
+    private static void Switch(Surface s, int y, float slide)
+    {
+        s.Box(268,y+6,45,23,0xFF535353,12);
+        s.Box(268,y+6,45,23,((uint)(slide*255)<<24) | 0xF6F6F6,12);
+        s.Box(271+22*slide,y+9,17,17,slide > .5f ? Dark : White,9);
     }
 
     private void ListGroups(Surface s)
     {
         int y = Top;
-        Toggle(s,Part.Cheats,y,"作弊模式",controls.Cheats);
-        y += 38;
+        Toggle(s,Part.Cheats,y,"作弊模式");
+        y += Header;
         if (controls.Cheats)
         {
-            Toggle(s,Part.Steam,y,"Steam 成就",controls.AllowSteam);
-            y += 38;
+            Toggle(s,Part.Steam,y,"Steam 成就");
+            y += Header;
         }
         string hint = controls.Cheats ? "点击倍率可键盘输入，1 倍即关闭" : "勾选启用 2 倍，取消恢复 1 倍";
         if (Hover == Part.Cheats) hint = "关闭后恢复普通上限，已产生的变化保留";
@@ -321,18 +387,21 @@ internal sealed class Panel
             {
                 int total = section.Items.Count(i => i.Enabled);
                 bool expanded = n == group;
-                targets.Add((20,y,304,34,Part.Group+n));
-                s.Box(20,y,304,34,expanded ? 0xFFDFDFDF : Hover == Part.Group+n ? 0xFF464646 : 0xFF303030,10);
+                targets.Add((20,y,304,35,Part.Group+n));
+                s.Box(20,y,304,35,expanded ? 0xFFDFDFDF : Hover == Part.Group+n ? 0xFF464646 : 0xFF303030,10);
                 uint ink = expanded ? Dark : White;
                 s.Text(expanded ? "−" : "+",32,y+5,16,ink,true);
                 s.Text(section.Title,58,y+6,14,ink,true);
                 if (section.ShowZoom)
                     s.Text($"{section.Items[0].Value}×  ·  {Zoom}%",226,y+7,13,ink,true);
                 else s.Text($"{total} / {section.Items.Length}",273,y+7,13,ink,true);
-                y += 42;
-                if (!expanded) continue;
+                y += Header;
+                if ((int)body[n] == 0) continue;
             }
-            for (int i = 0; i < section.Items.Length; i++, y += 38)
+            int start = y, firstTarget = targets.Count;
+            int reveal = controls.Cheats ? (int)body[n] : Rows(section);
+            s.Clip(y,reveal);
+            for (int i = 0; i < section.Items.Length; i++, y += Row)
             {
                 var item = section.Items[i];
                 if (item == section.DividerBefore)
@@ -340,7 +409,8 @@ internal sealed class Panel
                     s.Box(35,y+2,274,.75f,0xFF464646);
                     y += 8;
                 }
-                bool hot = Hover == Part.Row+i || Hover == Part.Less+i || Hover == Part.More+i;
+                bool hot = (!controls.Cheats || group == n) &&
+                    (Hover == Part.Row+i || Hover == Part.Less+i || Hover == Part.More+i);
                 bool ready = item.Available && controls.Ready;
                 if (hot) hint = controls.Cheats ? item.Hint : item.Max == 2 ? "勾选启用 2 倍，取消恢复 1 倍" : $"点击倍率可输入 1 至 {item.Max}";
                 if (hot || item.Enabled) s.Box(20,y,304,35,hot ? 0xFF343434 : 0xFF252525,9);
@@ -362,8 +432,13 @@ internal sealed class Panel
                 {
                     s.Text("2×",242,y+7,14,item.Enabled ? White : Muted,true);
                     s.Box(289,y+6,23,23,item.Enabled ? White : 0xFF878787,6);
-                    if (item.Enabled) s.Text("✓",293,y+5,16,Dark,true);
-                    else s.Box(290,y+7,21,21,Dark,5);
+                    float fill = switches[item];
+                    s.Box(290,y+7,21,21,Dark,5);
+                    if (fill > 0)
+                    {
+                        s.Box(300.5f-10.5f*fill,y+17.5f-10.5f*fill,21*fill,21*fill,White,5);
+                        if (fill > .7f) s.Text("✓",293,y+5,16,Dark,true);
+                    }
                 }
                 else if (item.Kind == ControlKind.Factor)
                 {
@@ -373,8 +448,7 @@ internal sealed class Panel
                 }
                 else if (item.Kind == ControlKind.Switch)
                 {
-                    s.Box(268,y+6,45,23,item.Enabled ? White : 0xFF535353,12);
-                    s.Box(item.Enabled ? 293 : 271,y+9,17,17,item.Enabled ? Dark : White,9);
+                    Switch(s,y,switches[item]);
                 }
                 else Button(s,Part.Row+i,236,y+2,81,30,item.Kind == ControlKind.Amount ? "输入" : "查看");
                 targets.Add((20,y,item.Kind == ControlKind.Factor && item.Max > 2 ? 164 : 304,35,Part.Row+i));
@@ -386,23 +460,31 @@ internal sealed class Panel
                 Button(s,Part.Minus,187,y+2,32,30,"−",false,Zoom > 70);
                 Button(s,Part.Reset,222,y+2,60,30,$"{Zoom}%");
                 Button(s,Part.Plus,285,y+2,32,30,"+",false,Zoom < 150);
-                y += 38;
             }
+            s.ResetClip();
+            y = start + reveal;
+            for (int i = targets.Count-1; i >= firstTarget; i--)
+                if ((controls.Cheats && n != group) || targets[i].Y + targets[i].H > y)
+                    targets.RemoveAt(i);
         }
-        if (group < 0)
+        if (controls.Cheats && (int)summary > 0)
         {
+            s.Clip(y,(int)summary);
             int index = 0;
-            s.Text("当前持续效果",26,y+14,14,White,true);
+            s.Text("当前持续效果",25,y+5,14,White,true);
             foreach (var option in controls.Items.Where(i => i.Enabled))
             {
-                int left = 24 + index%2*151, top = y+47 + index/2*25;
-                s.Box(left,top,145,22,0xFF2D2D2D,7);
-                s.Text(option.Label,left+8,top+2,12,White);
-                if (option.Kind == ControlKind.Factor) s.Text($"{option.Value}×",left+97,top+2,12,White,true);
+                int left = 20 + index%2*156, top = y+34 + index/2*32;
+                int width = index == enabledCount-1 && index%2 == 0 ? 304 : 148;
+                s.Box(left,top,width,26,0xFF303030,8);
+                s.Text(option.Label,left+10,top+4,12,White);
+                string value = option.Kind == ControlKind.Factor ? $"{option.Value}×" : "开启";
+                s.Text(value,left+width-12-value.Length*(option.Kind == ControlKind.Factor ? 8 : 12),top+4,12,White,true);
                 index++;
             }
-            if (index == 0) s.Text("暂未启用，展开上方分组可调整",26,y+50,13,Muted);
-            if (Hover is not (Part.Cheats or Part.Steam)) hint = "读档或新开游戏时自动关闭持续效果";
+            if (index == 0) s.Text("暂未启用，展开上方分组可调整",25,y+35,13,Muted);
+            s.ResetClip();
+            if (group < 0 && Hover is not (Part.Cheats or Part.Steam)) hint = "读档或新开游戏时自动关闭持续效果";
         }
         if (Typing) hint = edit!.Kind == ControlKind.Amount ? "回车确认金额并随游戏保存，Esc 取消" :
             $"输入 1 至 {Max}，回车确认，Esc 取消";

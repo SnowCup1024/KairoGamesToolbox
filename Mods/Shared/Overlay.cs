@@ -18,10 +18,29 @@ internal sealed class Overlay : IDisposable
     private float drawnLeft, drawnTop, drawnScale;
     private bool pointerDown, captured;
     private bool releasing;
-    private KeyCode submitted;
+    private readonly HashSet<KeyCode> heldKeys = new();
+    private bool readingKeys;
 
-    public bool BlocksKey(KeyCode key) => open && (panel.Typing ||
-        (submitted != KeyCode.None && submitted == key));
+    private static bool MenuKey(KeyCode key) => key is KeyCode.Escape or KeyCode.Return or KeyCode.KeypadEnter
+        or KeyCode.Backspace or KeyCode.Delete or >= KeyCode.Alpha0 and <= KeyCode.Alpha9
+        or >= KeyCode.Keypad0 and <= KeyCode.Keypad9;
+
+    public bool BlocksKey(KeyCode key) => !readingKeys && (heldKeys.Contains(key) ||
+        (open && (MenuKey(key) || MenuShortcut.SelectAll(key) || shortcut.Matches(key))));
+
+    private void PollShortcut()
+    {
+        // Read physical keys for the overlay without filtering its own shortcut.
+        readingKeys = true;
+        try
+        {
+            if (heldKeys.Count > 0) heldKeys.RemoveWhere(Released);
+            if (shortcut.Pressed()) Toggle();
+        }
+        finally { readingKeys = false; }
+
+        static bool Released(KeyCode key) => !Input.GetKey(key) && !Input.GetKeyUp(key);
+    }
 
     // Both input paths use the last painted bounds. A drag belongs to the
     // surface where it began, including the frame the button is released.
@@ -49,7 +68,32 @@ internal sealed class Overlay : IDisposable
         return inside;
     }
     private readonly Stopwatch animation = new();
-    private float from, progress;
+    private float from, progress, displayZoom;
+    private long lastPaint, resizeAfter;
+    private int requestedWidth, requestedHeight;
+
+    // Keep a single texture during zoom and live window resizing. At rest each
+    // bitmap pixel maps to exactly one screen pixel, even at fractional zoom.
+    private void SizeSurface(float targetScale)
+    {
+        int width = Math.Max(1, (int)MathF.Round(Panel.Width*targetScale));
+        int height = Math.Max(1, (int)MathF.Round(Panel.Height*targetScale));
+        if (requestedWidth != width || requestedHeight != height)
+        {
+            requestedWidth = width;
+            requestedHeight = height;
+            resizeAfter = Environment.TickCount64 + 140;
+        }
+        if (surface != null)
+        {
+            if (surface.Width == width && surface.Height == height) return;
+            if (!awaitingPaint && (displayZoom != panel.Zoom || Environment.TickCount64 < resizeAfter)) return;
+        }
+        var old = surface;
+        surface = new Surface(width, height);
+        old?.Dispose();
+        dirty = true;
+    }
 
     public Overlay(Panel panel, Action<string> log, Action save)
     {
@@ -67,7 +111,7 @@ internal sealed class Overlay : IDisposable
             pointerDown = captured = false;
             releasing = false;
             ticked = false;
-            submitted = KeyCode.None;
+            heldKeys.Clear();
             if (panel.Typing) { panel.Cancel(); dirty = true; }
             return;
         }
@@ -83,15 +127,15 @@ internal sealed class Overlay : IDisposable
             }
             log($"菜单快捷键监听已就绪 · {panel.Shortcut}");
         }
-        if (submitted != KeyCode.None && !Input.GetKey(submitted)) submitted = KeyCode.None;
         if (panel.Tick(open)) dirty = true;
         if (open || pointerDown || releasing) BlocksPointer();
-        if (shortcut.Pressed()) Toggle();
+        PollShortcut();
     }
 
     private void Toggle()
     {
         held = Part.None;
+        if (Input.GetKey(shortcut.Key)) heldKeys.Add(shortcut.Key);
         from = progress;
         open = !open;
         panel.Cancel();
@@ -103,6 +147,7 @@ internal sealed class Overlay : IDisposable
         dirty = true;
         awaitingPaint = open;
         log(open ? "菜单打开请求" : "菜单已关闭");
+        if (open) displayZoom = panel.Zoom;
         animation.Restart();
     }
 
@@ -113,33 +158,61 @@ internal sealed class Overlay : IDisposable
         if ((e.type == EventType.KeyDown || e.type == EventType.Repaint) && shortcut.Pressed(e))
         {
             Toggle();
-            if (e.type == EventType.KeyDown) { e.Use(); return; }
+            if (e.type == EventType.KeyDown) { heldKeys.Add(e.keyCode); e.Use(); return; }
         }
-        if (open && panel.Typing && Application.isFocused && e.type is EventType.KeyDown or EventType.KeyUp)
+        if (Application.isFocused && e.type is EventType.KeyDown or EventType.KeyUp)
         {
-            if (e.type == EventType.KeyDown)
+            var key = e.keyCode;
+            if (!BlocksKey(key) && !(open && (key == KeyCode.A && e.control ||
+                key == KeyCode.None && e.character is (>= '0' and <= '9') or '\r' or '\n' or '\b'))) return;
+            if (e.type == EventType.KeyDown && key != KeyCode.None)
             {
-                var key = e.keyCode;
-                panel.Key(key, e.control);
-                if (!panel.Typing) submitted = key;
-                dirty = true;
+                heldKeys.Add(key);
+                if (open && panel.Typing)
+                {
+                    panel.Key(key, e.control);
+                    dirty = true;
+                }
             }
             e.Use();
             return;
         }
         if ((!open && progress <= 0) || Screen.width <= 0 || Screen.height <= 0) return;
-        float t = Math.Min(1, (float)animation.Elapsed.TotalMilliseconds / (open ? 215 : 145));
-        progress = from + ((open ? 1 : 0) - from) * (1 - (1-t)*(1-t)*(1-t));
-        if (progress <= 0) return;
-
+        bool repaint = e.type == EventType.Repaint;
         float sw = Screen.width, sh = Screen.height;
         float fit = Math.Min(sw / Panel.Width, sh / Panel.Height);
-        float scale = Math.Min(fit, Math.Clamp(sh / 900, 1, 2) * panel.Zoom / 100f);
+        float baseScale = Math.Clamp(sh / 900, 1, 2) / 100f;
+        if (repaint)
+        {
+            SizeSurface(Math.Min(fit, baseScale * panel.Zoom));
+            if (awaitingPaint && from == 0) animation.Restart();
+        }
+        float t = Math.Clamp(((float)animation.Elapsed.TotalMilliseconds + 8) / (open ? 320 : 210),0,1);
+        float eased = t*t*(3-2*t);
+        progress = from + ((open ? 1 : 0) - from) * eased;
+        if (progress <= 0) return;
+
+        if (repaint)
+        {
+            long now = Stopwatch.GetTimestamp();
+            float seconds = Math.Clamp((now-lastPaint)/(float)Stopwatch.Frequency,0,.05f);
+            lastPaint = now;
+            dirty |= panel.Animate(seconds);
+            displayZoom += (panel.Zoom-displayZoom)*(1-MathF.Exp(-20*seconds));
+            if (Math.Abs(displayZoom-panel.Zoom) < .05f) displayZoom = panel.Zoom;
+        }
+        float scale = Math.Min(fit, baseScale * displayZoom);
         float w = Panel.Width * scale, h = panel.VisibleHeight * scale;
         float left = Math.Clamp(10*scale + offsetX*sw, 0, Math.Max(0, sw-w));
         float top = Math.Clamp(10*scale + offsetY*sh, 0, Math.Max(0, sh-h));
-        scale *= .96f + .04f * progress;
-        bool repaint = e.type == EventType.Repaint;
+        left -= 14*scale*(1-progress);
+        top -= 9*scale*(1-progress);
+        scale *= .89f + .11f*progress;
+        if (progress == 1)
+        {
+            left = MathF.Round(left);
+            top = MathF.Round(top);
+        }
         if (!repaint && drawnScale <= 0) return;
         float hitScale = repaint ? scale : drawnScale;
         float x = (e.mousePosition.x - (repaint ? left : drawnLeft)) / hitScale;
@@ -152,10 +225,9 @@ internal sealed class Overlay : IDisposable
             drawnLeft = left;
             drawnTop = top;
             drawnScale = scale;
-            surface ??= new Surface(Panel.Width, Panel.Height, 2);
-            if (dirty) { panel.Paint(surface); dirty = false; }
-            GUI.DrawTexture(new Rect(left, top, Panel.Width*scale, Panel.Height*scale),
-                surface.Texture, ScaleMode.StretchToFill, true, 0,
+            if (dirty) { panel.Paint(surface!); dirty = false; }
+            GUI.DrawTexture(new Rect(left, top, MathF.Round(Panel.Width*scale), MathF.Round(Panel.Height*scale)),
+                surface!.Texture, ScaleMode.StretchToFill, true, 0,
                 new Color(1,1,1,progress*.9f), 0, 0);
             if (awaitingPaint)
             {

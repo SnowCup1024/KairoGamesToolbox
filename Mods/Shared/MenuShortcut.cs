@@ -46,6 +46,12 @@ internal sealed class MenuShortcut
 
     private static bool Down(int key) => GetAsyncKeyState(key) < 0;
 
+    public KeyCode Key => key;
+    public bool Matches(KeyCode code) => code == key && (latched ||
+        (Down(Control) == binding.Ctrl && Down(Alt) == binding.Alt && Down(Shift) == binding.Shift));
+
+    public static bool SelectAll(KeyCode code) => code == KeyCode.A && Down(Control);
+
     public bool Pressed(Event? input = null)
     {
         if (!Application.isFocused) return false;

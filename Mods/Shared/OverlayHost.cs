@@ -26,20 +26,25 @@ internal static class OverlayHost
         return false;
     }
 
-    public static void BeforeGUI() => Draw(false);
+    public static bool BeforeGUI()
+    {
+        return Draw(false);
+    }
     public static void AfterGUI() => Draw(true);
 
     // Consume input before the game sees it, paint after the game's own GUI.
-    private static void Draw(bool repaint)
+    private static bool Draw(bool repaint)
     {
-        if (Active == null) return;
+        if (Active == null) return true;
         try
         {
             var e = UnityEngine.Event.current;
-            if (e == null || (e.type == UnityEngine.EventType.Repaint) != repaint) return;
+            if (e == null || (e.type == UnityEngine.EventType.Repaint) != repaint) return true;
+            bool keyboard = e.isKey;
             Active.Draw();
+            return !keyboard || e.type != UnityEngine.EventType.Used;
         }
-        catch (Exception ex) { Disable(ex); }
+        catch (Exception ex) { Disable(ex); return true; }
     }
 
     private static void Disable(Exception ex)

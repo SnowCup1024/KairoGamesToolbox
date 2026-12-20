@@ -40,10 +40,14 @@ public sealed class Plugin : BasePlugin
                 prefix: new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.BeforeGUI)),
                 postfix: new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.AfterGUI)));
 
-            // Suppress game key polling only while a numeric field has focus.
+            // Some canvas shortcuts bypass KInput and query Unity directly.
             var keyGuard = new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.AllowGameKey));
             foreach (string name in new[] { nameof(KInput.GetKey), nameof(KInput.GetKeyDown), nameof(KInput.GetKeyUp) })
+            {
                 hooks.Patch(AccessTools.Method(typeof(KInput), name), prefix: keyGuard);
+                hooks.Patch(AccessTools.Method(typeof(UnityEngine.Input), name, new[] { typeof(UnityEngine.KeyCode) }),
+                    prefix: keyGuard);
+            }
 
             var guard = new HarmonyMethod(typeof(OverlayHost), nameof(OverlayHost.Guard));
             foreach (string name in new[] { nameof(GameCanvas.OnTouchEvent), nameof(GameCanvas.OnTrackballEvent) })

@@ -13,9 +13,13 @@ internal sealed class Surface : IDisposable
     private readonly Dictionary<(int, bool), nint> fonts = new();
     internal Texture2D Texture { get; private set; } = null!;
 
-    internal Surface(int width, int height, float density)
+    internal int Width { get; }
+    internal int Height { get; }
+
+    internal Surface(int w, int h)
     {
-        int w = (int)Math.Ceiling(width * density), h = (int)Math.Ceiling(height * density);
+        Width = w;
+        Height = h;
         bytes = w * h * 4;
         try
         {
@@ -24,9 +28,9 @@ internal sealed class Surface : IDisposable
             pixels = Marshal.AllocHGlobal(bytes);
             Check(GdipCreateBitmapFromScan0(w, h, -w * 4, Argb32, pixels + bytes - w * 4, out image));
             Check(GdipGetImageGraphicsContext(image, out graphics));
-            Check(GdipScaleWorldTransform(graphics, density, density, 0));
+            Check(GdipScaleWorldTransform(graphics, w/(float)Panel.Width, h/(float)Panel.Height, 0));
             Check(GdipSetSmoothingMode(graphics, 4));
-            Check(GdipSetTextRenderingHint(graphics, 4));
+            Check(GdipSetTextRenderingHint(graphics, 3));
             Check(GdipCreateSolidFill(0, out brush));
             if (GdipCreateFontFamilyFromName("Microsoft YaHei UI", 0, out family) != 0)
                 Check(GdipGetGenericFontFamilySansSerif(out family));
@@ -35,6 +39,13 @@ internal sealed class Surface : IDisposable
         }
         catch { Dispose(); throw; }
     }
+
+    internal void Clip(int top, int height) =>
+        Check(GdipSetClipRect(graphics, 0, top, Panel.Width, height, 0));
+    internal void ResetClip() => Check(GdipResetClip(graphics));
+
+    [DllImport(Lib)] private static extern int GdipSetClipRect(nint graphics, float x, float y, float width, float height, int mode);
+    [DllImport(Lib)] private static extern int GdipResetClip(nint graphics);
 
     internal void Clear() => Check(GdipGraphicsClear(graphics, 0));
     internal void Upload()

@@ -2,10 +2,10 @@
   "schema_version": 1,
   "sync": {
     "status": "ok",
-    "confirmed_at": "2026-12-16T16:05:40+00:00",
+    "confirmed_at": "2026-12-23T00:31:12+00:00",
     "failed_since": null
   },
-  "updated_at": "2026-12-19T05:33:36+00:00",
+  "updated_at": "2026-12-23T00:31:12+00:00",
   "games": [
     {
       "appid": 1823710,
@@ -1694,8 +1694,8 @@
         "schinese": "乌龙派出所~阿两的商店街物语~",
         "japanese": "こちら葛飾区亀有公園前派出所～両さんの商店街物語～"
       },
-      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4201590/e02f649b237d215426a52cd3c1a67aa656e699e4/library_capsule_schinese_2x.jpg?t=1785910522",
-      "hero_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4201590/aa48b7e109c7c51548cad2ccb6c09cb76a53a592/library_hero_schinese_2x.jpg?t=1785910522",
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4201590/e02f649b237d215426a52cd3c1a67aa656e699e4/library_capsule_schinese_2x.jpg?t=1797936609",
+      "hero_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4201590/aa48b7e109c7c51548cad2ccb6c09cb76a53a592/library_hero_schinese_2x.jpg?t=1797936609",
       "release": {
         "coming_soon": true,
         "timestamp": null,

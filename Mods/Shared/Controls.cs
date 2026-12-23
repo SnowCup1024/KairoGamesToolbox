@@ -33,25 +33,25 @@ internal abstract class Controls
 {
     public abstract Group[] Groups { get; }
     public abstract Group Normal { get; }
-    private enum Mode { Normal, Cheats, BlockAchievements }
-    private volatile Mode mode;
-    public bool Cheats => mode != Mode.Normal;
-    public bool BlockSteam => mode == Mode.BlockAchievements;
+    private volatile bool blockSteam;
+    public bool Cheats { get; private set; }
+    public bool BlockSteam => blockSteam;
+    public Func<bool, bool>? SaveSteamChoice { get; set; }
+    public bool SaveFailed { get; private set; }
     protected abstract bool EnsureSteamGuard();
     public bool GuardFailed { get; private set; }
 
     public void SetCheats(bool enabled)
     {
         foreach (var option in Items) option.SetLimits(enabled);
-        mode = enabled ? Mode.Cheats : Mode.Normal;
-        GuardFailed = false;
+        Cheats = enabled;
     }
 
     public void SetSteamBlocked(bool blocked)
     {
-        if (!Cheats) return;
-        mode = blocked ? Mode.BlockAchievements : Mode.Cheats;
+        blockSteam = blocked;
         GuardFailed = blocked && !EnsureSteamGuard();
+        SaveFailed = SaveSteamChoice?.Invoke(blocked) == false;
     }
 
     public IEnumerable<Option> Items => Groups.SelectMany(g => g.Items);

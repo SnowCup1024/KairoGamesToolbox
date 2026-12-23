@@ -29,7 +29,7 @@ internal sealed class Gameplay : Controls
     private readonly Option experience = new("角色经验", "仅放大获得的角色经验", Factor) { NormalMax = 2 };
     private readonly Option staff = new("员工经验", "仅放大获得的员工经验", Factor) { NormalMax = 2 };
     private readonly Option speed = new("员工移速", "仅调整店员移动", Factor, 5) { NormalMax = 3 };
-    private readonly Option free = new("免费建造", "建筑费用归零，保留解锁条件", Switch);
+    private readonly Option free = new("免费建造", "建筑和设施建造免金钱，仍需库存", Switch);
     private readonly Option gear = new("游戏速率", "加快游戏和界面，实际速率受性能影响", Factor, 5);
     private readonly Option fever = new("狂热积累", "提高 FEVER 增量，保留触发条件", Factor) { NormalMax = 2 };
 
@@ -78,10 +78,10 @@ internal sealed class Gameplay : Controls
     private bool InstallSteamGuard()
     {
         bool complete = true;
-        Protect(typeof(Trophy), nameof(Trophy.Unlock));
         Protect(typeof(SteamUserStats), nameof(SteamUserStats.SetAchievement));
         Protect(typeof(SteamUserStats), nameof(SteamUserStats.IndicateAchievementProgress));
         Protect(typeof(SteamUserStats), nameof(SteamUserStats.StoreStats));
+        Protect(typeof(Trophy), nameof(Trophy.Unlock));
         return complete;
 
         void Protect(Type type, string name)
@@ -181,6 +181,8 @@ internal sealed class Gameplay : Controls
         }
         catch (Exception ex) { staff.Available = false; warn(ex.ToString()); }
         Bind(typeof(Character), nameof(Character.GetClerkMoveSpeedRate), nameof(Speed), true, speed);
+        // TouchEvent_Build quotes ChipModel separately for single and batch placement.
+        Bind(typeof(ChipModel), nameof(ChipModel.GetBuildCost), nameof(Build), true, free);
         Bind(typeof(Architecture), nameof(Architecture.GetBuildCost), nameof(Build), true, free);
         Bind(typeof(AppData), nameof(AppData.AddFever), nameof(Fever), false, fever);
 

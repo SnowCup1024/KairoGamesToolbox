@@ -19,6 +19,15 @@ public sealed class Plugin : BasePlugin
         Config.SaveOnConfigSet = false;
         var zoom = Config.Bind("Overlay", "Zoom", 100);
         var gameplay = new Gameplay(hooks, message => Log.LogWarning(message));
+        var block = Config.Bind("Steam", "BlockAchievements", false);
+        // Restore before the first game update, without enabling cheats or waiting for a save.
+        if (block.Value) gameplay.SetSteamBlocked(true);
+        gameplay.SaveSteamChoice = enabled =>
+        {
+            block.Value = enabled;
+            try { Config.Save(); return true; }
+            catch (Exception ex) { Log.LogWarning(ex); return false; }
+        };
         var panel = new Panel(key, gameplay, message => Log.LogWarning(message))
         {
             Zoom = Math.Clamp(zoom.Value, 70, 150)

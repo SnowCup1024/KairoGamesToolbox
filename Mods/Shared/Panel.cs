@@ -26,7 +26,9 @@ internal sealed class Panel
     private bool replace;
     public bool Typing => edit?.Kind is ControlKind.Amount or ControlKind.Factor;
     private bool Warning => controls.BlockSteam && controls.GuardFailed;
-    private int Top => Warning ? 126 : 94;
+    private bool ShowSteam => controls.Cheats || controls.BlockSteam || !controls.Ready;
+    private bool SteamPrompt => pending is Risk.Block or Risk.Unblock;
+    private int Top => 94 + (Warning ? 32 : 0) + (controls.SaveFailed ? 32 : 0);
     private Group Section => controls.Cheats ? controls.Groups[group] : controls.Normal;
     private readonly Action<string> log;
 
@@ -94,7 +96,7 @@ internal sealed class Panel
         {
             if (Confirming) return Top + 286;
             if (edit?.Kind == ControlKind.Action) return Top + 394;
-            if (!controls.Cheats) return Top + Header + Rows(controls.Normal) + 96;
+            if (!controls.Cheats) return Top + (ShowSteam ? 2 : 1)*Header + Rows(controls.Normal) + 96;
             int height = Top + (2 + body.Length)*Header + (int)summary + 96;
             foreach (float size in body) height += (int)size;
             return height;
@@ -133,7 +135,7 @@ internal sealed class Panel
         if (!open && !controls.Cheats && !controls.Items.Any(i => i.Enabled)) return redraw;
         var previous = controls.Status;
         controls.Refresh();
-        if (session != controls.Session || (!controls.Ready && (edit != null || Confirming)))
+        if (session != controls.Session || (!controls.Ready && (edit != null || (Confirming && !SteamPrompt))))
         {
             session = controls.Session;
             Cancel();
@@ -197,14 +199,18 @@ internal sealed class Panel
             if (part == Part.Confirm)
             {
                 controls.Refresh();
-                if (controls.Ready && session == controls.Session)
+                if ((controls.Ready || SteamPrompt) && session == controls.Session)
                 {
                     switch (pending)
                     {
                         case Risk.EnableCheats: controls.SetCheats(true); break;
                         case Risk.Block: controls.SetSteamBlocked(true); break;
                         case Risk.Unblock: controls.SetSteamBlocked(false); break;
-                        case Risk.ExitAndUnblock: controls.SetCheats(false); group = 0; break;
+                        case Risk.ExitAndUnblock:
+                            controls.SetCheats(false);
+                            controls.SetSteamBlocked(false);
+                            group = 0;
+                            break;
                     }
                 }
                 Cancel();
@@ -226,7 +232,7 @@ internal sealed class Panel
             return;
         }
         controls.Refresh();
-        if (!controls.Ready || session != controls.Session)
+        if ((!controls.Ready && part != Part.Steam) || session != controls.Session)
         {
             Cancel();
             Notice("请在当前经营画面重新选择");
@@ -331,6 +337,11 @@ internal sealed class Panel
             s.Box(20,92,304,29,0xFF982D32,8);
             s.Text("拦截失败，Steam 成就仍可能解锁",31,96,14,0xFFFFFFFF,true);
         }
+        if (controls.SaveFailed)
+        {
+            s.Box(20,Top-34,304,29,0xFF982D32,8);
+            s.Text("屏蔽设置未保存，重启后请核对",31,Top-30,14,White,true);
+        }
         if (Confirming) DrawRisk(s);
         else if (edit == null || Typing)
         {
@@ -359,10 +370,12 @@ internal sealed class Panel
     {
         var (title, first, second, third, action) = pending switch
         {
+            Risk.EnableCheats when controls.BlockSteam => ("开启作弊模式？", "将保留现有的 Steam 成就屏蔽。",
+                "屏蔽可能不完整，成就仍可能解锁。", "作弊进度可能随存档保留。", "确认开启"),
             Risk.EnableCheats => ("开启作弊模式？", "默认允许解锁 Steam 成就。",
                 "作弊进度可能随存档保留。", "如需屏蔽，请在使用作弊功能前开启。", "确认开启"),
             Risk.Block => ("屏蔽 Steam 成就？", "屏蔽可能不完整，成就仍可能解锁。",
-                "游戏进度仍会保存。", "解除屏蔽或重启后可能补发成就。", "确认屏蔽"),
+                "重启后仍屏蔽此副本的所有存档。", "解除屏蔽后可能补发成就。", "确认屏蔽"),
             Risk.Unblock => ("解除 Steam 成就屏蔽？", "可能一次性解锁大量 Steam 成就。",
                 "游戏可能重新检查已达成的条件。", "再次屏蔽不会撤销已解锁的成就。", "解除屏蔽"),
             Risk.ExitAndUnblock => ("关闭作弊并解除屏蔽？", "可能一次性解锁大量 Steam 成就。",
@@ -399,7 +412,7 @@ internal sealed class Panel
         int y = Top;
         Toggle(s,Part.Cheats,y,"作弊模式");
         y += Header;
-        if (controls.Cheats)
+        if (ShowSteam)
         {
             Toggle(s,Part.Steam,y,"屏蔽 Steam 成就");
             y += Header;

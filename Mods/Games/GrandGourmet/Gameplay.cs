@@ -14,7 +14,7 @@ using Character = game.Character;
 
 namespace KairoMods;
 
-internal sealed class Gameplay : Controls
+internal sealed partial class Gameplay : Controls
 {
     private readonly Option keepCash = new("金钱不减", "支付时保留余额，仍需满足购买条件", Switch);
     private readonly Option income = new("金钱收入", "只放大正向收入，不影响手动设置", Factor) { NormalMax = 2 };
@@ -58,68 +58,6 @@ internal sealed class Gameplay : Controls
             new Group("速率与缩放", gear) { ShowZoom = true }
         };
         SetCheats(false);
-    }
-
-    // Keep the guard independent of the overlay lifetime, including rendering errors.
-    private static Gameplay? guarded;
-    private readonly HashSet<string> installedGuards = new();
-
-    protected override bool EnsureSteamGuard()
-    {
-        guarded = this;
-        try { return InstallSteamGuard(); }
-        catch (Exception ex)
-        {
-            warn($"Steam 成就接口不可用：{ex}");
-            return false;
-        }
-    }
-
-    private bool InstallSteamGuard()
-    {
-        bool complete = true;
-        Protect(typeof(SteamUserStats), nameof(SteamUserStats.SetAchievement));
-        Protect(typeof(SteamUserStats), nameof(SteamUserStats.IndicateAchievementProgress));
-        Protect(typeof(SteamUserStats), nameof(SteamUserStats.StoreStats));
-        Protect(typeof(Trophy), nameof(Trophy.Unlock));
-        return complete;
-
-        void Protect(Type type, string name)
-        {
-            if (installedGuards.Contains(name)) return;
-            try
-            {
-                hooks.Patch(AccessTools.Method(type, name),
-                    prefix: new HarmonyMethod(typeof(Gameplay), nameof(CanSend)));
-                installedGuards.Add(name);
-            }
-            catch (Exception ex)
-            {
-                complete = false;
-                warn($"Steam 成就拦截失败 {type.Name}.{name}：{ex}");
-            }
-        }
-    }
-
-    // Skipping the original returns false for Steam's boolean APIs.
-    private static bool CanSend() => guarded?.BlockSteam != true;
-
-    // Resolving AppData through Harmony triggers its native class initializer.
-    // Check an already running form through KairoLibrary before touching game types.
-    private static string? BaseScreen()
-    {
-        var manager = IApplication.GetCurrentApp()?.GetFormManager();
-        if (manager == null) return null;
-        for (int i = manager.GetFormsNum()-1; i >= 0; i--)
-        {
-            var screen = manager.GetForm(i);
-            if (screen == null) continue;
-            var klass = IL2CPP.il2cpp_object_get_class(screen.Pointer);
-            if (klass == IntPtr.Zero) continue;
-            var name = Marshal.PtrToStringUTF8(IL2CPP.il2cpp_class_get_name(klass));
-            if (name is nameof(GameForm) or "TitleForm") return name;
-        }
-        return null;
     }
 
     // The native options must be available even if the overlay has never opened.
@@ -357,15 +295,6 @@ internal sealed class Gameplay : Controls
         if (__0 <= 0 || active is not { Ready: true } g) return;
         var source = clerkDepth > 0 && g.staff.Enabled ? g.staff : g.experience;
         if (source.Enabled) __0 = Gain(__0, source.Value, int.MaxValue, __instance.exp_);
-    }
-
-    // Main.OnUpdate takes the Unity frame budget from the current form.
-    // Scale that budget without replaying input or re-entering a form's update.
-    private static void FrameRate(ref int __result)
-    {
-        // Preserve the low-rate idle mode. Apply the multiplier to the native rate only.
-        if (__result is > 2 and <= 120 && active is { Ready: true, Cheats: true } g && g.gear.Enabled)
-            __result *= g.gear.Value;
     }
 
     private static void Speed(ref int __result)

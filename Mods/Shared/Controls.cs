@@ -62,6 +62,8 @@ internal abstract class Controls
     public int Session { get; protected set; }
     public virtual void Prepare() { }
     public abstract void Refresh();
+    public virtual long Current(Option option) => Balance;
+    public virtual long Maximum(Option option) => Limit;
     public abstract string Preview(Option action);
     public abstract string Execute(Option action, long? amount);
 

@@ -4,10 +4,10 @@ namespace KairoMods;
 
 internal sealed class Panel
 {
-    public const int Width = 344, Height = 750;
+    public const int Width = 344, Height = GameInfo.Height;
     private const int Edge = 7, Radius = 19;
     private const uint White = 0xFFF6F6F6, Muted = 0xFFBDBDBD, Dark = 0xFF171717;
-    public enum Part { None, Body, Drag, Minimize, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Field, Cheats, Steam, Confirm,
+    public enum Part { None, Body, Drag, Minimize, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Field, Cheats, Steam, Confirm, Previous, Next,
         Group = 20, Row = 30, Less = 40, More = 50 }
     public ModShortcut Binding { get; set; }
     public string Shortcut => Binding.ToString();
@@ -19,7 +19,10 @@ internal sealed class Panel
     private readonly Controls controls;
     private readonly List<(int X, int Y, int W, int H, Part Id)> targets = new();
     private static readonly int[] Steps = { 1, 2, 3, 5, 10, 20 };
-    private int group, session;
+    private int group, session, page;
+    private const int PageSize = 6, SummarySize = 8;
+    private bool Paged(Group section) => controls.Groups.Length > 4 && !ReferenceEquals(section,controls.Normal) && section.Items.Length > PageSize;
+    private int Offset(Group section) => Paged(section) && group >= 0 && ReferenceEquals(section,Section) ? page * PageSize : 0;
     private Option? edit;
     private string input = "", message = "";
     private long expires, nextRefresh;
@@ -51,8 +54,12 @@ internal sealed class Panel
         foreach (var item in options) switches[item] = 0;
     }
 
-    private static int Rows(Group section) =>
-        (section.Items.Length + (section.ShowZoom ? 1 : 0)) * Row + (section.DividerBefore == null ? 0 : 8);
+    private int Rows(Group section)
+    {
+        int count = section.Items.Length;
+        if (Paged(section)) count = Math.Min(PageSize, count - Offset(section)) + 1;
+        return (count + (section.ShowZoom ? 1 : 0)) * Row + (section.DividerBefore == null ? 0 : 8);
+    }
 
     // Use the same interpolated heights for painting, clipping and pointer bounds.
     public bool Animate(float seconds)
@@ -89,6 +96,11 @@ internal sealed class Panel
             for (int i = 0; i < body.Length; i++)
                 body[i] = Move(body[i],i == group ? Rows(controls.Groups[i]) : 0);
             int rows = Math.Max(1,(enabledCount+1)/2);
+            if (group < 0 && controls.Groups.Length > 4)
+            {
+                page = Math.Min(page, Math.Max(0,enabledCount-1)/SummarySize);
+                rows = Math.Min(4,rows) + (enabledCount > SummarySize ? 1 : 0);
+            }
             summary = Move(summary,group < 0 ? 36 + rows*32 : 0);
         }
         return moving;
@@ -157,7 +169,7 @@ internal sealed class Panel
         expires = Environment.TickCount64 + 2600;
     }
 
-    private long Max => edit?.Kind == ControlKind.Factor ? edit.Max : controls.Limit;
+    private long Max => edit?.Kind == ControlKind.Factor ? edit.Max : controls.Maximum(edit!);
 
     public void Key(UnityEngine.KeyCode key, bool control)
     {
@@ -216,7 +228,7 @@ internal sealed class Panel
                         case Risk.ExitAndUnblock:
                             controls.SetCheats(false);
                             controls.SetSteamBlocked(false);
-                            group = 0;
+                            group = page = 0;
                             break;
                     }
                 }
@@ -228,14 +240,22 @@ internal sealed class Panel
         if (part == Part.Cheats && controls.Cheats && !controls.BlockSteam)
         {
             controls.SetCheats(false);
-            group = 0;
+            group = page = 0;
             Cancel();
             return;
         }
         if (part >= Part.Group && part < Part.Row)
         {
+            page = 0;
             group = group == part-Part.Group ? -1 : part-Part.Group;
             message = "";
+            return;
+        }
+        if (part is Part.Previous or Part.Next)
+        {
+            message = "";
+            int last = group < 0 ? (enabledCount-1)/SummarySize : (Section.Items.Length-1)/PageSize;
+            page = Math.Clamp(page + (part == Part.Next ? 1 : -1),0,last);
             return;
         }
         controls.Refresh();
@@ -272,7 +292,7 @@ internal sealed class Panel
                 if (edit.Kind == ControlKind.Amount)
                 {
                     if (!long.TryParse(input, out long number) || number < 0 || number > Max)
-                    { Notice($"金额范围 0 至 {Max:N0}"); return; }
+                    { Notice($"数值范围 0 至 {Max:N0}"); return; }
                     amount = number;
                 }
                 var action = edit;
@@ -285,7 +305,7 @@ internal sealed class Panel
             return;
         }
         if (group < 0 || part < Part.Row || part >= Part.More+10) return;
-        int row = (part-Part.Row)%10;
+        int row = (part-Part.Row)%10 + Offset(Section);
         if (row >= Section.Items.Length) return;
         var item = Section.Items[row];
         if (!item.Available) { Notice("该功能在当前游戏中不可用"); return; }
@@ -303,7 +323,7 @@ internal sealed class Panel
         }
         edit = item;
         replace = true;
-        input = item.Kind == ControlKind.Factor ? item.Value.ToString() : controls.Balance.ToString();
+        input = item.Kind == ControlKind.Factor ? item.Value.ToString() : controls.Current(item).ToString();
     }
 
     private void Button(Surface s, Part part, int x, int y, int w, int h, string text, bool lit = false, bool enabled = true)
@@ -420,6 +440,13 @@ internal sealed class Panel
         s.Box(271+22*slide,y+9,17,17,slide > .5f ? Dark : White,9);
     }
 
+    private void Pager(Surface s, int y, int pages)
+    {
+        Button(s,Part.Previous,20,y,90,29,"上一页",false,page > 0);
+        s.Text($"{page+1} / {pages}",110,y,13,Muted,false,29,124);
+        Button(s,Part.Next,234,y,90,29,"下一页",false,page+1 < pages);
+    }
+
     private void ListGroups(Surface s)
     {
         int y = Top;
@@ -455,9 +482,11 @@ internal sealed class Panel
             int start = y, firstTarget = targets.Count;
             int reveal = controls.Cheats ? (int)body[n] : Rows(section);
             s.Clip(y,reveal);
-            for (int i = 0; i < section.Items.Length; i++, y += Row)
+            int offset = Offset(section);
+            int count = Paged(section) ? Math.Min(PageSize,section.Items.Length-offset) : section.Items.Length;
+            for (int i = 0; i < count; i++, y += Row)
             {
-                var item = section.Items[i];
+                var item = section.Items[offset+i];
                 if (item == section.DividerBefore)
                 {
                     s.Box(35,y+2,274,.75f,0xFF464646);
@@ -507,6 +536,7 @@ internal sealed class Panel
                 else Button(s,Part.Row+i,236,y+2,81,30,item.Kind == ControlKind.Amount ? "输入" : "查看");
                 targets.Add((20,y,item.Kind == ControlKind.Factor && item.Max > 2 ? 164 : 304,35,Part.Row+i));
             }
+            if (Paged(section)) Pager(s,y,(section.Items.Length+PageSize-1)/PageSize);
             if (section.ShowZoom)
             {
                 if (Hover is Part.Minus or Part.Reset or Part.Plus) hint = "点击百分比恢复 100%";
@@ -526,7 +556,10 @@ internal sealed class Panel
             s.Clip(y,(int)summary);
             int index = 0;
             s.Text("当前持续效果",25,y+5,14,White,true);
-            foreach (var option in controls.Items.Where(i => i.Enabled))
+            bool pages = controls.Groups.Length > 4 && enabledCount > SummarySize;
+            var effects = controls.Items.Where(i => i.Enabled);
+            if (pages) effects = effects.Skip(page*SummarySize).Take(SummarySize);
+            foreach (var option in effects)
             {
                 int left = 20 + index%2*156, top = y+34 + index/2*32;
                 int width = index == enabledCount-1 && index%2 == 0 ? 304 : 148;
@@ -536,14 +569,15 @@ internal sealed class Panel
                 s.Text(value,left+width-12-value.Length*(option.Kind == ControlKind.Factor ? 8 : 12),top+4,12,White,true);
                 index++;
             }
-            if (index == 0) s.Text("暂未启用，展开上方分组可调整",25,y+35,13,Muted);
+            if (pages && group < 0 && summary >= 194) Pager(s,y+165,(enabledCount+SummarySize-1)/SummarySize);
+            if (index == 0) s.Text(message.Length > 0 ? message : "暂未启用，展开上方分组可调整",25,y+35,13,Muted);
             s.ResetClip();
 
         }
-        if (Typing) hint = edit!.Kind == ControlKind.Amount ? "回车确认金额并随游戏保存，Esc 取消" :
+        if (Typing) hint = edit!.Kind == ControlKind.Amount ? "回车确认数值并随游戏保存，Esc 取消" :
             $"输入 1 至 {Max}，回车确认，Esc 取消";
         if (!SummaryOnly) s.Text(message.Length > 0 ? message : hint,26,FullHeight-88,13,Muted);
-        else if (message.Length > 0) s.Text(message,25,FullHeight-76,12,Muted);
+
     }
 
     private void Editor(Surface s, Option item, int offset)

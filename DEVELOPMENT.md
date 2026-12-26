@@ -62,11 +62,11 @@ Version.props        产品数字版本和发布通道
 
 ## 游戏内面板
 
-《ONE PIECE 海洋盛宴》插件独立于 WinUI 工程，使用 BepInEx 6 IL2CPP x86 #794 自带的 .NET 6 运行时。将官方依赖包解压到 `.Build/Dependencies/BepInEx-794`。编译时使用同一游戏生成的 interop 引用，默认目录为 `.Build/Dependencies/OPGG-interop`，也可用 `-p:InteropDir=绝对路径` 指向测试副本的 `BepInEx/interop`。
+《ONE PIECE 海洋盛宴》和《飞空艇探险物语》插件独立于 WinUI 工程，使用 BepInEx 6 IL2CPP x86 #794 自带的 .NET 6 运行时。将官方依赖包解压到 `.Build/Dependencies/BepInEx-794`。编译时使用同一游戏生成的 interop 引用，两个项目的默认目录分别为 `.Build/Dependencies/OPGG-interop` 和 `.Build/Dependencies/Sky-interop`，也可用 `-p:InteropDir=绝对路径` 指向测试副本的 `BepInEx/interop`。
 
 运行 `dotnet build Mods/Games/GrandGourmet -c Release`，将 `.Build/Output/GrandGourmet/Release/net6.0/KairoMods.GrandGourmet.dll` 放到已安装对应依赖的测试副本的 `BepInEx/plugins/GrandGourmet`。首次手动部署时在该副本的 BepInEx.cfg 中关闭 Logging 下的 UnityLogListening 和 Logging.Console 下的 Enabled，将 IL2CPP 下的 UnityBaseLibrariesSource 留空。快捷键由工具箱写入 BepInEx/config/KairoMods.shortcut，手动部署时填写一行组合键，例如 Ctrl + Alt + F10。依赖、生成引用与游戏文件均只保存在 Git 已忽略的目录。
 
-模组可以单独发布。使用 `dotnet build Mods/Games/GrandGourmet -c Release -p:ModRevision=1` 编译，然后运行 `pwsh -NoProfile -File Scripts/PackageGrandGourmet.ps1 -Revision 1`。示例中的 1 是当前工具箱轮次内的模组序号，同一轮迭代必须递增。包名与 DLL 产品版本使用 Version.props 的四段版本加序号，BepInEx 加载器使用阶段、轮次和序号。将生成的独立 ZIP 与 latest.json 一起提交到同仓库的 Mods/Packages/3905010，禁止混入第三方依赖和游戏文件。
+模组可以单独发布。使用 `dotnet build Mods/Games/GrandGourmet -c Release -p:ModRevision=1` 编译，然后运行 `pwsh -NoProfile -File Scripts/PackageMod.ps1 -Game GrandGourmet -Revision 1`。《飞空艇探险物语》编译项目和打包参数中的 GrandGourmet 均换为 Skyship。示例中的 1 是当前工具箱轮次内该游戏的模组序号，同一轮迭代必须递增。包名与 DLL 产品版本使用 Version.props 的四段版本加序号，BepInEx 加载器使用阶段、轮次和序号。将生成的独立 ZIP 与 latest.json 一起提交到同仓库的 `Mods/Packages/<AppID>`（3905010 或 4424950），禁止混入第三方依赖和游戏文件。
 
 ## 版本命名
 

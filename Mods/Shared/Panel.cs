@@ -11,7 +11,9 @@ internal sealed class Panel
         Group = 20, Row = 30, Less = 40, More = 50 }
     public ModShortcut Binding { get; set; }
     public string Shortcut => Binding.ToString();
+    private float fold;
     public bool Minimized;
+    private bool SummaryOnly => controls.Cheats && group < 0 && !Confirming && edit == null;
     public int Zoom = 100;
     public Part Hover;
     private readonly Controls controls;
@@ -65,6 +67,7 @@ internal sealed class Panel
             return Math.Abs(next-goal) < epsilon ? goal : next;
         }
 
+        fold = Move(fold,Minimized ? 1 : 0,.002f);
         cheatSlide = Move(cheatSlide,controls.Cheats ? 1 : 0,.015f);
         steamSlide = Move(steamSlide,controls.BlockSteam ? 1 : 0,.015f);
         enabledCount = 0;
@@ -91,15 +94,16 @@ internal sealed class Panel
         return moving;
     }
 
-    public int VisibleHeight
+    public int VisibleHeight => 62 + (int)MathF.Round((FullHeight-62)*(1-fold));
+
+    private int FullHeight
     {
         get
         {
-            if (Minimized) return 62;
             if (Confirming) return Top + 286;
             if (edit?.Kind == ControlKind.Action) return Top + 394;
             if (!controls.Cheats) return Top + (ShowSteam ? 2 : 1)*Header + Rows(controls.Normal) + 96;
-            int height = Top + (2 + body.Length)*Header + (int)summary + 96;
+            int height = Top + (2 + body.Length)*Header + (int)summary + (SummaryOnly ? 68 : 96);
             foreach (float size in body) height += (int)size;
             return height;
         }
@@ -111,7 +115,8 @@ internal sealed class Panel
         float dx = x - Math.Clamp(x, inset, Width-inset);
         float dy = y - Math.Clamp(y, inset, VisibleHeight-inset);
         if (dx*dx + dy*dy > Radius*Radius) return Part.None;
-        if (Minimized || y < 54) return x >= 289 ? Part.Close : x >= 255 ? Part.Minimize : Part.Drag;
+        if (y < 54) return x >= 289 ? Part.Close : x >= 255 ? Part.Minimize : Part.Drag;
+        if (fold > 0 || Minimized) return Part.Body;
         foreach (var t in targets)
             if (x >= t.X && x < t.X+t.W && y >= t.Y && y < t.Y+t.H) return t.Id;
         return Part.Body;
@@ -306,14 +311,14 @@ internal sealed class Panel
         if (enabled) targets.Add((x,y,w,h,part));
         bool hot = enabled && Hover == part;
         s.Box(x,y,w,h,lit ? hot ? 0xFFFFFFFF : 0xFFE2E2E2 : hot ? 0xFF505050 : 0xFF313131, 9);
-        float width = 0;
-        foreach (char c in text) width += c > 255 && c != '−' ? 14 : 8.5f;
-        s.Text(text,x+(w-width)/2,y+(h-20)/2,14,!enabled ? 0xFF878787 : lit ? Dark : White,true);
+        s.Text(text,x,y,14,!enabled ? 0xFF878787 : lit ? Dark : White,true,h,w);
     }
 
     public void Paint(Surface s)
     {
         targets.Clear();
+        s.Bottom = Height;
+        s.ResetClip();
         s.Clear();
         int height = VisibleHeight;
         for (int i = 5; i > 0; i--)
@@ -321,22 +326,24 @@ internal sealed class Panel
         s.Box(7,7,330,height-14,0xFF575757,Radius);
         s.Box(8,8,328,height-16,Dark,Radius-1);
         s.Box(9,9,326,44,0xFF292929,Radius-2);
-        if (!Minimized) s.Box(9,33,326,20,0xFF292929);
+        if (height > 62) s.Box(9,33,326,Math.Min(20,height-62),0xFF292929);
         for (int i = 0; i < 3; i++)
         {
             int y = 24+i*6;
             s.Box(25,y,18,1.5f,Muted,.75f);
             s.Box(i == 1 ? 35 : 28,y-2,4,5.5f,White,2);
         }
-        s.Text("模组设置菜单",54,19,16,White,true);
+        s.Text("模组设置菜单",54,9,16,White,true,44);
         int count = enabledCount;
-        s.Text($"已启用 {count}",190,22,12,count > 0 ? White : Muted);
+        s.Text($"已启用 {count}",190,9,12,count > 0 ? White : Muted,false,44);
         s.Box(259,16,29,29,Hover == Part.Minimize ? 0xFF585858 : 0xFF383838,14.5f);
         s.Box(267,30,13,1.5f,White,.75f);
         if (Minimized) s.Box(273,24,1.5f,13,White,.75f);
         s.Box(294,16,29,29,Hover == Part.Close ? 0xFF585858 : 0xFF383838,14.5f);
-        s.Text("×",301,15,20,White);
-        if (Minimized) { s.Upload(); return; }
+        s.Text("×",294,16,20,White,false,29,29);
+        if (height <= 62) { s.Upload(); return; }
+        s.Bottom = height - 14;
+        s.ResetClip();
         s.Text(controls.Status,25,64,13,White,true);
         if (Warning)
         {
@@ -356,7 +363,7 @@ internal sealed class Panel
         }
         else Editor(s,edit,Top-94);
 
-        int footer = height - 56;
+        int footer = FullHeight - 56;
         s.Box(25,footer,294,1,0xFF333333);
         s.Text("开关菜单",25,footer+15,13,Muted);
         int right = 319;
@@ -366,7 +373,7 @@ internal sealed class Panel
             right -= width;
             s.Box(right,footer+13,width,24,0xFF484848,7);
             s.Box(right+1,footer+14,width-2,21,0xFF2A2A2A,6);
-            s.Text(key,right+8,footer+16,12,White,true);
+            s.Text(key,right,footer+13,12,White,true,24,width);
             right -= 4;
         }
         s.Upload();
@@ -402,7 +409,7 @@ internal sealed class Panel
     {
         targets.Add((20,y,304,35,id));
         s.Box(20,y,304,35,Hover == id ? 0xFF414141 : 0xFF2C2C2C,9);
-        s.Text(label,35,y+7,14,White,true);
+        s.Text(label,35,y,14,White,true,35);
         Switch(s,y,id == Part.Cheats ? cheatSlide : steamSlide);
     }
 
@@ -437,11 +444,11 @@ internal sealed class Panel
                 targets.Add((20,y,304,35,Part.Group+n));
                 s.Box(20,y,304,35,expanded ? 0xFFDFDFDF : Hover == Part.Group+n ? 0xFF464646 : 0xFF303030,10);
                 uint ink = expanded ? Dark : White;
-                s.Text(expanded ? "−" : "+",32,y+5,16,ink,true);
-                s.Text(section.Title,58,y+6,14,ink,true);
+                s.Text(expanded ? "−" : "+",28,y,16,ink,true,35,20);
+                s.Text(section.Title,58,y,14,ink,true,35);
                 if (section.ShowZoom)
-                    s.Text($"{section.Items[0].Value}×  ·  {Zoom}%",226,y+7,13,ink,true);
-                else s.Text($"{total} / {section.Items.Length}",273,y+7,13,ink,true);
+                    s.Text($"{section.Items[0].Value}×  ·  {Zoom}%",217,y,13,ink,true,35,100);
+                else s.Text($"{total} / {section.Items.Length}",265,y,13,ink,true,35,52);
                 y += Header;
                 if ((int)body[n] == 0) continue;
             }
@@ -462,7 +469,7 @@ internal sealed class Panel
                 if (hot) hint = controls.Cheats ? item.Hint : item.Max == 2 ? "勾选启用 2 倍，取消恢复 1 倍" : $"点击倍率可输入 1 至 {item.Max}";
                 if (hot || item.Enabled) s.Box(20,y,304,35,hot ? 0xFF343434 : 0xFF252525,9);
                 if (item.Enabled) s.Box(24,y+10,3,15,White,1.5f);
-                s.Text(item.Label,35,y+7,14,ready ? White : Muted,item.Enabled);
+                s.Text(item.Label,35,y,14,ready ? White : Muted,item.Enabled,35);
                 if (!ready) { s.Text(controls.Ready ? "不可用" : "待进入",263,y+8,12,Muted); continue; }
                 if (item == edit && Typing)
                 {
@@ -503,7 +510,7 @@ internal sealed class Panel
             if (section.ShowZoom)
             {
                 if (Hover is Part.Minus or Part.Reset or Part.Plus) hint = "点击百分比恢复 100%";
-                s.Text("界面缩放",35,y+7,14,White);
+                s.Text("界面缩放",35,y,14,White,false,35);
                 Button(s,Part.Minus,187,y+2,32,30,"−",false,Zoom > 70);
                 Button(s,Part.Reset,222,y+2,60,30,$"{Zoom}%");
                 Button(s,Part.Plus,285,y+2,32,30,"+",false,Zoom < 150);
@@ -531,11 +538,12 @@ internal sealed class Panel
             }
             if (index == 0) s.Text("暂未启用，展开上方分组可调整",25,y+35,13,Muted);
             s.ResetClip();
-            if (group < 0 && Hover is not (Part.Cheats or Part.Steam)) hint = "读档或新开游戏时自动关闭持续效果";
+
         }
         if (Typing) hint = edit!.Kind == ControlKind.Amount ? "回车确认金额并随游戏保存，Esc 取消" :
             $"输入 1 至 {Max}，回车确认，Esc 取消";
-        s.Text(message.Length > 0 ? message : hint,26,VisibleHeight-88,13,Muted);
+        if (!SummaryOnly) s.Text(message.Length > 0 ? message : hint,26,FullHeight-88,13,Muted);
+        else if (message.Length > 0) s.Text(message,25,FullHeight-76,12,Muted);
     }
 
     private void Editor(Surface s, Option item, int offset)

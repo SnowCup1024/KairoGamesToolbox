@@ -35,17 +35,20 @@ internal sealed class Surface : IDisposable
             if (GdipCreateFontFamilyFromName("Microsoft YaHei UI", 0, out family) != 0)
                 Check(GdipGetGenericFontFamilySansSerif(out family));
             Check(GdipStringFormatGetGenericTypographic(out format));
+            Check(GdipSetStringFormatLineAlign(format, 1));
             Texture = new Texture2D(w, h, TextureFormat.BGRA32, false) { hideFlags = HideFlags.HideAndDontSave };
         }
         catch { Dispose(); throw; }
     }
 
+    internal int Bottom = Panel.Height;
     internal void Clip(int top, int height) =>
-        Check(GdipSetClipRect(graphics, 0, top, Panel.Width, height, 0));
-    internal void ResetClip() => Check(GdipResetClip(graphics));
+        Check(GdipSetClipRect(graphics, 0, top, Panel.Width, Math.Clamp(Bottom-top, 0, height), 0));
+    internal void ResetClip() => Clip(0, Panel.Height);
 
     [DllImport(Lib)] private static extern int GdipSetClipRect(nint graphics, float x, float y, float width, float height, int mode);
-    [DllImport(Lib)] private static extern int GdipResetClip(nint graphics);
+    [DllImport(Lib)] private static extern int GdipSetStringFormatLineAlign(nint format, int align);
+    [DllImport(Lib)] private static extern int GdipSetStringFormatAlign(nint format, int align);
 
     internal void Clear() => Check(GdipGraphicsClear(graphics, 0));
     internal void Upload()
@@ -74,7 +77,7 @@ internal sealed class Surface : IDisposable
         finally { GdipDeletePath(path); }
     }
 
-    internal void Text(string value, float x, float y, int size, uint color, bool bold = false)
+    internal void Text(string value, float x, float y, int size, uint color, bool bold = false, float height = 0, float centerWidth = 0)
     {
         if (!fonts.TryGetValue((size, bold), out var font))
         {
@@ -82,7 +85,9 @@ internal sealed class Surface : IDisposable
             fonts.Add((size, bold), font);
         }
         GdipSetSolidFillColor(brush, color);
-        var bounds = new Bounds(x, y, 0, 0);
+        if (height == 0) height = size * 1.55f;
+        var bounds = new Bounds(x, y, centerWidth > 0 ? centerWidth : Width + Panel.Width, height);
+        Check(GdipSetStringFormatAlign(format, centerWidth > 0 ? 1 : 0));
         Check(GdipDrawString(graphics, value, value.Length, font, ref bounds, format, brush));
     }
 

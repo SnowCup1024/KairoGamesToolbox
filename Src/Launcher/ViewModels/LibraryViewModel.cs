@@ -58,6 +58,9 @@ public sealed class LibraryViewModel : ObservableObject
 
     public event Action<Game[]>? CatalogLoaded;
     private Catalog? catalog;
+
+    internal IEnumerable<string> ModRoots() => local.Select(copy => copy.Directory)
+        .Concat((catalog?.Games ?? []).Select(game => Steam.InstallDirectory(game.Appid)).OfType<string>());
     private LocalInstall[] local = [];
     public IEnumerable<LocalInstall> Copies(uint id) => local.Where(item => item.AppId == id);
     public bool IsFavorite(uint id) => settings.IsFavorite(id);
@@ -229,7 +232,7 @@ public sealed class LibraryViewModel : ObservableObject
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException
             or InvalidDataException or JsonException or UnauthorizedAccessException)
         {
-            BetaLog.Write("刷新游戏目录失败", e);
+            BetaLog.Write(e is HttpRequestException { StatusCode: { } code } ? $"刷新游戏目录失败 HTTP {(int)code}" : "刷新游戏目录失败", e);
             warning = catalog == null ? "无法载入游戏目录。" : "在线目录更新失败，正在使用本地数据。";
         }
         finally

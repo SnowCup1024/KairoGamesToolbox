@@ -1,4 +1,6 @@
 {
+  "Plugin": "GrandGourmet",
+  "Executable": "OPGG",
   "Version": "2.0.10.3.12",
   "Sha256": "E8DB0ED4F2072FBC1852BE8DA1559A50A6D348FAE23A293CED39E9B94F0DA2BE"
 }

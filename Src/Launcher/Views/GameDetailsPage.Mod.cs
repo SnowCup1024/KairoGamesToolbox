@@ -9,62 +9,87 @@ public sealed partial class GameDetailsPage
     private uint modGame;
     private bool modBusy, checking, canInstall, hasMod;
     private CancellationTokenSource? modRequest;
-    private GameMod.Release? latest;
-
     private void UpdateModButtons()
     {
-        if (modGame != GameMod.Id) return;
-        bool idle = !modBusy && !checking && !requesting &&
+        CheckMod.IsEnabled = !checking && !modBusy;
+        bool idle = CheckMod.IsEnabled && !requesting &&
             selected is { Action: Operation.Play, Path: { } path } && model.Runtime.Status(path) == null;
-        InstallMod.IsEnabled = idle && (canInstall || latest == null);
+        InstallMod.Visibility = Show(canInstall);
+        InstallMod.IsEnabled = idle && canInstall;
         RemoveMod.IsEnabled = idle && hasMod;
         RemoveMod.Visibility = Show(hasMod);
     }
 
-    private async void RefreshMod()
+    private void CheckModClick(object sender, RoutedEventArgs args) => RefreshMod(true);
+
+    private async void RefreshMod(bool manual = false)
     {
         modRequest?.Cancel();
-        ModPanel.Visibility = Show(modGame == GameMod.Id);
-        ModBadge.Text = "暂未开放";
-        if (modGame != GameMod.Id || modBusy) return;
-        hasMod = checking = canInstall = false;
-        latest = null;
-        ModProgress.Visibility = Visibility.Collapsed;
-        ModProgress.IsIndeterminate = false;
-        InstallMod.Content = "安装模组";
-        ModSource.Text = selected?.Name ?? "未选择副本";
-        if (selected is not { Action: Operation.Play, Path: { } path })
-        {
-            ModBadge.Text = "未安装游戏";
-            ModState.Text = "请先安装游戏，或在启动卡片中选择已安装的副本。";
-            UpdateModButtons();
-            return;
-        }
+        if (modBusy) return;
         using var request = modRequest = new CancellationTokenSource();
         checking = true;
-        UpdateModButtons();
+        hasMod = canInstall = false;
+        ModSource.Text = selected?.Name ?? "未选择副本";
+        ModProgress.Visibility = Visibility.Visible;
+        ModProgress.IsIndeterminate = true;
         ModBadge.Text = "检查中";
-        ModState.Text = "正在检查此副本及最新模组…";
+        CheckMod.Content = "检查中…";
+        ModState.Text = "正在检查最新模组…";
+        UpdateModButtons();
+        string stamp = manual ? $"上次检查 {DateTime.Now:HH:mm:ss} · " : "";
         try
         {
-            var version = GameMod.Installed(path);
-            hasMod = version != null;
-            ModBadge.Text = version == null ? "未安装" : $"v{version}";
-            var release = await GameMod.LatestAsync(request.Token);
+            var path = selected is { Action: Operation.Play } ? selected.Path : null;
+            string? version = null;
+            string? localIssue = null;
+            if (path != null)
+            {
+                try
+                {
+                    version = GameMod.Installed(path)?.Version;
+                    hasMod = version != null;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    BetaLog.Write("读取本地模组失败", e);
+                    localIssue = e is DirectoryNotFoundException ? "找不到游戏目录，请重新扫描。" :
+                        "无法读取本地模组，请检查目录权限、链接或文件冲突。";
+                }
+            }
+            var release = await GameMod.LatestAsync(modGame, request.Token, manual);
             if (request.IsCancellationRequested) return;
+            ModBadge.Text = version != null ? $"v{version}" : release == null ? "暂无可用模组" :
+                path == null ? "未安装游戏" : localIssue != null ? "目录异常" : "未安装";
+            CheckMod.Content = "检查更新";
+            if (release == null)
+            {
+                ModState.Text = stamp + (hasMod ? "暂无可用模组，已安装版本可继续使用。" : "此游戏暂未发布模组。");
+                return;
+            }
+            if (localIssue != null || path == null)
+            {
+                ModState.Text = stamp + $"可用版本 {release.Version} · " + (localIssue ?? "请选择已安装的游戏副本。");
+                return;
+            }
             canInstall = version == null || GameMod.Newer(release.Version, version);
-            latest = release;
-            InstallMod.Content = version == null ? "安装模组" : canInstall ? "更新模组" : "已是最新版本";
-            ModState.Text = canInstall ? $"可用版本  {release.Version}  ·  需在设置中下载共用依赖" :
-                "在设置 → 模组管理中更改菜单快捷键。";
+            InstallMod.Content = hasMod ? "更新模组" : "安装模组";
+            ModState.Text = stamp + (canInstall ? $"可用版本 {release.Version} · 需在设置中下载共用依赖" :
+                "已是最新版本 · 在设置 → 模组管理中更改快捷键。");
         }
         catch (Exception error) when (!request.IsCancellationRequested)
         {
-            BetaLog.Write("检查游戏模组失败", error);
-            InstallMod.Content = "重新检查";
-            ModBadge.Text = hasMod ? ModBadge.Text : "检查失败";
-            ModState.Text = error is InvalidDataException && hasMod ? "本地版本信息无效，请卸载后重新安装。" :
-                "无法确认最新版本，请检查网络和目录权限。已安装的面板可离线使用。";
+            string reason = error switch
+            {
+                HttpRequestException { StatusCode: { } code } => $"GitHub 返回 HTTP {(int)code}",
+                OperationCanceledException => "连接 GitHub 超时",
+                InvalidDataException or System.Text.Json.JsonException => "模组版本信息无效",
+                _ => "无法连接 GitHub，请检查网络"
+            };
+            BetaLog.Write($"检查游戏模组失败 · {reason}", error);
+            CheckMod.Content = "重新检查";
+            ModBadge.Text = "检查失败";
+            ModState.Text = stamp + reason + (hasMod ? "。已安装版本可离线使用。" : "。");
+            if (manual) warn($"模组检查失败，{reason}。");
         }
         catch (Exception) when (request.IsCancellationRequested) { }
         finally
@@ -73,6 +98,8 @@ public sealed partial class GameDetailsPage
             {
                 modRequest = null;
                 checking = false;
+                ModProgress.IsIndeterminate = false;
+                ModProgress.Visibility = Visibility.Collapsed;
                 UpdateModButtons();
             }
         }
@@ -80,10 +107,11 @@ public sealed partial class GameDetailsPage
 
     private async void ChangeMod(object sender, RoutedEventArgs args)
     {
-        if (modBusy || checking || modGame != GameMod.Id ||
+        if (modBusy || checking ||
             selected is not { Action: Operation.Play, Path: { } path } target) return;
         bool remove = ReferenceEquals(sender, RemoveMod);
-        if (!remove && latest == null) { RefreshMod(); return; }
+        if (!remove && !canInstall) return;
+        var id = modGame;
         modBusy = true;
         SourceList.IsHitTestVisible = false;
         UpdateAction();
@@ -93,7 +121,7 @@ public sealed partial class GameDetailsPage
         using var request = modRequest = new CancellationTokenSource();
         try
         {
-            if (target.Local) await model.ResolveLaunchFileAsync(new(GameMod.Id, path));
+            if (target.Local) await model.ResolveLaunchFileAsync(new(id, path));
             if (!remove && !await ModDependency.AvailableAsync())
             {
                 warn("请先在设置 → 模组管理中下载共用依赖。");
@@ -110,8 +138,9 @@ public sealed partial class GameDetailsPage
             else
             {
                 ModState.Text = "正在下载并校验模组，随后安装到当前副本…";
-                var current = await GameMod.LatestAsync(request.Token);
-                await Task.Run(() => GameMod.InstallAsync(path, current, request.Token));
+                var current = await GameMod.LatestAsync(id, request.Token, manual: true)
+                    ?? throw new InvalidDataException("暂无可用模组。");
+                await Task.Run(() => GameMod.InstallAsync(path, id, current, request.Token));
             }
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
@@ -125,7 +154,7 @@ public sealed partial class GameDetailsPage
             modRequest = null;
             modBusy = false;
             SourceList.IsHitTestVisible = true;
-            if (IsLoaded) { RefreshMod(); UpdateAction(); }
+            if (IsLoaded && modGame != 0) { RefreshMod(); UpdateAction(); }
         }
     }
 }

@@ -7,11 +7,6 @@ public sealed record Catalog(int SchemaVersion, CatalogSync Sync, DateTimeOffset
 
 public sealed class CatalogService
 {
-    private const string Endpoint = "https://raw.githubusercontent.com/SnowCup1024/KairoGamesToolbox/main/Catalog/games.json";
-    private static readonly HttpClient Client = new()
-    {
-        Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 4 * 1024 * 1024
-    };
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
     private static readonly string Cache = AppPaths.Catalog;
 
@@ -48,7 +43,7 @@ public sealed class CatalogService
 
     public async Task<(Catalog Data, bool Cached)> DownloadAsync(Catalog current, CancellationToken token)
     {
-        var bytes = await Client.GetByteArrayAsync(Endpoint, token).ConfigureAwait(false);
+        var bytes = (await RepositoryFiles.ReadAsync("Catalog/games.json", token).ConfigureAwait(false))!;
         using var stream = new MemoryStream(bytes);
         var remote = Parse(stream);
         // CDN 可能暂时返回发布前的目录。保留较新的本地数据和同步状态，不覆盖缓存。

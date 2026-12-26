@@ -19,6 +19,6 @@ $product = (Get-Item -LiteralPath $dll).VersionInfo.ProductVersion
 if ($product -ne $version) { throw "当前 DLL 版本为 $product，请先使用 -p:ModRevision=$Revision 编译。" }
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 Compress-Archive -LiteralPath $dll -DestinationPath $zip
-[ordered]@{ Version = $version; Sha256 = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash } |
+[ordered]@{ Plugin = 'GrandGourmet'; Executable = 'OPGG'; Version = $version; Sha256 = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash } |
     ConvertTo-Json | Set-Content -LiteralPath $index -Encoding utf8
 Write-Output $zip

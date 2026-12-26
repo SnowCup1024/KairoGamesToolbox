@@ -49,6 +49,7 @@ public sealed partial class GameDetailsPage : UserControl
         {
             artwork?.Cancel();
             modRequest?.Cancel();
+            modGame = 0;
             model.Runtime.Changed -= UpdateAction;
             model.Clock.Updated -= RefreshTime;
         };

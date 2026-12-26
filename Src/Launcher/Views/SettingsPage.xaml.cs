@@ -121,9 +121,7 @@ public sealed partial class SettingsPage : UserControl
         MenuKey.IsEnabled = false;
         try
         {
-            var roots = library.Copies(GameMod.Id).Select(copy => copy.Directory).ToList();
-            if (library.Steam.InstallDirectory(GameMod.Id) is { } steam) roots.Add(steam);
-            int failed = await ModMenus.ApplyAsync(key, roots.ToArray());
+            int failed = await ModMenus.ApplyAsync(key, library.ModRoots().ToArray());
             MenuKey.Content = key.ToString();
             if (failed > 0) Model.Notify($"快捷键已保存，{failed} 个副本同步失败。请检查目录权限后重新保存。");
         }

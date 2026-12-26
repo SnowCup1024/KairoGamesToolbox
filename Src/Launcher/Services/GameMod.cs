@@ -8,15 +8,9 @@ namespace KairosoftGameToolbox.Services;
 
 internal static class GameMod
 {
-    internal const uint Id = 3905010;
-    private const string Dll = "KairoMods.GrandGourmet.dll";
-    private const string Repository = "https://raw.githubusercontent.com/SnowCup1024/KairoGamesToolbox/main/Mods/Packages/3905010/";
-    private static readonly HttpClient Web = new(new HttpClientHandler { AllowAutoRedirect = false })
-    {
-        Timeout = TimeSpan.FromSeconds(35), MaxResponseContentBufferSize = 4 * 1024 * 1024
-    };
+    internal sealed record Release(string Version, string Sha256, string Plugin, string Executable);
+    internal sealed record Local(string File, string Version);
 
-    internal sealed record Release(string Version, string Sha256);
     private static int[] Numbers(string version)
     {
         var parts = version.Split('.');
@@ -28,17 +22,19 @@ internal static class GameMod
     internal static bool Newer(string remote, string installed) =>
         Numbers(remote).AsSpan().SequenceCompareTo(Numbers(installed)) > 0;
 
-    internal static async Task<Release> LatestAsync(CancellationToken token)
+    internal static async Task<Release?> LatestAsync(uint id, CancellationToken token, bool manual = false)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, Repository + "latest.json");
-        request.Headers.CacheControl = new() { NoCache = true };
-        using var response = await Web.SendAsync(request, token);
-        response.EnsureSuccessStatusCode();
-        var release = JsonSerializer.Deserialize<Release>(await response.Content.ReadAsByteArrayAsync(token));
-        if (release?.Version == null || release.Sha256?.Length != 64) throw new InvalidDataException();
+        var bytes = await RepositoryFiles.ReadAsync($"Mods/Packages/{id}/latest.json", token, optional: true, refresh: manual);
+        if (bytes == null) return null;
+        var release = JsonSerializer.Deserialize<Release>(bytes);
+        if (release?.Version == null || release.Sha256?.Length != 64 ||
+            !ValidName(release.Plugin) || !ValidName(release.Executable)) throw new InvalidDataException();
         Numbers(release.Version);
         return release;
     }
+
+    private static bool ValidName(string? name) => name is { Length: > 0 and <= 80 } &&
+        name.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
     // Only the fixed plugin and verified framework entries may reach the selected copy.
     internal static string Target(string root, string relative)
@@ -55,51 +51,63 @@ internal static class GameMod
         return path;
     }
 
-    private static string Plugin(string root) => Target(root, "BepInEx/plugins/GrandGourmet/" + Dll);
+    private static string Plugin(string root, string name) => Target(root, $"BepInEx/plugins/{name}/KairoMods.{name}.dll");
 
-    internal static string? Installed(string root)
+    internal static Local? Installed(string root)
     {
-        var file = Plugin(root);
-        if (!File.Exists(file)) return null;
-        var info = FileVersionInfo.GetVersionInfo(file);
-        if (info.OriginalFilename != Dll || info.ProductVersion == null)
-            throw new IOException("同名文件不属于此模组，已停止操作。");
-        return info.ProductVersion;
+        if (!Directory.Exists(root)) throw new DirectoryNotFoundException();
+        var folder = Target(root, "BepInEx/plugins");
+        if (!Directory.Exists(folder)) return null;
+        Local? result = null;
+        foreach (var directory in Directory.EnumerateDirectories(folder))
+        {
+            var name = Path.GetFileName(directory);
+            if (!ValidName(name) || new DirectoryInfo(directory).LinkTarget != null) continue;
+            var file = Plugin(root, name);
+            if (!File.Exists(file)) continue;
+            var info = FileVersionInfo.GetVersionInfo(file);
+            if (info.OriginalFilename != Path.GetFileName(file) || info.ProductVersion == null || result != null)
+                throw new IOException("无法唯一识别已安装的模组。");
+            result = new(file, info.ProductVersion);
+        }
+        return result;
     }
 
     internal static void Remove(string root)
     {
-        if (Installed(root) != null) File.Delete(Plugin(root));
+        if (Installed(root) is { } installed) File.Delete(installed.File);
     }
 
-    internal static async Task InstallAsync(string root, Release release, CancellationToken token)
+    internal static async Task InstallAsync(string root, uint id, Release release, CancellationToken token)
     {
-        var url = Repository + $"GrandGourmet-{release.Version}.zip";
-        var data = await Web.GetByteArrayAsync(url, token).ConfigureAwait(false);
+        var dest = Plugin(root, release.Plugin);
+        var dll = Path.GetFileName(dest);
+        var url = $"Mods/Packages/{id}/{release.Plugin}-{release.Version}.zip";
+        var data = (await RepositoryFiles.ReadAsync(url, token).ConfigureAwait(false))!;
         if (Convert.ToHexString(SHA256.HashData(data)) != release.Sha256)
             throw new InvalidDataException("模组包校验失败。");
         using var package = new ZipArchive(new MemoryStream(data));
-        if (package.Entries.Count != 1 || package.Entries[0].FullName != Dll ||
+        if (package.Entries.Count != 1 || package.Entries[0].FullName != dll ||
             package.Entries[0].Length is < 1 or > 8388608) throw new InvalidDataException("模组包内容无效。");
 
-        var exe = Target(root, "OPGG.exe");
-        if (!File.Exists(exe) || !File.Exists(Target(root, "OPGG_Data/app.info")) ||
+        var exe = Target(root, release.Executable + ".exe");
+        if (!File.Exists(exe) || !File.Exists(Target(root, release.Executable + "_Data/app.info")) ||
             !File.Exists(Target(root, "GameAssembly.dll")))
-            throw new InvalidDataException("需要完整的 OPGG.exe 和 IL2CPP 游戏目录。");
+            throw new InvalidDataException($"需要完整的 {release.Executable}.exe 和 IL2CPP 游戏目录。");
         using (var pe = new System.Reflection.PortableExecutable.PEReader(File.OpenRead(exe)))
             if (pe.PEHeaders.CoffHeader.Machine != System.Reflection.PortableExecutable.Machine.I386)
                 throw new InvalidDataException("此模组只支持 32 位游戏。");
 
-        var dest = Plugin(root);
         var installed = Installed(root);
-        if (installed != null && !Newer(release.Version, installed)) return;
+        if (installed != null && installed.File != dest) throw new IOException("该副本已安装其他游戏的模组。");
+        if (installed != null && !Newer(release.Version, installed.Version)) return;
         var temp = Path.Combine(root, Path.GetRandomFileName());
         List<string> created = [];
         try
         {
             package.Entries[0].ExtractToFile(temp);
             var info = FileVersionInfo.GetVersionInfo(temp);
-            if (info.ProductVersion != release.Version || info.OriginalFilename != Dll)
+            if (info.ProductVersion != release.Version || info.OriginalFilename != dll)
                 throw new InvalidDataException("模组与发布版本不一致。");
             using var file = File.OpenRead(ModDependency.Package);
             if (Convert.ToHexString(await SHA256.HashDataAsync(file, token)) != ModDependency.Digest)

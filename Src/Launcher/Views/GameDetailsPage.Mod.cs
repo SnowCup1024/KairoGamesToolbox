@@ -1,6 +1,7 @@
 using KairosoftGameToolbox.Core;
 using KairosoftGameToolbox.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace KairosoftGameToolbox.Views;
 
@@ -16,7 +17,10 @@ public sealed partial class GameDetailsPage
         bool idle = CheckMod.IsEnabled && !requesting &&
             selected is { Action: Operation.Play, Path: { } path } && model.Runtime.Status(path) == null;
         InstallMod.Visibility = Show(canInstall);
-        ModInstalledInfo.Visibility = Show(hasMod && !canInstall);
+        ModInstalledButton.Visibility = Show(hasMod && !canInstall);
+        bool checkOnly = !hasMod && !canInstall;
+        Grid.SetColumn(CheckMod, checkOnly ? 0 : 1);
+        Grid.SetColumnSpan(CheckMod, checkOnly ? 3 : 1);
         InstallMod.IsEnabled = idle && canInstall;
         RemoveMod.IsEnabled = idle && hasMod;
         RemoveMod.Visibility = Show(hasMod);
@@ -37,7 +41,9 @@ public sealed partial class GameDetailsPage
         ModProgress.IsIndeterminate = true;
         ModBadge.Text = "检查中";
         CheckMod.Content = "检查中…";
-        ModState.Text = "正在检查最新模组…";
+        ModTestBadge.Visibility = Visibility.Collapsed;
+        ModState.Text = "";
+        ModState.Visibility = Visibility.Collapsed;
         UpdateModButtons();
         string stamp = manual ? $"上次检查 {DateTime.Now:HH:mm:ss} · " : "";
         try
@@ -71,9 +77,11 @@ public sealed partial class GameDetailsPage
             CheckMod.Content = "检查更新";
             if (release == null)
             {
-                ModState.Text = stamp + (hasMod ? "暂无可用模组，已安装版本可继续使用。" : "此游戏暂未发布模组。");
+                if (hasMod) ModState.Text = stamp + "暂无可用模组";
+                else if (manual) CheckMod.Content = $"检查更新（上次检查 {DateTime.Now:HH:mm:ss}）";
                 return;
             }
+            ModTestBadge.Visibility = Visibility.Visible;
             if (localIssue != null || path == null)
             {
                 ModState.Text = stamp + $"可用版本 {release.Version} · " + (localIssue ?? "请选择已安装的游戏副本。");
@@ -95,6 +103,7 @@ public sealed partial class GameDetailsPage
                 _ => "无法连接 GitHub，请检查网络"
             };
             BetaLog.Write($"检查游戏模组失败 · {reason}", error);
+            ModTestBadge.Visibility = Visibility.Collapsed;
             CheckMod.Content = "重新检查";
             ModBadge.Text = "检查失败";
             ModState.Text = stamp + reason + (hasMod ? "。已安装版本可离线使用。" : "。");
@@ -107,6 +116,7 @@ public sealed partial class GameDetailsPage
             {
                 modRequest = null;
                 checking = false;
+                ModState.Visibility = Show(ModState.Text.Length > 0);
                 ModProgress.IsIndeterminate = false;
                 ModProgress.Visibility = Visibility.Collapsed;
                 UpdateModButtons();
@@ -124,6 +134,7 @@ public sealed partial class GameDetailsPage
         modBusy = true;
         SourceList.IsHitTestVisible = false;
         UpdateAction();
+        ModState.Visibility = Visibility.Visible;
         ModState.Text = remove ? "正在卸载模组，保留共用运行环境和设置…" : "正在检查共用依赖…";
         ModProgress.Visibility = Visibility.Visible;
         ModProgress.IsIndeterminate = true;

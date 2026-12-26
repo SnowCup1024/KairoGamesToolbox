@@ -146,18 +146,24 @@
                                         <TextBlock x:Name="ModTitle" Foreground="White" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock x:Name="ModSource" Foreground="#FFB3EDE7" TextWrapping="Wrap" FontSize="13"/>
                                     </StackPanel>
-                                    <Border Grid.Column="1" CornerRadius="7" Padding="8,6" VerticalAlignment="Center" Background="#29000000" BorderBrush="#55FFFFFF" BorderThickness="1">
+                                    <Border x:Name="ModTestBadge" Visibility="Collapsed" Grid.Column="1" CornerRadius="7" Padding="8,6" VerticalAlignment="Center" Background="#29000000" BorderBrush="#55FFFFFF" BorderThickness="1">
                                         <TextBlock x:Name="ModTestStatus" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
                                     </Border>
                                 </Grid>
-                                <TextBlock x:Name="ModState" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" FontSize="13"/>
-                                <ProgressBar x:Name="ModProgress" Height="3" Visibility="Collapsed"/>
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                     <Button x:Name="InstallMod" Style="{StaticResource AccentButtonStyle}" CornerRadius="8" HorizontalAlignment="Stretch" Click="ChangeMod"/>
-                                    <TextBlock x:Name="ModInstalledInfo" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="13" Visibility="Collapsed"/>
-                                    <Button x:Name="CheckMod" Grid.Column="1" CornerRadius="8" Content="检查更新" Click="CheckModClick"/>
+                                    <Button x:Name="ModInstalledButton" CornerRadius="8" HorizontalAlignment="Stretch" IsEnabled="False" Visibility="Collapsed"
+                                            Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                                        <Button.Resources>
+                                            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#40808080"/>
+                                        </Button.Resources>
+                                        <TextBlock x:Name="ModInstalledInfo" TextWrapping="Wrap" TextAlignment="Center" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                    </Button>
+                                    <Button x:Name="CheckMod" HorizontalAlignment="Stretch" Grid.Column="1" CornerRadius="8" Content="检查更新" Click="CheckModClick"/>
                                     <Button x:Name="RemoveMod" Grid.Column="2" CornerRadius="8" Content="卸载模组" Click="ChangeMod"/>
                                 </Grid>
+                                <TextBlock x:Name="ModState" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" FontSize="13"/>
+                                <ProgressBar x:Name="ModProgress" Height="3" Visibility="Collapsed"/>
                             </StackPanel>
                         </Grid>
                         <Grid Style="{StaticResource DetailCard}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">

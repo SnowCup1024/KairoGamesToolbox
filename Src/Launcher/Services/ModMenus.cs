@@ -12,7 +12,6 @@ internal static class ModMenus
     private sealed record State(string Shortcut, string[] Roots);
     private static State? saved;
     internal static ModShortcut Current { get; private set; } = Default;
-    internal static event Action? Changed;
 
     internal static void Load()
     {
@@ -116,7 +115,6 @@ internal static class ModMenus
                 return failed;
             }
         });
-        Changed?.Invoke();
         return failures;
     }
 }

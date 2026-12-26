@@ -7,6 +7,7 @@ namespace KairosoftGameToolbox.Views;
 public sealed partial class GameDetailsPage
 {
     private uint modGame;
+    private string? offeredVersion;
     private bool modBusy, checking, canInstall, hasMod;
     private CancellationTokenSource? modRequest;
     private void UpdateModButtons()
@@ -15,6 +16,7 @@ public sealed partial class GameDetailsPage
         bool idle = CheckMod.IsEnabled && !requesting &&
             selected is { Action: Operation.Play, Path: { } path } && model.Runtime.Status(path) == null;
         InstallMod.Visibility = Show(canInstall);
+        ModInstalledInfo.Visibility = Show(hasMod && !canInstall);
         InstallMod.IsEnabled = idle && canInstall;
         RemoveMod.IsEnabled = idle && hasMod;
         RemoveMod.Visibility = Show(hasMod);
@@ -29,6 +31,7 @@ public sealed partial class GameDetailsPage
         using var request = modRequest = new CancellationTokenSource();
         checking = true;
         hasMod = canInstall = false;
+        offeredVersion = null;
         ModSource.Text = selected?.Name ?? "未选择副本";
         ModProgress.Visibility = Visibility.Visible;
         ModProgress.IsIndeterminate = true;
@@ -46,8 +49,13 @@ public sealed partial class GameDetailsPage
             {
                 try
                 {
-                    version = GameMod.Installed(path)?.Version;
-                    hasMod = version != null;
+                    if (GameMod.Installed(path) is { } installed)
+                    {
+                        var updated = File.GetCreationTime(installed.File);
+                        ModInstalledInfo.Text = $"v{installed.Version} · 更新于 {updated:yyyy-MM-dd HH:mm}";
+                        version = installed.Version;
+                        hasMod = true;
+                    }
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
@@ -71,10 +79,11 @@ public sealed partial class GameDetailsPage
                 ModState.Text = stamp + $"可用版本 {release.Version} · " + (localIssue ?? "请选择已安装的游戏副本。");
                 return;
             }
+            offeredVersion = release.Version;
             canInstall = version == null || GameMod.Newer(release.Version, version);
             InstallMod.Content = hasMod ? "更新模组" : "安装模组";
             ModState.Text = stamp + (canInstall ? $"可用版本 {release.Version} · 需在设置中下载共用依赖" :
-                "已是最新版本 · 在设置 → 模组管理中更改快捷键。");
+                "已是最新版本。");
         }
         catch (Exception error) when (!request.IsCancellationRequested)
         {
@@ -115,7 +124,7 @@ public sealed partial class GameDetailsPage
         modBusy = true;
         SourceList.IsHitTestVisible = false;
         UpdateAction();
-        ModState.Text = remove ? "正在卸载面板，保留共用运行环境和设置…" : "正在检查共用依赖…";
+        ModState.Text = remove ? "正在卸载模组，保留共用运行环境和设置…" : "正在检查共用依赖…";
         ModProgress.Visibility = Visibility.Visible;
         ModProgress.IsIndeterminate = true;
         using var request = modRequest = new CancellationTokenSource();
@@ -140,6 +149,8 @@ public sealed partial class GameDetailsPage
                 ModState.Text = "正在下载并校验模组，随后安装到当前副本…";
                 var current = await GameMod.LatestAsync(id, request.Token, manual: true)
                     ?? throw new InvalidDataException("暂无可用模组。");
+                if (offeredVersion != null && GameMod.Newer(offeredVersion, current.Version))
+                    throw new InvalidDataException("服务器返回了较旧的模组版本，请稍后重新检查。");
                 await Task.Run(() => GameMod.InstallAsync(path, id, current, request.Token));
             }
         }

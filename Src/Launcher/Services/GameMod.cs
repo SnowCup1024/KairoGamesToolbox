@@ -82,6 +82,9 @@ internal static class GameMod
     {
         var dest = Plugin(root, release.Plugin);
         var dll = Path.GetFileName(dest);
+        var installed = Installed(root);
+        if (installed != null && installed.File != dest) throw new IOException("该副本已安装其他游戏的模组。");
+        if (installed != null && !Newer(release.Version, installed.Version)) return;
         var url = $"Mods/Packages/{id}/{release.Plugin}-{release.Version}.zip";
         var data = (await RepositoryFiles.ReadAsync(url, token).ConfigureAwait(false))!;
         if (Convert.ToHexString(SHA256.HashData(data)) != release.Sha256)
@@ -98,9 +101,6 @@ internal static class GameMod
             if (pe.PEHeaders.CoffHeader.Machine != System.Reflection.PortableExecutable.Machine.I386)
                 throw new InvalidDataException("此模组只支持 32 位游戏。");
 
-        var installed = Installed(root);
-        if (installed != null && installed.File != dest) throw new IOException("该副本已安装其他游戏的模组。");
-        if (installed != null && !Newer(release.Version, installed.Version)) return;
         var temp = Path.Combine(root, Path.GetRandomFileName());
         List<string> created = [];
         try

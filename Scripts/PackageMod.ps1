@@ -11,12 +11,19 @@ $root = Split-Path $PSScriptRoot
 $toolbox = ([xml](Get-Content "$root/Version.props" -Raw)).Project.PropertyGroup.ToolboxVersion
 $version = "$toolbox.$Revision"
 $folder = "$root/Mods/Packages/$appId"
+$archive = "$root/Mods/Archive/$appId"
 $index = "$folder/latest.json"
 $zip = "$folder/$plugin-$version.zip"
 $dll = "$root/.Build/Output/$plugin/Release/net6.0/KairoMods.$plugin.dll"
-if (Test-Path -LiteralPath $zip) { throw "模组 $version 已发布，不能覆盖。" }
+if ((Test-Path -LiteralPath $zip) -or (Test-Path -LiteralPath "$archive/$plugin-$version.zip")) { throw "模组 $version 已发布，不能覆盖。" }
+$priorZip = $null
 if (Test-Path -LiteralPath $index) {
     $previous = (Get-Content $index -Raw | ConvertFrom-Json).Version
+    if ($previous -notmatch '^([0-9]+\.){4}[0-9]+$') { throw "已有模组版本号无效。" }
+    $priorZip = "$folder/$plugin-$previous.zip"
+    if (!(Test-Path -LiteralPath $priorZip -PathType Leaf) -or (Test-Path -LiteralPath "$archive/$plugin-$previous.zip")) {
+        throw "无法归档 $previous，请核对发布和归档目录。"
+    }
     $prefix, $number = $previous -split '\.(?=\d+$)'
     if ([version]$prefix -gt [version]$toolbox -or ($prefix -eq $toolbox -and $Revision -le [int]$number)) {
         throw "新版本必须高于 $previous。"
@@ -28,4 +35,8 @@ New-Item -ItemType Directory -Force -Path $folder | Out-Null
 Compress-Archive -LiteralPath $dll -DestinationPath $zip
 [ordered]@{ Plugin = $plugin; Executable = $executable; Version = $version; Sha256 = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash } |
     ConvertTo-Json | Set-Content -LiteralPath $index -Encoding utf8
+if ($priorZip) {
+    New-Item -ItemType Directory -Force -Path $archive | Out-Null
+    Move-Item -LiteralPath $priorZip -Destination $archive
+}
 Write-Output $zip

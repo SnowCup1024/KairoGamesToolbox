@@ -7,10 +7,11 @@ internal sealed class Panel
     public const int Width = 344, Height = 750;
     private const int Edge = 7, Radius = 19;
     private const uint White = 0xFFF6F6F6, Muted = 0xFFBDBDBD, Dark = 0xFF171717;
-    public enum Part { None, Body, Drag, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Field, Cheats, Steam, Confirm,
+    public enum Part { None, Body, Drag, Minimize, Close, Minus, Reset, Plus, Stop, Cancel, Apply, Field, Cheats, Steam, Confirm,
         Group = 20, Row = 30, Less = 40, More = 50 }
     public ModShortcut Binding { get; set; }
     public string Shortcut => Binding.ToString();
+    public bool Minimized;
     public int Zoom = 100;
     public Part Hover;
     private readonly Controls controls;
@@ -94,6 +95,7 @@ internal sealed class Panel
     {
         get
         {
+            if (Minimized) return 62;
             if (Confirming) return Top + 286;
             if (edit?.Kind == ControlKind.Action) return Top + 394;
             if (!controls.Cheats) return Top + (ShowSteam ? 2 : 1)*Header + Rows(controls.Normal) + 96;
@@ -109,7 +111,7 @@ internal sealed class Panel
         float dx = x - Math.Clamp(x, inset, Width-inset);
         float dy = y - Math.Clamp(y, inset, VisibleHeight-inset);
         if (dx*dx + dy*dy > Radius*Radius) return Part.None;
-        if (y < 54) return x >= 289 ? Part.Close : Part.Drag;
+        if (Minimized || y < 54) return x >= 289 ? Part.Close : x >= 255 ? Part.Minimize : Part.Drag;
         foreach (var t in targets)
             if (x >= t.X && x < t.X+t.W && y >= t.Y && y < t.Y+t.H) return t.Id;
         return Part.Body;
@@ -319,7 +321,7 @@ internal sealed class Panel
         s.Box(7,7,330,height-14,0xFF575757,Radius);
         s.Box(8,8,328,height-16,Dark,Radius-1);
         s.Box(9,9,326,44,0xFF292929,Radius-2);
-        s.Box(9,33,326,20,0xFF292929);
+        if (!Minimized) s.Box(9,33,326,20,0xFF292929);
         for (int i = 0; i < 3; i++)
         {
             int y = 24+i*6;
@@ -328,9 +330,13 @@ internal sealed class Panel
         }
         s.Text("模组设置菜单",54,19,16,White,true);
         int count = enabledCount;
-        s.Text($"已启用 {count}",223,22,12,count > 0 ? White : Muted);
+        s.Text($"已启用 {count}",190,22,12,count > 0 ? White : Muted);
+        s.Box(259,16,29,29,Hover == Part.Minimize ? 0xFF585858 : 0xFF383838,14.5f);
+        s.Box(267,30,13,1.5f,White,.75f);
+        if (Minimized) s.Box(273,24,1.5f,13,White,.75f);
         s.Box(294,16,29,29,Hover == Part.Close ? 0xFF585858 : 0xFF383838,14.5f);
         s.Text("×",301,15,20,White);
+        if (Minimized) { s.Upload(); return; }
         s.Text(controls.Status,25,64,13,White,true);
         if (Warning)
         {

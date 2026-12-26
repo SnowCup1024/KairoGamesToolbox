@@ -26,7 +26,7 @@ internal sealed class Overlay : IDisposable
         or >= KeyCode.Keypad0 and <= KeyCode.Keypad9;
 
     public bool BlocksKey(KeyCode key) => !readingKeys && (heldKeys.Contains(key) ||
-        (open && (MenuKey(key) || MenuShortcut.SelectAll(key) || shortcut.Matches(key))));
+        (open && (shortcut.Matches(key) || !panel.Minimized && (MenuKey(key) || MenuShortcut.SelectAll(key)))));
 
     private void PollShortcut()
     {
@@ -141,6 +141,7 @@ internal sealed class Overlay : IDisposable
         panel.Cancel();
         if (open)
         {
+            panel.Minimized = false;
             drawnScale = 0;
             panel.Tick(true);
         }
@@ -163,7 +164,7 @@ internal sealed class Overlay : IDisposable
         if (Application.isFocused && e.type is EventType.KeyDown or EventType.KeyUp)
         {
             var key = e.keyCode;
-            if (!BlocksKey(key) && !(open && (key == KeyCode.A && e.control ||
+            if (!BlocksKey(key) && !(open && !panel.Minimized && (key == KeyCode.A && e.control ||
                 key == KeyCode.None && e.character is (>= '0' and <= '9') or '\r' or '\n' or '\b'))) return;
             if (e.type == EventType.KeyDown && key != KeyCode.None)
             {
@@ -205,9 +206,6 @@ internal sealed class Overlay : IDisposable
         float w = Panel.Width * scale, h = panel.VisibleHeight * scale;
         float left = Math.Clamp(10*scale + offsetX*sw, 0, Math.Max(0, sw-w));
         float top = Math.Clamp(10*scale + offsetY*sh, 0, Math.Max(0, sh-h));
-        left -= 14*scale*(1-progress);
-        top -= 9*scale*(1-progress);
-        scale *= .89f + .11f*progress;
         if (progress == 1)
         {
             left = MathF.Round(left);
@@ -290,6 +288,11 @@ internal sealed class Overlay : IDisposable
         int previous = panel.Zoom;
         switch (part)
         {
+            case Part.Minimize:
+                panel.Cancel();
+                panel.Minimized = !panel.Minimized;
+                dirty = true;
+                return;
             case Part.Close: Toggle(); return;
             case Part.Minus: panel.Zoom = Math.Max(70, panel.Zoom-10); break;
             case Part.Plus: panel.Zoom = Math.Min(150, panel.Zoom+10); break;

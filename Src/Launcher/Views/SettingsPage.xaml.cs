@@ -153,8 +153,14 @@ public sealed partial class SettingsPage : UserControl
     {
         try
         {
-            dependencyReady = await ModDependency.AvailableAsync();
-            DependencyStatus.Text = ModDependency.Label + (dependencyReady == true ? " · 已下载" : " · 35.8 MiB");
+            var missing = await ModDependency.MissingAsync();
+            dependencyReady = missing.Length == 0;
+            DependencyStatus.Text = missing.Length switch
+            {
+                0 => ModDependency.Label + " · 已下载",
+                1 => $"BepInEx 6 · 待补充 {missing[0].Runtime} x86 · {missing[0].Length / 1048576d:F1} MiB",
+                _ => ModDependency.Label + " · 36.5 MiB"
+            };
             DependencyButton.Content = dependencyReady == true ? "卸载" : "下载";
             DependencyButton.IsEnabled = true;
         }

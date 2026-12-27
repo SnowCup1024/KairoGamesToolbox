@@ -8,7 +8,15 @@ namespace KairosoftGameToolbox.Services;
 
 internal static class GameMod
 {
-    internal sealed record Release(string Version, string Sha256, string Plugin, string Executable);
+    internal sealed record Release(string Version, string Sha256, string Plugin, string Executable, string Runtime)
+    {
+        internal ModDependency.Framework Framework => Runtime switch
+        {
+            "Mono" => ModDependency.Mono,
+            "IL2CPP" => ModDependency.Il2Cpp,
+            _ => throw new InvalidDataException("未知的模组运行环境。")
+        };
+    }
     internal sealed record Local(string File, string Version);
 
     private static int[] Numbers(string version)
@@ -27,7 +35,7 @@ internal static class GameMod
         var bytes = await RepositoryFiles.ReadAsync($"Mods/Packages/{id}/latest.json", token, optional: true, refresh: manual);
         if (bytes == null) return null;
         var release = JsonSerializer.Deserialize<Release>(bytes);
-        if (release?.Version == null || release.Sha256?.Length != 64 ||
+        if (release?.Version == null || release.Runtime is not ("Mono" or "IL2CPP") || release.Sha256?.Length != 64 ||
             !ValidName(release.Plugin) || !ValidName(release.Executable)) throw new InvalidDataException();
         Numbers(release.Version);
         return release;
@@ -94,9 +102,11 @@ internal static class GameMod
             package.Entries[0].Length is < 1 or > 8388608) throw new InvalidDataException("模组包内容无效。");
 
         var exe = Target(root, release.Executable + ".exe");
+        bool mono = release.Framework == ModDependency.Mono;
+        var marker = mono ? release.Executable + "_Data/Managed/Assembly-CSharp.dll" : "GameAssembly.dll";
         if (!File.Exists(exe) || !File.Exists(Target(root, release.Executable + "_Data/app.info")) ||
-            !File.Exists(Target(root, "GameAssembly.dll")))
-            throw new InvalidDataException($"需要完整的 {release.Executable}.exe 和 IL2CPP 游戏目录。");
+            !File.Exists(Target(root, marker)) || (mono && File.Exists(Target(root, "GameAssembly.dll"))))
+            throw new InvalidDataException($"需要完整的 {release.Executable}.exe 和 {release.Runtime} 游戏目录。");
         using (var pe = new System.Reflection.PortableExecutable.PEReader(File.OpenRead(exe)))
             if (pe.PEHeaders.CoffHeader.Machine != System.Reflection.PortableExecutable.Machine.I386)
                 throw new InvalidDataException("此模组只支持 32 位游戏。");
@@ -109,8 +119,8 @@ internal static class GameMod
             var info = FileVersionInfo.GetVersionInfo(temp);
             if (info.ProductVersion != release.Version || info.OriginalFilename != dll)
                 throw new InvalidDataException("模组与发布版本不一致。");
-            using var file = File.OpenRead(ModDependency.Package);
-            if (Convert.ToHexString(await SHA256.HashDataAsync(file, token)) != ModDependency.Digest)
+            using var file = File.OpenRead(release.Framework.Package);
+            if (Convert.ToHexString(await SHA256.HashDataAsync(file, token)) != release.Framework.Digest)
                 throw new InvalidDataException("请在设置中重新下载共用依赖。");
             file.Position = 0;
             using var framework = new ZipArchive(file);
@@ -136,7 +146,7 @@ internal static class GameMod
             token.ThrowIfCancellationRequested();
             var cfg = Target(root, "BepInEx/config/BepInEx.cfg");
             var original = File.Exists(cfg) ? File.ReadAllBytes(cfg) : null;
-            Configure(root, cfg);
+            Configure(root, cfg, mono);
             try { ModMenus.Deploy(root, () => File.Move(temp, dest, installed != null)); }
             catch
             {
@@ -154,14 +164,14 @@ internal static class GameMod
         finally { File.Delete(temp); }
     }
 
-    private static void Configure(string root, string cfg)
+    private static void Configure(string root, string cfg, bool mono)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(cfg)!);
         var lines = File.Exists(cfg) ? File.ReadAllLines(cfg).ToList() : [];
         // Unity's IL2CPP log delegate fails before the chainloader can load plugins.
         Set("Logging", "UnityLogListening", "false");
         Set("Logging.Console", "Enabled", "false");
-        Set("IL2CPP", "UnityBaseLibrariesSource", "");
+        if (!mono) Set("IL2CPP", "UnityBaseLibrariesSource", "");
         var temp = Path.Combine(root, Path.GetRandomFileName());
         try
         {

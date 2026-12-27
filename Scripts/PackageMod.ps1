@@ -1,10 +1,13 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('GrandGourmet', 'Skyship')][string]$Game,
+    [Parameter(Mandatory)][ValidateSet('GrandGourmet', 'Skyship', 'DemonCastle', 'Dorayaki', 'HotSprings')][string]$Game,
     [Parameter(Mandatory)][ValidateRange(1, 2147483647)][int]$Revision
 )
-$plugin, $appId, $executable = switch ($Game) {
-    'GrandGourmet' { 'GrandGourmet', 3905010, 'OPGG' }
-    'Skyship' { 'Skyship', 4424950, 'KairoGames' }
+$plugin, $appId, $executable, $runtime = switch ($Game) {
+    'GrandGourmet' { 'GrandGourmet', 3905010, 'OPGG', 'IL2CPP' }
+    'Skyship' { 'Skyship', 4424950, 'KairoGames', 'IL2CPP' }
+    'DemonCastle' { 'DemonCastle', 4212210, 'KairoGames', 'Mono' }
+    'Dorayaki' { 'Dorayaki', 2934180, 'KairoGames', 'IL2CPP' }
+    'HotSprings' { 'HotSprings', 1823710, 'KairoGames', 'IL2CPP' }
 }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -14,7 +17,8 @@ $folder = "$root/Mods/Packages/$appId"
 $archive = "$root/Mods/Archive/$appId"
 $index = "$folder/latest.json"
 $zip = "$folder/$plugin-$version.zip"
-$dll = "$root/.Build/Output/$plugin/Release/net6.0/KairoMods.$plugin.dll"
+$framework = if ($runtime -eq 'Mono') { 'netstandard2.1' } else { 'net6.0' }
+$dll = "$root/.Build/Output/$plugin/Release/$framework/KairoMods.$plugin.dll"
 if ((Test-Path -LiteralPath $zip) -or (Test-Path -LiteralPath "$archive/$plugin-$version.zip")) { throw "模组 $version 已发布，不能覆盖。" }
 $priorZip = $null
 if (Test-Path -LiteralPath $index) {
@@ -33,7 +37,7 @@ $product = (Get-Item -LiteralPath $dll).VersionInfo.ProductVersion
 if ($product -ne $version) { throw "当前 DLL 版本为 $product，请先使用 -p:ModRevision=$Revision 编译。" }
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 Compress-Archive -LiteralPath $dll -DestinationPath $zip
-[ordered]@{ Plugin = $plugin; Executable = $executable; Version = $version; Sha256 = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash } |
+[ordered]@{ Plugin = $plugin; Executable = $executable; Runtime = $runtime; Version = $version; Sha256 = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash } |
     ConvertTo-Json | Set-Content -LiteralPath $index -Encoding utf8
 if ($priorZip) {
     New-Item -ItemType Directory -Force -Path $archive | Out-Null

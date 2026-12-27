@@ -1,6 +1,7 @@
 {
   "Plugin": "GrandGourmet",
   "Executable": "OPGG",
+  "Runtime": "IL2CPP",
   "Version": "2.0.10.4.2",
   "Sha256": "2D1BCBCFEDEE5037C608DEA127D9C32BAA5C1F5B7D28B6241E8F9C28AB7993AC"
 }

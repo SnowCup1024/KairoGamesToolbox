@@ -142,11 +142,6 @@ public sealed partial class GameDetailsPage
         try
         {
             if (target.Local) await model.ResolveLaunchFileAsync(new(id, path));
-            if (!remove && !await ModDependency.AvailableAsync())
-            {
-                warn("请先在设置 → 模组管理中下载共用依赖。");
-                return;
-            }
             await model.Runtime.RefreshAsync();
             request.Token.ThrowIfCancellationRequested();
             if (target != selected || model.Runtime.Status(path) != null)
@@ -162,6 +157,11 @@ public sealed partial class GameDetailsPage
                     ?? throw new InvalidDataException("暂无可用模组。");
                 if (offeredVersion != null && GameMod.Newer(offeredVersion, current.Version))
                     throw new InvalidDataException("服务器返回了较旧的模组版本，请稍后重新检查。");
+                if (!await current.Framework.AvailableAsync())
+                {
+                    warn($"请先在设置 → 模组管理中下载 {current.Framework.Runtime} 共用依赖。");
+                    return;
+                }
                 await Task.Run(() => GameMod.InstallAsync(path, id, current, request.Token));
             }
         }

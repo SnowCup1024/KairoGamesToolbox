@@ -12,26 +12,53 @@ internal readonly record struct Transfer(long Bytes, long Total, double Rate)
 
 internal static class ModDependency
 {
-    public const string Label = "BepInEx 6 · IL2CPP x86 · #794";
-    private const string Url = "https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x86-6.0.0-be.794%2B54792c7.zip";
-    internal const string Digest = "926A28EE84976C8C26A45A3DBC706F5AE8ABDD019DD0ED6BD3F1BEAFC1E6BFDC";
+    public const string Label = "BepInEx 6 · IL2CPP / Mono x86 · #794";
+    internal sealed record Framework(string Runtime, long Length, string Digest)
+    {
+        internal string Package => Path.Combine(Folder, $"BepInEx-Unity.{Runtime}-win-x86-794.zip");
+        internal string Url => $"https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.{Runtime}-win-x86-6.0.0-be.794%2B54792c7.zip";
+
+        internal async Task<bool> AvailableAsync()
+        {
+            if (!Directory.Exists(Folder)) return false;
+            AppPaths.CheckDirectory(Folder);
+            if (!File.Exists(Package)) return false;
+            using var stream = File.OpenRead(Package);
+            return Convert.ToHexString(await SHA256.HashDataAsync(stream)) == Digest;
+        }
+    }
+
+    internal static readonly Framework Il2Cpp = new("IL2CPP", 37564750,
+        "926A28EE84976C8C26A45A3DBC706F5AE8ABDD019DD0ED6BD3F1BEAFC1E6BFDC");
+    internal static readonly Framework Mono = new("Mono", 659558,
+        "1D3EC79A500F5350D04B01BFBFF84ED70181A35F2531198F7A71FE54479400B0");
+    private static readonly Framework[] Packages = [Il2Cpp, Mono];
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromMinutes(5), MaxResponseContentBufferSize = 40 * 1024 * 1024
     };
     private static string Folder => Path.Combine(AppPaths.Root, "Dependencies");
-    internal static string Package => Path.Combine(Folder, "BepInEx-Unity.IL2CPP-win-x86-794.zip");
-
-    public static async Task<bool> AvailableAsync()
+    internal static async Task<Framework[]> MissingAsync()
     {
-        if (!Directory.Exists(Folder)) return false;
-        AppPaths.CheckDirectory(Folder);
-        if (!File.Exists(Package)) return false;
-        using var stream = File.OpenRead(Package);
-        return Convert.ToHexString(await SHA256.HashDataAsync(stream)) == Digest;
+        List<Framework> missing = [];
+        foreach (var item in Packages)
+            if (!await item.AvailableAsync()) missing.Add(item);
+        return missing.ToArray();
     }
 
     public static async Task DownloadAsync(IProgress<Transfer> progress, CancellationToken cancellation)
+    {
+        var missing = await MissingAsync();
+        long total = missing.Sum(item => item.Length), offset = 0;
+        foreach (var item in missing)
+        {
+            await DownloadPackageAsync(item, offset, total, progress, cancellation);
+            offset += item.Length;
+        }
+    }
+
+    private static async Task DownloadPackageAsync(Framework item, long offset, long total,
+        IProgress<Transfer> progress, CancellationToken cancellation)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
@@ -41,9 +68,9 @@ internal static class ModDependency
         var temp = Path.Combine(Folder, Path.GetRandomFileName());
         try
         {
-            using var response = await Client.GetAsync(Url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            using var response = await Client.GetAsync(item.Url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            const long length = 37564750;
+            long length = item.Length;
             await using var input = await response.Content.ReadAsStreamAsync(token);
             await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
             {
@@ -58,15 +85,15 @@ internal static class ModDependency
                     hash.AppendData(buffer, 0, n);
                     long now = Environment.TickCount64;
                     if (now - last < 250 && count != length) continue;
-                    progress.Report(new(count, length, (count - previous) * 1000d / Math.Max(1, now - last)));
+                    progress.Report(new(offset + count, total, (count - previous) * 1000d / Math.Max(1, now - last)));
                     previous = count;
                     last = now;
                 }
-                if (count != length || Convert.ToHexString(hash.GetHashAndReset()) != Digest)
+                if (count != length || Convert.ToHexString(hash.GetHashAndReset()) != item.Digest)
                     throw new InvalidDataException();
             }
             token.ThrowIfCancellationRequested();
-            File.Move(temp, Package, true);
+            File.Move(temp, item.Package, true);
         }
         finally { File.Delete(temp); }
     }
@@ -74,6 +101,6 @@ internal static class ModDependency
     public static void Remove()
     {
         AppPaths.CheckDirectory(Folder);
-        File.Delete(Package);
+        foreach (var item in Packages) File.Delete(item.Package);
     }
 }

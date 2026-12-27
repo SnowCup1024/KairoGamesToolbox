@@ -57,7 +57,7 @@ internal sealed class MenuShortcut
         if (!Application.isFocused) return false;
         bool eventDown = input != null && input.type == EventType.KeyDown && input.keyCode == key;
         bool held = eventDown || Down(virtualKey) || Input.GetKey(key) || Input.GetKeyDown(key);
-        long now = Environment.TickCount64;
+        long now = MenuClock.Milliseconds;
         if (!held)
         {
             if (now - lastDown >= 55) latched = observed = false;

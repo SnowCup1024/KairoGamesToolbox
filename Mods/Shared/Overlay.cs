@@ -82,12 +82,12 @@ internal sealed class Overlay : IDisposable
         {
             requestedWidth = width;
             requestedHeight = height;
-            resizeAfter = Environment.TickCount64 + 140;
+            resizeAfter = MenuClock.Milliseconds + 140;
         }
         if (surface != null)
         {
             if (surface.Width == width && surface.Height == height) return;
-            if (!awaitingPaint && (displayZoom != panel.Zoom || Environment.TickCount64 < resizeAfter)) return;
+            if (!awaitingPaint && (displayZoom != panel.Zoom || MenuClock.Milliseconds < resizeAfter)) return;
         }
         var old = surface;
         surface = new Surface(width, height);

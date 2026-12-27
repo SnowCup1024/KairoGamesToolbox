@@ -87,7 +87,7 @@ internal sealed class Panel
         if (controls.Cheats != showingGroups)
         {
             showingGroups = controls.Cheats;
-            Array.Clear(body);
+            Array.Clear(body, 0, body.Length);
             summary = 0;
             if (showingGroups && group >= 0) body[group] = Rows(controls.Groups[group]);
         }
@@ -145,7 +145,7 @@ internal sealed class Panel
 
     public bool Tick(bool open)
     {
-        long now = Environment.TickCount64;
+        long now = MenuClock.Milliseconds;
         bool redraw = false;
         if (message.Length != 0 && now >= expires) { message = ""; redraw = true; }
         if (now < nextRefresh) return redraw;
@@ -166,7 +166,7 @@ internal sealed class Panel
     private void Notice(string text)
     {
         message = text;
-        expires = Environment.TickCount64 + 2600;
+        expires = MenuClock.Milliseconds + 2600;
     }
 
     private long Max => edit?.Kind == ControlKind.Factor ? edit.Max : controls.Maximum(edit!);
@@ -313,12 +313,12 @@ internal sealed class Panel
         if (item.Kind == ControlKind.Switch || item.Max == 2) { item.Value = item.Enabled ? 1 : 2; return; }
         if (part >= Part.More)
         {
-            item.Value = Steps.FirstOrDefault(n => n > item.Value && n <= item.Max, item.Value);
+            item.Value = Steps.Where(n => n > item.Value && n <= item.Max).DefaultIfEmpty(item.Value).First();
             return;
         }
         if (part >= Part.Less)
         {
-            item.Value = Steps.LastOrDefault(n => n < item.Value, 1);
+            item.Value = Steps.Where(n => n < item.Value).DefaultIfEmpty(1).Last();
             return;
         }
         edit = item;

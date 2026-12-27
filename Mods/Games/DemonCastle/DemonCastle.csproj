@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>KairoMods.DemonCastle</AssemblyName>
+    <ModRevision Condition="'$(ModRevision)' == ''">1</ModRevision>
+    <InformationalVersion>$(ToolboxVersion).$(ModRevision)</InformationalVersion>
+    <CoreDir>$(MSBuildThisFileDirectory)../../../.Build/Dependencies/Mono794/BepInEx/core</CoreDir>
+    <ManagedDir Condition="'$(ManagedDir)' == ''">$(MSBuildThisFileDirectory)../../../.TestGames/Demon.Castle.Story/KairoGames_Data/Managed</ManagedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/*.cs" Exclude="../../Shared/Plugin.cs;../../Shared/GameHooks.cs" />
+    <Compile Include="../../../Src/Core/Settings/ModShortcut.cs" Link="ModShortcut.cs" />
+    <Reference Include="$(CoreDir)/0Harmony.dll;$(CoreDir)/BepInEx.Core.dll;$(CoreDir)/BepInEx.Unity.Mono.dll" Private="false" />
+    <Reference Include="$(ManagedDir)/Assembly-CSharp.dll;$(ManagedDir)/KairoLibrary.dll;$(ManagedDir)/UnityEngine.dll;$(ManagedDir)/UnityEngine.CoreModule.dll;$(ManagedDir)/UnityEngine.IMGUIModule.dll;$(ManagedDir)/UnityEngine.InputLegacyModule.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="WritePluginVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <PluginVersion>$([System.Version]::Parse('$(ToolboxVersion)').Build).$([System.Version]::Parse('$(ToolboxVersion)').Revision).$(ModRevision)</PluginVersion>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)PluginVersion.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace KairoMods { internal static class PluginVersion { internal const string Loader = &quot;$(PluginVersion)&quot;%3B internal const string Package = &quot;$(InformationalVersion)&quot;%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)PluginVersion.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

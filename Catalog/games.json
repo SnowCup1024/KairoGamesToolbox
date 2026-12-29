@@ -2,10 +2,10 @@
   "schema_version": 1,
   "sync": {
     "status": "ok",
-    "confirmed_at": "2026-12-23T00:31:12+00:00",
+    "confirmed_at": "2026-12-29T02:58:50+00:00",
     "failed_since": null
   },
-  "updated_at": "2026-12-23T00:31:12+00:00",
+  "updated_at": "2026-12-29T02:58:50+00:00",
   "games": [
     {
       "appid": 1823710,
@@ -1771,11 +1771,11 @@
         "schinese": "时尚购物中心物语",
         "japanese": "ファッションモール物語"
       },
-      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5282060/a486c98c0c97401357b5bb45ea3f7ed5d1b0d8af/library_capsule_2x.jpg?t=1797222394",
-      "hero_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5282060/d29a33cf418f7defa2a21369f74d11b3bcaf4e1c/library_hero_2x.jpg?t=1797222394",
+      "cover_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5282060/a486c98c0c97401357b5bb45ea3f7ed5d1b0d8af/library_capsule_2x.jpg?t=1798426546",
+      "hero_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5282060/d29a33cf418f7defa2a21369f74d11b3bcaf4e1c/library_hero_2x.jpg?t=1798426546",
       "release": {
-        "coming_soon": true,
-        "timestamp": 1798426800,
+        "coming_soon": false,
+        "timestamp": 1798426548,
         "display": "date_full",
         "message": null
       },

@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('GrandGourmet', 'Skyship', 'DemonCastle', 'Dorayaki', 'HotSprings')][string]$Game,
+    [Parameter(Mandatory)][ValidateSet('GrandGourmet', 'Skyship', 'DemonCastle', 'Dorayaki', 'HotSprings', 'FashionMall')][string]$Game,
     [Parameter(Mandatory)][ValidateRange(1, 2147483647)][int]$Revision
 )
 $plugin, $appId, $executable, $runtime = switch ($Game) {
@@ -8,6 +8,7 @@ $plugin, $appId, $executable, $runtime = switch ($Game) {
     'DemonCastle' { 'DemonCastle', 4212210, 'KairoGames', 'Mono' }
     'Dorayaki' { 'Dorayaki', 2934180, 'KairoGames', 'IL2CPP' }
     'HotSprings' { 'HotSprings', 1823710, 'KairoGames', 'IL2CPP' }
+    'FashionMall' { 'FashionMall', 5282060, 'KairoGames', 'IL2CPP' }
 }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot

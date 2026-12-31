@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('GrandGourmet', 'Skyship', 'DemonCastle', 'Dorayaki', 'HotSprings', 'FashionMall', 'ProWrestler', 'HeianCity', 'SkatingRink', 'Cavern', 'Heropolis', 'FinalFrontier', 'Convenience', 'DreamTown', 'JumboAirport', 'ForestGolf', 'WildPark', 'TVStudio', 'SilverScreen', 'DungeonVillage2', 'ZooPark', 'DreamPark')][string]$Game,
+    [Parameter(Mandatory)][ValidateSet('GrandGourmet', 'Skyship', 'DemonCastle', 'Dorayaki', 'HotSprings', 'FashionMall', 'ProWrestler', 'HeianCity', 'SkatingRink', 'Cavern', 'Heropolis', 'FinalFrontier', 'Convenience', 'DreamTown', 'JumboAirport', 'ForestGolf', 'WildPark', 'TVStudio', 'SilverScreen', 'DungeonVillage2', 'ZooPark', 'DreamPark', 'HighSea')][string]$Game,
     [Parameter(Mandatory)][ValidateRange(1, 2147483647)][int]$Revision
 )
 $plugin, $appId, $executable, $runtime = switch ($Game) {
@@ -25,6 +25,7 @@ $plugin, $appId, $executable, $runtime = switch ($Game) {
     'DungeonVillage2' { 'DungeonVillage2', 1983710, 'KairoGames', 'IL2CPP' }
     'ZooPark' { 'ZooPark', 2437690, 'KairoGames', 'IL2CPP' }
     'DreamPark' { 'DreamPark', 2119660, 'KairoGames', 'IL2CPP' }
+    'HighSea' { 'HighSea', 2431880, 'KairoGames', 'IL2CPP' }
 }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot

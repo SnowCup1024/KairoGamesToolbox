@@ -5,7 +5,6 @@ using kairo.unity.ui;
 using main;
 using Steamworks;
 using Trophy = kairo.unity.util.Trophy;
-using GameForm = form.GameForm;
 namespace KairoMods;
 
 internal sealed partial class Gameplay
@@ -56,7 +55,7 @@ internal sealed partial class Gameplay
 
     // Resolving AppData through Harmony triggers its native class initializer.
     // Check an already running form through KairoLibrary before touching game types.
-    private static string? BaseScreen()
+    private static string? BaseScreen(string gameForm = "GameForm")
     {
         var manager = IApplication.GetCurrentApp()?.GetFormManager();
         if (manager == null) return null;
@@ -67,7 +66,7 @@ internal sealed partial class Gameplay
             var klass = IL2CPP.il2cpp_object_get_class(screen.Pointer);
             if (klass == IntPtr.Zero) continue;
             var name = Marshal.PtrToStringUTF8(IL2CPP.il2cpp_class_get_name(klass));
-            if (name is nameof(GameForm) or "TitleForm") return name;
+            if (name == gameForm || name == "TitleForm") return name;
         }
         return null;
     }

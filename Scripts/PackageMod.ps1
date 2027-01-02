@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('GrandGourmet', 'Skyship', 'DemonCastle', 'Dorayaki', 'HotSprings', 'FashionMall', 'ProWrestler', 'HeianCity', 'SkatingRink', 'Cavern', 'Heropolis', 'FinalFrontier', 'Convenience', 'DreamTown', 'JumboAirport', 'ForestGolf', 'WildPark', 'TVStudio', 'SilverScreen', 'DungeonVillage2', 'ZooPark', 'DreamPark', 'HighSea', 'TropicalResort', 'CafeMaster', 'PocketAcademy3', 'BizBuilder', 'Pyraplex', 'PocketHarvest', 'BurgerBistro', 'MegaMall2', 'BoxingGym', 'Kairobotica', 'BitFarm', 'HotSprings2', 'TennisClub', 'Basketball', 'WorldCruise', 'MarchMillion', 'ForestCamp')][string]$Game,
+    [Parameter(Mandatory)][ValidateSet('GrandGourmet', 'Skyship', 'DemonCastle', 'Dorayaki', 'HotSprings', 'FashionMall', 'ProWrestler', 'HeianCity', 'SkatingRink', 'Cavern', 'Heropolis', 'FinalFrontier', 'Convenience', 'DreamTown', 'JumboAirport', 'ForestGolf', 'WildPark', 'TVStudio', 'SilverScreen', 'DungeonVillage2', 'ZooPark', 'DreamPark', 'HighSea', 'TropicalResort', 'CafeMaster', 'PocketAcademy3', 'BizBuilder', 'Pyraplex', 'PocketHarvest', 'BurgerBistro', 'MegaMall2', 'BoxingGym', 'Kairobotica', 'BitFarm', 'HotSprings2', 'TennisClub', 'Basketball', 'WorldCruise', 'MarchMillion', 'ForestCamp', 'ShinySki')][string]$Game,
     [Parameter(Mandatory)][ValidateRange(1, 2147483647)][int]$Revision
 )
 $plugin, $appId, $executable, $runtime = switch ($Game) {
@@ -43,6 +43,7 @@ $plugin, $appId, $executable, $runtime = switch ($Game) {
     'WorldCruise' { 'WorldCruise', 2019360, 'KairoGames', 'IL2CPP' }
     'MarchMillion' { 'MarchMillion', 1952160, 'KairoGames', 'IL2CPP' }
     'ForestCamp' { 'ForestCamp', 1983690, 'KairoGames', 'IL2CPP' }
+    'ShinySki' { 'ShinySki', 2072170, 'KairoGames', 'IL2CPP' }
 }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot

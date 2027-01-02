@@ -1,0 +1,7 @@
+{
+  "Plugin": "GameDev",
+  "Executable": "KairoGames",
+  "Runtime": "IL2CPP",
+  "Version": "2.0.10.7.1",
+  "Sha256": "53F5B0F212B5FF458F0EF750F28DBD443C69FA4AA4647051408C0FA91E28C163"
+}
